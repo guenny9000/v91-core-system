@@ -9,5 +9,6 @@ venv/
 dist/
 build/
 logs/
+artifacts/v91-local-verify-*/
 audit_hashes.txt
 audit_hashes.sha256

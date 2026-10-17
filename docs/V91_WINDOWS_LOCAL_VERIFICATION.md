@@ -31,7 +31,7 @@ Lies das Skript, bevor du es ausführst:
 Get-Content .\scripts\V91-Local-Verify.ps1
 ```
 
-Wenn das Skript und der Checkout geprüft sind, führe es ohne Administratorrechte aus:
+Wenn das Skript und der Checkout geprüft sind, führe es ohne Administratorrechte in **Windows PowerShell 5.1** aus (`powershell.exe`, nicht nur `pwsh`):
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy RemoteSigned -File .\scripts\V91-Local-Verify.ps1
@@ -62,6 +62,8 @@ Das Skript ruft weder `git pull` noch `git fetch` auf. Es verändert oder repari
 - `FAIL`: der Prüfschritt ist fehlgeschlagen; Ursache aus dem Log untersuchen.
 - `UNKNOWN`: dieser Nachweis fehlt oder der erwartete Commit wurde im lokalen Verlauf nicht bestätigt.
 - `PRODUCTION_STATUS UNKNOWN`: absichtlich. Der Prüflauf beweist keinen Produktivbetrieb, keine OS-Sandbox, keinen externen WORM-Speicher, keine vertrauenswürdige Zeit, keine echte Werkzeugfreigabe und kein Modelltraining.
+
+Gesamtstatus (Prozess-Exitcode): `0`, wenn keine Zeile als `FAIL` protokolliert wurde; `1`, sobald mindestens eine Prüfung `FAIL` ist; `2`, wenn das aktuelle Verzeichnis kein Git-Repository ist. `UNKNOWN` und `WARN` allein machen den Lauf nicht rot. Ein grüner GitHub-Lauf mit PowerShell 7 (`pwsh`) ersetzt keinen lokalen Lauf mit Windows PowerShell 5.1.
 
 ## Nach dem Test
 

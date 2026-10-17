@@ -18,14 +18,28 @@ function Add-Result([string]$Name, [string]$Status, [string]$Detail) {
     $script:Summary.Add($line)
     Write-Host $line
 }
-function Run-Logged([string]$Name, [string]$Exe, [string[]]$Args, [string]$WorkingDirectory) {
+function Test-IsPythonExecutable([string]$Exe) {
+    $leaf = [System.IO.Path]::GetFileNameWithoutExtension($Exe)
+    return $leaf -match '^(pythonw?|python3|py)$'
+}
+function Run-Logged([string]$Name, [string]$Exe, [string[]]$CommandArgs, [string]$WorkingDirectory) {
+    # Do not name this parameter $Args: Windows PowerShell 5.1 overwrites it with the
+    # automatic $args variable, which drops the intended command line and can hang
+    # python.exe in an interactive REPL.
+    $CommandArgs = @($CommandArgs)
     $Log = Join-Path $EvidenceDir ($Name + ".log")
-    "COMMAND: $Exe $($Args -join ' ')" | Set-Content -LiteralPath $Log -Encoding UTF8
+    "COMMAND: $Exe $($CommandArgs -join ' ')" | Set-Content -LiteralPath $Log -Encoding UTF8
     "WORKDIR: $WorkingDirectory" | Add-Content -LiteralPath $Log -Encoding UTF8
+    if ((Test-IsPythonExecutable $Exe) -and $CommandArgs.Count -eq 0) {
+        "REFUSED: python-compatible executable without arguments (REPL hang on Windows PowerShell 5.1)." | Add-Content -LiteralPath $Log -Encoding UTF8
+        Add-Result $Name "FAIL" "refused empty interpreter invocation; log=$Log"
+        return 1
+    }
     Push-Location $WorkingDirectory
     try {
-        & $Exe @Args *>&1 | Tee-Object -FilePath $Log -Append
+        & $Exe @CommandArgs *>&1 | Tee-Object -FilePath $Log -Append
         $Code = $LASTEXITCODE
+        if ($null -eq $Code) { $Code = 9009 }
     } catch {
         $_ | Out-String | Add-Content -LiteralPath $Log -Encoding UTF8
         $Code = 9009
@@ -36,9 +50,10 @@ function Run-Logged([string]$Name, [string]$Exe, [string[]]$Args, [string]$Worki
     else { Add-Result $Name "FAIL" "exit=$Code; log=$Log" }
     return $Code
 }
-function Get-GitValue([string[]]$Args, [string]$WorkingDirectory) {
+function Get-GitValue([string[]]$CommandArgs, [string]$WorkingDirectory) {
+    $CommandArgs = @($CommandArgs)
     Push-Location $WorkingDirectory
-    try { $value = & git @Args 2>&1; $code = $LASTEXITCODE }
+    try { $value = & git @CommandArgs 2>&1; $code = $LASTEXITCODE }
     finally { Pop-Location }
     if ($code -ne 0) { return $null }
     return (($value | Out-String).Trim())
@@ -110,8 +125,10 @@ Write-Host "Es wurden keine Container gestartet, keine Daten repariert und kein 
 # Fail closed: CI must fail if any required check failed, even if logs were written.
 $Failures = @($script:Summary | Where-Object { $_ -match '\| FAIL \|' })
 if ($Failures.Count -gt 0) {
+    Write-Host ""
     Write-Host "Gesamtstatus: FAIL ($($Failures.Count) fehlgeschlagene Prüfung(en))."
     exit 1
 }
+Write-Host ""
 Write-Host "Gesamtstatus: PASS (keine Prüfung als FAIL protokolliert; UNKNOWN bleibt separat sichtbar)."
 exit 0
