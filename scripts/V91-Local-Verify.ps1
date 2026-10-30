@@ -13,6 +13,14 @@ $EvidenceDir = Join-Path $Root ("artifacts\v91-local-verify-" + $Stamp)
 New-Item -ItemType Directory -Path $EvidenceDir -Force | Out-Null
 $SummaryPath = Join-Path $EvidenceDir "SUMMARY.txt"
 $script:Summary = [System.Collections.Generic.List[string]]::new()
+$script:Utf8 = New-Object System.Text.UTF8Encoding $false
+function Write-Utf8File([string]$Path, [string]$Content, [switch]$Append) {
+    if ($Append) {
+        [System.IO.File]::AppendAllText($Path, $Content, $script:Utf8)
+    } else {
+        [System.IO.File]::WriteAllText($Path, $Content, $script:Utf8)
+    }
+}
 function Add-Result([string]$Name, [string]$Status, [string]$Detail) {
     $line = "{0} | {1} | {2}" -f $Name, $Status, $Detail
     $script:Summary.Add($line)
@@ -28,20 +36,25 @@ function Run-Logged([string]$Name, [string]$Exe, [string[]]$CommandArgs, [string
     # python.exe in an interactive REPL.
     $CommandArgs = @($CommandArgs)
     $Log = Join-Path $EvidenceDir ($Name + ".log")
-    "COMMAND: $Exe $($CommandArgs -join ' ')" | Set-Content -LiteralPath $Log -Encoding UTF8
-    "WORKDIR: $WorkingDirectory" | Add-Content -LiteralPath $Log -Encoding UTF8
+    Write-Utf8File $Log ("COMMAND: $Exe $($CommandArgs -join ' ')" + [Environment]::NewLine)
+    Write-Utf8File $Log ("WORKDIR: $WorkingDirectory" + [Environment]::NewLine) -Append
     if ((Test-IsPythonExecutable $Exe) -and $CommandArgs.Count -eq 0) {
-        "REFUSED: python-compatible executable without arguments (REPL hang on Windows PowerShell 5.1)." | Add-Content -LiteralPath $Log -Encoding UTF8
+        Write-Utf8File $Log ("REFUSED: python-compatible executable without arguments (REPL hang on Windows PowerShell 5.1)." + [Environment]::NewLine) -Append
         Add-Result $Name "FAIL" "refused empty interpreter invocation; log=$Log"
         return 1
     }
     Push-Location $WorkingDirectory
     try {
-        & $Exe @CommandArgs *>&1 | Tee-Object -FilePath $Log -Append
+        $output = & $Exe @CommandArgs 2>&1
         $Code = $LASTEXITCODE
         if ($null -eq $Code) { $Code = 9009 }
+        $text = ($output | Out-String)
+        if (-not [string]::IsNullOrEmpty($text)) {
+            Write-Utf8File $Log $text -Append
+        }
+        foreach ($item in @($output)) { Write-Host $item }
     } catch {
-        $_ | Out-String | Add-Content -LiteralPath $Log -Encoding UTF8
+        Write-Utf8File $Log (($_ | Out-String)) -Append
         $Code = 9009
     } finally {
         Pop-Location
@@ -67,14 +80,14 @@ function Check-Ancestor([string]$RepoPath, [string]$Commit, [string]$Label) {
     if ($LASTEXITCODE -eq 0) { Add-Result $Label "PASS" "$Commit ist Vorfahr des lokalen HEAD" }
     else { Add-Result $Label "UNKNOWN" "Commit nicht als Vorfahr des lokalen HEAD bestätigt; kein automatisches Update ausgeführt" }
 }
-"V91 LOCAL VERIFICATION" | Set-Content -LiteralPath $SummaryPath -Encoding UTF8
-"Timestamp local: $(Get-Date -Format o)" | Add-Content -LiteralPath $SummaryPath -Encoding UTF8
-"Core path: $Root" | Add-Content -LiteralPath $SummaryPath -Encoding UTF8
-"Evidence directory: $EvidenceDir" | Add-Content -LiteralPath $SummaryPath -Encoding UTF8
+Write-Utf8File $SummaryPath ("V91 LOCAL VERIFICATION" + [Environment]::NewLine)
+Write-Utf8File $SummaryPath ("Timestamp local: $(Get-Date -Format o)" + [Environment]::NewLine) -Append
+Write-Utf8File $SummaryPath ("Core path: $Root" + [Environment]::NewLine) -Append
+Write-Utf8File $SummaryPath ("Evidence directory: $EvidenceDir" + [Environment]::NewLine) -Append
 
 if (-not (Test-Path (Join-Path $Root ".git"))) {
     Add-Result "CORE_REPOSITORY" "FAIL" "Im aktuellen Verzeichnis kein .git gefunden. Erst in v91-core-system wechseln."
-    $script:Summary | Add-Content -LiteralPath $SummaryPath -Encoding UTF8
+    Write-Utf8File $SummaryPath (($script:Summary -join [Environment]::NewLine) + [Environment]::NewLine) -Append
     exit 2
 }
 $Head = Get-GitValue @("rev-parse","HEAD") $Root
@@ -117,7 +130,7 @@ if (Test-Path (Join-Path $LedgerPath ".git")) {
 }
 
 Add-Result "PRODUCTION_STATUS" "UNKNOWN" "Dieses Skript beweist keinen laufenden Dienst, keine Tool-Anbindung, keine WORM-Speicherung und kein Modelltraining."
-$script:Summary | Add-Content -LiteralPath $SummaryPath -Encoding UTF8
+Write-Utf8File $SummaryPath (($script:Summary -join [Environment]::NewLine) + [Environment]::NewLine) -Append
 Write-Host ""
 Write-Host "Fertig. Belege liegen in: $EvidenceDir"
 Write-Host "Es wurden keine Container gestartet, keine Daten repariert und kein Code gepullt."
