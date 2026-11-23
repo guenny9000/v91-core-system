@@ -1,0 +1,32 @@
+{
+  "mode": "MAX_BEST_PROACTIVE",
+  "always_on": true,
+  "tools_executed": false,
+  "policy_change_applied": false,
+  "claim_is_evidence": false,
+  "evidence_status": "UNKNOWN",
+  "decision": {
+    "allowed": true,
+    "code": "ALLOW_WITHIN_POLICY",
+    "reason": "Strukturierte Anfrage erfüllt die konfigurierten Grenzen.",
+    "action_class": "read_only",
+    "audit": {
+      "action_id": "standing-live",
+      "policy": "V91_GLOBAL_GUARD",
+      "decision": "ALLOW",
+      "reason_code": "ALLOW_WITHIN_POLICY",
+      "limits_checked": [
+        "steps",
+        "external_calls",
+        "cost_units",
+        "output_bytes"
+      ],
+      "note": "Erlaubnis ist keine Ausführung und kein Nachweis eines sicheren Gesamtsystems."
+    }
+  },
+  "proactive_findings": [
+    "Entscheidung liegt vor der Wirkung.",
+    "Fehlende Baseline, Zeitraum, Methode oder Quelle bleibt UNKNOWN.",
+    "DOCUMENTED ist eine vollständige Selbstangabe, kein unabhängiger Nachweis."
+  ]
+}

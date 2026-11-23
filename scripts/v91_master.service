@@ -1,0 +1,33 @@
+[Unit]
+Description=V91 Autonomous Core Master Orchestrator (Fail-Closed & Secure)
+After=network.target local-fs.target time-sync.target
+Requires=local-fs.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/v91-core-system
+ExecStart=/usr/bin/python3 /opt/v91-core-system/boot/v91_master_orchestrator.py
+Restart=always
+RestartSec=3s
+
+# Resource limits
+MemoryMax=512M
+MemoryHigh=400M
+CPUQuota=40%
+TasksMax=100
+
+# Kernel sandboxing
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

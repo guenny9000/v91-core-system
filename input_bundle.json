@@ -1,0 +1,10 @@
+{
+  "AG-01": {"treaties_monitored": 5},
+  "AG-02": {"declared_reduction_units": 12, "verified_dismantlement": true},
+  "AG-03": {"conventional_arms": {"tanks": 200, "artillery": 150}},
+  "AG-04": {"autonomous_systems": 30, "human_in_loop": false},
+  "AG-05": {"altitude_km": 85, "controlled_deorbit": true},
+  "AG-06": {"production_facilities": 3, "conversion_projects": 1},
+  "AG-07": {"humanitarian_aid": 5000, "affected_population": 120000},
+  "AG-08": {"raw_payload": "example"}
+}

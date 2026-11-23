@@ -1,0 +1,10 @@
+[Unit]
+Description=Run V91 Repo Hasher Daily at Midnight
+After=local-fs.target
+
+[Timer]
+OnCalendar=*-*-* 00:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

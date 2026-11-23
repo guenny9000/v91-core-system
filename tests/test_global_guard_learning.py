@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from global_guard.feedback import append_feedback, make_feedback_record, summarize_feedback
+from global_guard.learning_export import feedback_from_scenarios
 from global_guard.scenario_runner import load_scenarios, run_scenarios, write_report
 
 
@@ -70,6 +71,16 @@ class LearningAndEvaluationTests(unittest.TestCase):
             self.assertEqual(summary["total_records"], 1)
             self.assertEqual(summary["training_status"], "DATASET_ONLY_NO_MODEL_TRAINED")
             self.assertFalse(summary["production_policy_changed"])
+
+    def test_export_matches_scenario_expectations_without_training(self):
+        records, report = feedback_from_scenarios([
+            {"name": "allow", "request": request(), "expected_allowed": True},
+            {"name": "deny", "request": request(action_class="autonomous_attack"),
+             "expected_allowed": False},
+        ])
+        self.assertEqual(report["status"], "PASS")
+        self.assertEqual([item["label"] for item in records], ["correct_allow", "correct_deny"])
+        self.assertTrue(all(item["policy_change_applied"] is False for item in records))
 
     def test_unknown_feedback_label_rejected(self):
         with self.assertRaises(ValueError):

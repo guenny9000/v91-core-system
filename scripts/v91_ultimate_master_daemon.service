@@ -1,0 +1,21 @@
+[Unit]
+Description=V91 Ultimate Master Daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env python3 /opt/v91-core-system/control/v91_ultimate_master_daemon.py
+Restart=always
+RestartSec=5
+# Resource limits – adjust as needed
+MemoryMax=128M
+CPUQuota=10%
+ProtectSystem=full
+ProtectHome=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

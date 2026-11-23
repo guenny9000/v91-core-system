@@ -1,0 +1,16 @@
+[Unit]
+Description=V91 Repository Merkle Hash Chain Anchor Service
+After=local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/v91-core-system/control/v91_repo_hasher.py
+MemoryMax=64M
+CPUQuota=5%
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+RuntimeMaxSec=30
+
+[Install]
+WantedBy=timers.target

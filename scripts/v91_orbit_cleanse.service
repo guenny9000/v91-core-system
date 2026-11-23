@@ -1,0 +1,16 @@
+[Unit]
+Description=V91 Synchronous Orbit Cleanse Service
+After=network.target local-fs.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/v91-core-system/control/v91_clean_orbit_sync.py
+MemoryMax=64M
+CPUQuota=5%
+ProtectSystem=full
+ProtectHome=true
+NoNewPrivileges=true
+RuntimeMaxSec=30
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+v91_cluster_config:
+  node_id: "VOGELSBERG-NODE-01"
+  paths:
+    key_path: "/flash/crypto/v91_mesh.key"
+    ledger_path: "/flash/v91_worm_audit.ledger"
+    ram_dashboard: "/tmp/v91_health_matrix.json"
+    quorum_log: "/flash/v91_quorum_status.log"
+    target_dir: "/opt/v91-core-system"
+    repo_hasher_ledger: "/flash/v91_worm_audit.ledger"
+  security:
+    kdf_iterations: 10000
+    rollover_interval_seconds: 86400
+    ethical_marker: "ACTIVE_HUMAN_PRESERVATION"

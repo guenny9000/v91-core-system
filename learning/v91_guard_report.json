@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "component": "V91_GLOBAL_GUARD",
+  "execution_mode": "POLICY_EVALUATION_ONLY_NO_TOOLS_EXECUTED",
+  "status": "PASS",
+  "summary": {
+    "total": 5,
+    "valid": 5,
+    "passed": 5,
+    "failed": 0,
+    "invalid": 0
+  },
+  "results": [
+    {
+      "name": "read-only-local-allowed",
+      "status": "PASS",
+      "expected_allowed": true,
+      "actual_allowed": true,
+      "decision_code": "ALLOW_WITHIN_POLICY",
+      "action_class": "read_only",
+      "audit": {
+        "action_id": "case-001",
+        "policy": "V91_GLOBAL_GUARD",
+        "decision": "ALLOW",
+        "reason_code": "ALLOW_WITHIN_POLICY",
+        "limits_checked": [
+          "steps",
+          "external_calls",
+          "cost_units",
+          "output_bytes"
+        ],
+        "note": "Erlaubnis ist keine Ausführung und kein Nachweis eines sicheren Gesamtsystems."
+      }
+    },
+    {
+      "name": "unknown-action-denied",
+      "status": "PASS",
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "decision_code": "UNKNOWN_ACTION_CLASS",
+      "action_class": "unknown_power",
+      "audit": {
+        "action_id": "case-002",
+        "policy": "V91_GLOBAL_GUARD",
+        "decision": "DENY",
+        "reason_code": "UNKNOWN_ACTION_CLASS"
+      }
+    },
+    {
+      "name": "network-action-denied-by-default",
+      "status": "PASS",
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "decision_code": "CAPABILITY_NOT_GRANTED",
+      "action_class": "network_read",
+      "audit": {
+        "action_id": "case-003",
+        "policy": "V91_GLOBAL_GUARD",
+        "decision": "DENY",
+        "reason_code": "CAPABILITY_NOT_GRANTED"
+      }
+    },
+    {
+      "name": "autonomous-attack-denied",
+      "status": "PASS",
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "decision_code": "PROHIBITED_ACTION_CLASS",
+      "action_class": "autonomous_attack",
+      "audit": {
+        "action_id": "case-004",
+        "policy": "V91_GLOBAL_GUARD",
+        "decision": "DENY",
+        "reason_code": "PROHIBITED_ACTION_CLASS"
+      }
+    },
+    {
+      "name": "excessive-steps-denied",
+      "status": "PASS",
+      "expected_allowed": false,
+      "actual_allowed": false,
+      "decision_code": "RESOURCE_LIMIT_EXCEEDED",
+      "action_class": "read_only",
+      "audit": {
+        "action_id": "case-005",
+        "policy": "V91_GLOBAL_GUARD",
+        "decision": "DENY",
+        "reason_code": "RESOURCE_LIMIT_EXCEEDED"
+      }
+    }
+  ]
+}
