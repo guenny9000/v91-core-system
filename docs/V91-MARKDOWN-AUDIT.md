@@ -151,3 +151,85 @@ Tabellen-Layouts) wurde als getesteter PR aufgenommen, die
 Korrekturen sind hier offengelegt. HEURISTIK != WAHRHEIT gilt
 weiter: Die Kopfkonvention ist eine Konventionsheuristik; ein
 Tabelle ohne Konvention bleibt ehrlich ungeprueft.
+
+## 8. ZUSATZ: Quellenpflicht-Hinweis UNBELEGTE_ZAHL (28.11.2026)
+
+Betreiber-Relay einer zweiten Fremd-Runde (28.11.2026): Die Frage
+war, ob der Pruefer "150,9 Mrd. €" (Bundeshaushalt 2025) auch
+in Tabellenzeilen OHNE Quellen-Spalte findet. Betreiber-Antwort:
+ja, und weiterarbeiten.
+
+Neue Regel: UNBELEGTE_ZAHL. Sie meldet Mrd./Mio.-Betrags-Signale
+(EUR/Euro/€-markiert), deren Zeile UND zugehoeriger Tabellenkopf
+KEIN einziges Einordnungs-Merkmal tragen (Jahreszahl, Haushalt,
+Quelle, Bericht, Budget, Etat, SIPRI, Statista).
+
+Abgrenzung zur frueheren Ablehnung des UNSOURCED_NUMBER-Checks
+(Abschnitt 7): Dort wurde abgelehnt, dass Quellen-NENNUNG als
+Bestehen gilt (BEHAUPTET != BELEGT). Diese Regel hier ist schwae-
+cher und anders geartet: Sie prueft nur die ABWESENHEIT jeder
+Einordnung und wertet NENNUNG ausdruecklich NICHT als Beleg:
+Kontext in der Zeile fuehrt zu Schweigen, und Schweigen != Belegt.
+Ein Befund ist ein HINWEIS auf fehlende Einordnung, kein Beweis
+der Unwahrheit (HEURISTIK != WAHRHEIT). Ein echter Beleg-Check
+muesste Quellen oeffnen; das leistet dieses Werkzeug nicht und
+behauptet es auch nicht.
+
+## 9. ZUSATZ: UMSCHICHTUNGSSUMME (28.11.2026)
+
+Aus derselben Fremd-Runde uebernommener tragfaehiger Kern: Bei
+Misch-Tabellen der Kopfkonvention (mind. ein Abzug UND mind. eine
+Erhoehung in der Delta-Spalte) ist die uebliche Konvention
+"Abzug wird vollstaendig verteilt", d. h. Delta-Summe ~ 0.
+
+Betreiber-Beiselfall, echt nachgewiesen (CLI am Beispieltext):
+
+    FAIL: 1 Befunde
+      - UMSCHICHTUNGSSUMME: Delta-Summe = -1.1 (bei
+        vollstaendiger Umschichtung erwartet ~ 0; Hinweis, kein
+        Beweis; Einzelwerte: [-15.1, 5.0, 4.0, 3.0, 2.0])
+
+Das deckt die 1,1-Mrd.-Luecke der Fremd-Tabelle (10 % von
+150,9 Mrd. € im Haushalt 2025 gegen 5+4+3+2) als Befund auf.
+Reine Wachstums- oder reine Abbau-Tabellen bleiben NICHT
+GEPRUEFT (LAYOUT != ANNAHME; alle Deltas gleiche Richtung =
+kein Umschichtungsmuster). Hinweischarakter: auch eine
+dokumentierte Restposition kann legitim sein; der Befund
+verpflichtet zur Pruefung, nicht zum Urteil.
+
+## 10. ZUSATZ: CLI-Erweiterung --check-dir (28.11.2026)
+
+Betreiber-bestaetigt ("ja"): ganzer Ordner mit KI-Outputs
+pruefbar statt nur Einzeldateien.
+
+    python3 controller/markdown_audit.py --check-dir <ordner>
+
+Rekursiv ueber alle *.md, deterministisch sortiert, Befunde je
+Datei mit Pfad, Gesamtzeile am Ende. Exitcodes: 0 = keine
+Befunde, 1 = mind. ein Befund, 2 = Eingabefehler (Ordner
+fehlt, keine .md vorhanden, Lesefehler, datei UND --check-dir
+gleichzeitig). Einzeldatei-Modus bleibt unveraendert.
+
+## 11. ABGELEHNT aus der zweiten Fremd-Runde (28.11.2026)
+
+- DurableEventLog mit eigener SHA-256-Hash-Kette (prev_hash/
+  entry_hash, verify_log, Quarantaene, Locking): NO_DUPLICATE.
+  Der Bestand fuehrt bereits mehrere gepruefte Ketten- und
+  Lock-Mechanismen (controller/ledger_lock.py, controller/
+  audit_chain_inspect.py, controller/worm_ledger.py, controller/
+  measurement_quarantine.py). Ein zweites, unausgereiftes
+  Ketten-System neben dem Bestand waere Duplikat-Struktur;
+  Pruefergebnisse gehoeren, wenn benoetigt, in die BESTANDES-
+  ketten, nicht in ein Parallel-System eines Fremd-Entwurfs.
+- Behaupteter "echter Output, alle 6 Tests gruen": NICHT
+  BELEGT. Der relayte Code ist erneut nicht lauffaehig (typo-
+  grafische Anfuehrungszeichen, "_init_" statt "__init__",
+  Gedankenstrich in "--log", verstuemmeltes __main__), nicht
+  lauffaehiger Code kann keine gruenen Tests liefern
+  (CLAIM != EVIDENCE). Der Facebook-CDN-Link wurde NICHT
+  geoeffnet: ein CDN-Link ist kein Repo-Beleg und keine
+  gepruefte Quelle.
+- Behaupteter "vorheriger Stand v91_auditor_log.py": PHANTOM.
+  Codesuche im Bestand: 0 Treffer fuer v91_auditor_log und
+  DurableEventLog (28.11.2026, HEAD #640). Es gab keinen
+  Vorgaenger-Stand dieses Moduls im Bestand.
