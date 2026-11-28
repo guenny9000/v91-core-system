@@ -29,7 +29,7 @@ Fail-closed rules (UNKNOWN != PASS, CLAIM != EVIDENCE):
    system's output.
 5. Teil D (WIRKUNG, Realrun) entries pass ONLY with claim, source,
    date AND ballast_abbau (WIRKUNG VOR AKTIVITAET, Wirk-Vertrag des
-   REGIONAL-RESILIENCE-MONITORs, SEQ:903); wirk_id is an optional
+   REGIONAL-RESILIENCE-MONITORs, Abschnitt 7); wirk_id is an optional
    EvidenceReport reference, never a second data structure. An empty
    Teil D is honest UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS).
 """
@@ -57,7 +57,7 @@ def _wirkung_ok(entry) -> bool:
     """Teil-D-Wirkungseintrag: claim/source/date PLUS ballast_abbau.
 
     WIRKUNG VOR AKTIVITAET (Wirk-Vertrag, REGIONAL-RESILIENCE-MONITOR
-    Abschnitt 7, Beitrag SEQ:903): keine Massnahme ohne benannten
+    Abschnitt 7): keine Massnahme ohne benannten
     Ballast-Abbau. Ein Eintrag ohne ballast_abbau ist keine Wirkung,
     sondern Aktivitaet, und wird REJECTED (fail-closed, nie still
     gedroppt). wirk_id (V91-WIRK-NNNN) ist eine optionale Referenz
