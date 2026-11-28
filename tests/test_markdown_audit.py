@@ -267,6 +267,59 @@ def test_check_dir_cli_exitcodes():
     assert main([]) == 2
 
 
+# --- ZUSATZ 28.11.2026 (Runde 3): Escape-Pipes, UNKNOWN != PASS ---
+
+def test_escapte_pipe_rechenfehler_wird_gefunden():
+    # Ohne Escape-Split verschleierte ein falscher Zellen-Split
+    # diesen Rechenfehler; mit _split_row_cells bleibt
+    # "Ruestung | Marine" EINE Zelle und die Zeile wird gerechnet.
+    text = ("| Bereich | Ausgang | Veraenderung | Neu |\n"
+            "|---|---|---|---|\n"
+            "| Ruestung \\| Marine | 100 | -10 | 80 |\n")
+    findings = audit_text(text)
+    rules = [f["rule"] for f in findings]
+    assert "ZEILEN_RECHENFEHLER" in rules
+
+
+def test_escapte_pipe_korrekte_zeile_kein_befund():
+    text = ("| Bereich | Ausgang | Veraenderung | Neu |\n"
+            "|---|---|---|---|\n"
+            "| Ruestung \\| Marine | 100 | -10 | 90 |\n")
+    findings = audit_text(text)
+    assert findings == []
+
+
+def test_pass_zeile_nennt_unknown():
+    import contextlib
+    import io
+    with tempfile.NamedTemporaryFile(
+        "w", suffix=".md", delete=False, encoding="utf-8"
+    ) as handle:
+        handle.write("Vollkommen unauffaelliger Satz ohne alles.")
+        path = handle.name
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        assert main([path]) == 0
+    os.unlink(path)
+    normalisiert = " ".join(buf.getvalue().split())
+    assert "UNKNOWN != PASS" in normalisiert
+    assert "PASS != BELEG" in normalisiert
+
+
+def test_check_dir_pass_nennt_unknown():
+    import contextlib
+    import io
+    import pathlib
+    with tempfile.TemporaryDirectory() as tmp:
+        pathlib.Path(tmp).joinpath("ok.md").write_text(
+            "Vollkommen unauffaelliger Satz.", encoding="utf-8")
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            assert main(["--check-dir", tmp]) == 0
+    normalisiert = " ".join(buf.getvalue().split())
+    assert "UNKNOWN != PASS" in normalisiert
+
+
 def _run_all():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for test in tests:

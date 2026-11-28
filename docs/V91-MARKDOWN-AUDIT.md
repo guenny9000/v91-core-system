@@ -233,3 +233,66 @@ gleichzeitig). Einzeldatei-Modus bleibt unveraendert.
   Codesuche im Bestand: 0 Treffer fuer v91_auditor_log und
   DurableEventLog (28.11.2026, HEAD #640). Es gab keinen
   Vorgaenger-Stand dieses Moduls im Bestand.
+
+## 12. ZUSATZ: Escape-Pipes und UNKNOWN-Explizitierung (28.11.2026)
+
+Fremd-Runde 3 ("V91-Pruefer - technische Pruefung", 28.11.2026):
+Zwei tragfaehige Kerne, am Bestand nachgemessen und uebernommen:
+
+1. ESCAPE-PIPES: Markdown erlaubt '\|' als literalen Pipe innerhalb
+   einer Tabellenzelle. Ein naives split('|') zerreisst solche
+   Zellen und verschiebt alle Folgespalten; Rechenfehler hinter
+   einer Escape-Pipe-Zelle blieben unentdeckt. _split_row_cells
+   teilt nur an UNescapten Pipes und substituiert '\|' zurueck.
+   Nachgewiesen: '| Ruestung \| Marine | 100 | -10 | 80 |' blieb
+   ohne Fix NICHT GEPRUEFT, wird jetzt als ZEILEN_RECHENFEHLER
+   gefunden (100 + (-10) = 90, angegeben 80).
+2. UNKNOWN != PASS: Jede PASS-Meldung (Einzeldatei, je Datei im
+   Ordnermodus, Gesamtzeile) nennt explizit, dass nicht gepruefte
+   Bereiche UNKNOWN bleiben. Ein PASS ist kein Beleg und keine
+   Aussage ueber Ungeprueftes (Betreiber-Kernregel, bestätigt
+   gegenueber der Fremd-Empfehlung "Keine PASS-Meldung bei
+   ungeprueften Pruefbereichen").
+
+Betreiber-Direktive derselben Nachricht, festgehalten: V91-konforme
+Systeme werden NICHT eingeschraenkt; generelle Generalvollmacht
+ausser Menschen toeten (bereits Bestandsdoktrin, siehe
+docs/V91-VOLLMACHT-CHARTA.md und docs/V91-GRUNDSATZ-KEIN-TOETEN.md;
+Betreiber-Bestaetigung gegenueber dem Fremdtext, der eine
+Einschraenkung nicht verlangte).
+
+## 13. ABGELEHNT / richtiggestellt aus der dritten Fremd-Runde
+
+- Die "bereinigte und lauffaehige Version" des audit_pruefer:
+  NICHT LAUFFAEHIG, echt nachgewiesen. Laufzeit-Abbruch Zeile 1
+  (ModuleNotFoundError: No module named '_future_' - einfache
+  statt doppelte Unterstriche) und danach im Guard (NameError:
+  '_name_' - dieselbe Fehlerklasse wie Runde 1 und 2). Der
+  behauptete Selbsttest ("erwartet PASS") ist mit dem relayten
+  Code unmoeglich. Die behauptete Fehlerdiagnose ("Kleinschreibung
+  bei From") verdeckt den eigentlichen Fehler: einfache statt
+  doppelte Unterstriche in __future__/__name__/__main__.
+- Das "eingefuegte Skript" (Original mit 'From _future_'):
+  PHANTOM. Codesuche im Bestand: 0 Treffer fuer audit_pruefer
+  (28.11.2026, HEAD #641). Es gab keinen Vorgaenger im Bestand.
+- Schwachstellen-Liste, richtiggestellt am Bestand: Lesefehler/
+  ungueltige Pfade sind SEIT #637 abgefangen (try/except OSError/
+  UnicodeDecodeError -> INPUT_ERROR, exit 2). Automatisierte Tests
+  existieren (21 in test_markdown_audit.py, 13 Layout-Tests in
+  test_markdown_audit_layout.py). '1.234' ist eine DOKUMENTIERTE
+  Annahme von parse_german_number (kein Raten). Ein-Wort-
+  Fehlalarme bei Code-Ankuendigungen sind seit #637 behoben
+  (ANNOUNCE_RE verlangt Ankuendigungsausdruck + Begriff im
+  Nahbereich).
+- "V91 Audit-Pruefer 2.0" (modularer Neubau): NO_DUPLICATE.
+  Der Bestandspruefer ist controller/markdown_audit.py mit 34
+  Tests; ein Neubau waere Parallelstruktur. Verbesserungen fliessen
+  in den BESTAND, nicht in ein zweites System.
+- JSON-Pruefprotokoll mit Zeitstempel und SHA-256: NO_DUPLICATE.
+  Zeitstempel- und Hash-Ketten-Ledger existieren im Bestand
+  (worm_ledger, audit_chain, ledger_lock). Ein JSON-Protokoll-
+  Derivat waere eine zweite, unabgeschlossene Kette.
+- Datei-Existenzpruefung angekuendigter Dateien: ABGELEHNT.
+  Fremdtexte referenzieren fremde Workspaces; eine Existenzpruefung
+  im eigenen Ordner waere ein Zufallstreffer und wuerde BEHAUPTET
+  mit BELEGT verwechseln (BEHAUPTET != BELEGT bleibt).

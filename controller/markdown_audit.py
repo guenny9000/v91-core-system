@@ -113,6 +113,23 @@ def _finding(rule: str, detail: str) -> dict:
     return {"rule": rule, "detail": detail}
 
 
+def _split_row_cells(s: str) -> list:
+    """Zellen-Split einer Tabellenzeile, der escapte Pipes respektiert.
+
+    Markdown erlaubt '\\|' als literalen Pipe IN einer Zelle. Ein
+    naives split('|') zerreisst solche Zellen und verschiebt alle
+    Folge-Spalten (Fremd-Runde 3, 28.11.2026). Rand-Pipes erzeugen
+    leere Randzellen und werden entfernt; '\\|' wird zurueck-
+    substituiert.
+    """
+    cells = re.split(r"(?<!\\)\|", s)
+    if cells and cells[0].strip() == "":
+        cells = cells[1:]
+    if cells and cells[-1].strip() == "":
+        cells = cells[:-1]
+    return [c.replace("\\|", "|").strip() for c in cells]
+
+
 def _table_cell_rows(text: str) -> list:
     """Liefert Tabellen-Bloecke als Listen von (zeile_nr, cells).
 
@@ -135,7 +152,7 @@ def _table_cell_rows(text: str) -> list:
     for block in blocks:
         cells_rows = []
         for no, s in block:
-            cells = [c.strip() for c in s.strip("|").split("|")]
+            cells = _split_row_cells(s)
             if all(set(c) <= set("-: ") for c in cells):
                 continue
             cells_rows.append((no, cells))
@@ -390,13 +407,14 @@ def main(argv: list | None = None) -> int:
                 print("FAIL %s: %d Befunde" % (datei, len(befunde)))
                 _drucke_befunde(befunde)
             else:
-                print("PASS %s: 0 Befunde" % datei)
+                print("PASS %s: 0 Befunde (UNKNOWN != PASS)" % datei)
         if lesefehler:
             print("CHECK-DIR: %d Dateien, %d Befunde, %d Lesefehler"
                   % (len(dateien), gesamt, lesefehler))
             return 2
-        print("CHECK-DIR: %d Dateien, %d Befunde "
-              "(HEURISTIK != WAHRHEIT, PASS != BELEG)"
+        print("CHECK-DIR: %d Dateien, %d Befunde; nicht gepruefte "
+              "Bereiche bleiben UNKNOWN (HEURISTIK != WAHRHEIT, "
+              "PASS != BELEG, UNKNOWN != PASS)"
               % (len(dateien), gesamt))
         return 1 if gesamt else 0
 
@@ -414,7 +432,9 @@ def main(argv: list | None = None) -> int:
         text, toleranz=args.toleranz, relativ_anteil=args.toleranz_relativ
     )
     if not findings:
-        print("PASS: 0 Befunde (HEURISTIK != WAHRHEIT, PASS != BELEG)")
+        print("PASS: 0 Befunde; nicht gepruefte Bereiche bleiben "
+              "UNKNOWN (HEURISTIK != WAHRHEIT, PASS != BELEG, "
+              "UNKNOWN != PASS)")
         return 0
     print("FAIL: %d Befunde" % len(findings))
     _drucke_befunde(findings)
