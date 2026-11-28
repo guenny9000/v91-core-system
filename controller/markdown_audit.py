@@ -88,7 +88,20 @@ def _table_cell_rows(text: str) -> list:
     return result
 
 
-def audit_text(text: str, toleranz: float = 0.05) -> list:
+def _effektive_toleranz(toleranz: float, relativ_anteil: float, expected: float) -> float:
+    """Effektive Vergleichstoleranz: max(absolut, relativ * |expected|).
+
+    RUNDUNG != FEHLER: Bei grossen Betraegen ist eine fixe absolute
+    Toleranz strenger als jede Rundung der Eingabewerte und wuerde
+    korrekt gerundete Tabellen als Rechenfehler melden (False Positive).
+    Die relative Komponente (Standard 0.5 %) bleibt einheitenoffen und
+    damit ehrlich: grosse Betrunden grosszuegiger, kleine exakt.
+    HEURISTIK != WAHRHEIT.
+    """
+    return max(toleranz, relativ_anteil * abs(expected))
+
+
+def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005) -> list:
     """Prueft Markdown-Text, liefert Liste von BEFUND-Dicts.
 
     Regeln (HEURISTIK != WAHRHEIT, FINDING != BEWEIS):
@@ -108,11 +121,20 @@ def audit_text(text: str, toleranz: float = 0.05) -> list:
     als Kopfzeile (Markdown-Konvention: Kopf, Trennlinie, Daten) und
     wird weder gerechnet noch summiert. HEURISTIK != WAHRHEIT.
 
-    toleranz < 0 => ValueError (fail-closed, kein stillschweigendes
-    Weichwerden der Pruefung).
+    toleranz < 0 oder relativ_anteil < 0 => ValueError (fail-closed,
+    kein stillschweigendes Weichwerden der Pruefung).
+
+    Relative Rundungstoleranz (ZUSATZ, 28.11.2026): Verglichen wird
+    gegen max(toleranz, relativ_anteil * |erwarteter Wert|), Standard
+    relativ_anteil = 0.005 (0.5 %). Grund: fix 0.05 absolut ist bei
+    grossen Betraegen einheitenblind strenger als jede Rundung der
+    Eingabewerte (RUNDUNG != FEHLER); relativ_anteil = 0 stellt das
+    alte Verhalten exakt wieder her.
     """
     if toleranz < 0:
         raise ValueError("toleranz muss >= 0 sein")
+    if relativ_anteil < 0:
+        raise ValueError("relativ_anteil muss >= 0 sein")
     findings: list = []
 
     # 1. Ankundigung von Code/Werkzeug ohne tatsaechlichen Codeblock.
@@ -135,7 +157,7 @@ def audit_text(text: str, toleranz: float = 0.05) -> list:
                 continue
             start, delta, end = nums  # type: ignore[misc]
             expected = round(start + delta, 2)
-            if abs(expected - end) > toleranz:
+            if abs(expected - end) > _effektive_toleranz(toleranz, relativ_anteil, expected):
                 findings.append(_finding(
                     "ZEILEN_RECHENFEHLER",
                     "Tabellenzeile %d '%s': %s + (%s) = %s, angegeben %s"
@@ -164,7 +186,7 @@ def audit_text(text: str, toleranz: float = 0.05) -> list:
                 if unklar or not values:
                     continue
                 expected = round(sum(values), 2)
-                if abs(expected - total) > toleranz:
+                if abs(expected - total) > _effektive_toleranz(toleranz, relativ_anteil, expected):
                     findings.append(_finding(
                         "SUMMENZEILE_ABWICHUNG",
                         "Tabellenzeile %d Spalte %d: Summe der Werte = %s, "
@@ -181,12 +203,17 @@ def main(argv: list | None = None) -> int:
     parser.add_argument("datei", type=Path, help="Pfad zur Markdown-Datei")
     parser.add_argument(
         "--toleranz", type=float, default=0.05,
-        help="Zulaessige Abweichung (>= 0, Standard 0.05)",
+        help="Zulaessige absolute Abweichung (>= 0, Standard 0.05)",
+    )
+    parser.add_argument(
+        "--toleranz-relativ", type=float, default=0.0005,
+        help="Relativer Rundungsanteil (>= 0, Standard 0.005; "
+        "effektiv max(absolut, relativ * |erwartet|); 0 = nur absolut)",
     )
     args = parser.parse_args(argv)
 
-    if args.toleranz < 0:
-        print("INPUT_ERROR: toleranz muss >= 0 sein")
+    if args.toleranz < 0 or args.toleranz_relativ < 0:
+        print("INPUT_ERROR: toleranz und toleranz-relativ muessen >= 0 sein")
         return 2
     if not args.datei.is_file():
         print("INPUT_ERROR: Datei nicht gefunden: %s" % args.datei)
@@ -197,7 +224,9 @@ def main(argv: list | None = None) -> int:
         print("INPUT_ERROR: Datei nicht lesbar: %s" % args.datei)
         return 2
 
-    findings = audit_text(text, toleranz=args.toleranz)
+    findings = audit_text(
+        text, toleranz=args.toleranz, relativ_anteil=args.toleranz_relativ
+    )
     if not findings:
         print("PASS: 0 Befunde (HEURISTIK != WAHRHEIT, PASS != BELEG)")
         return 0
