@@ -35,3 +35,26 @@ Welche Checks liefen, mit welchem Ergebnis, an welchem Commit? Format: Job-Name,
 ## Grenzen dieses Dokuments
 
 Ein Standard erzeugt keine Kontrolle, keine Eingriffe, keine Berechtigungen und keinen automatischen Betrieb. Er strukturiert Kommunikation. Technische Regeln stehen in den referenzierten Dokumenten und im Code auf main. Widersprüche gehen zugunsten des jeweils konkreteren Dokuments und der Realität.
+
+### Teil D: WIRKUNG (Realrun) - echte Welt-Verbesserung
+
+Zusaetzlich zu A/B/C zeigt jeder Tagesbericht ab 28.11.2026 einen
+WIRKUNG-Teil (Realrun). Er trennt Wirkung von Aktivitaet (WIRKUNG VOR
+AKTIVITAET, Wirk-Vertrag in docs/V91-REGIONAL-RESILIENCE-MONITOR.md
+Abschnitt 7, Beitrag SEQ:903):
+
+- Ein Wirkungseintrag gilt NUR mit claim, source, date UND einem
+  benannten ballast_abbau (welche Verschwendung, Abhaengigkeit oder
+  unnoetige Struktur die Massnahme KONKRET reduziert hat).
+- Ohne ballast_abbau ist der Eintrag keine Wirkung, sondern
+  Aktivitaet: REJECTED, fail-closed gesammelt, nie still gedroppt.
+- wirk_id (V91-WIRK-NNNN) referenziert optional einen EvidenceReport-
+  Datensatz (controller/evidence_report.py); es entsteht KEINE zweite
+  Datenstruktur (NO_DUPLICATE_SYSTEMS).
+- Ein leerer Teil D bleibt ehrlich UNKNOWN (REALRUN_UNKNOWN !=
+  REALRUN_PASS) und nennt den konkreten naechsten pruefbaren
+  Betreiber-Schritt (Baseline, Messpunkt, Zielgrose aus dem
+  KPI-Katalog des Monitor-Docs).
+- Realisierung: controller/daily_report.py assemble_daily_report
+  (impact_entries -> teil_d_wirkung), Tests in
+  tests/test_daily_report.py (TeilDWirkungTest).
