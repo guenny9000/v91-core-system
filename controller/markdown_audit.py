@@ -37,6 +37,20 @@ DELTA_KOPF_TOKENS = ("veraenderung", "veranderung", "delta", "differenz",
 START_KOPF_EXAKT = ("ausgang", "start", "alt", "bestand")
 NEU_KOPF_EXAKT = ("neu", "ende", "ergebnis", "neuwert")
 
+# UNBELEGTE_ZAHL (Quellenpflicht-Check, 28.11.2026): Mrd./Mio.-Betrags-
+# signale in EUR; Kontext gilt pro Zeile UND ueber die Kopfzeile des
+# zugehoerigen Tabellenblocks (z. B. Jahreszahl oder Quellenspalte im
+# Kopf). BEWUSST enger Signalbegriff als im Fremd-Entwurf: nur explizit
+# EUR/Euro-markierte Mrd./Mio.-Betragszellen, keine nackten Zahlen.
+BETRAG_RE = re.compile(
+    r"\b\d+(?:[.,]\d+)?\s*(?:Mrd\.?|Mio\.?)\s*(?:EUR|Euro|€)",
+    re.IGNORECASE,
+)
+QUELLEN_KONTEXT_RE = re.compile(
+    r"(?:\b(?:19|20)\d{2}\b|haushalt|quelle|bericht|sipri|statista|budget|etat)",
+    re.IGNORECASE,
+)
+
 
 def _kopfzelle_norm(cell: str) -> str:
     return cell.lower().strip().strip("*")
@@ -161,6 +175,16 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
         weicht von der Summe der numerischen Werte derselben Spalte
         ab. Spalten mit nicht-numerischen Datenzellen bleiben
         NICHT GEPRUEFT (kein Befund, kein PASS).
+      UMSCHICHTUNGSSUMME - Bei Misch-Tabellen (mind. ein Abzug UND
+        mind. eine Erhoehung in der Delta-Spalte der Kopfkonvention)
+        weicht die Delta-Summe von ~ 0 ab (Abzug nicht vollstaendig
+        verteilt). Hinweischarakter, kein Beweis (HEURISTIK !=
+        WAHRHEIT); reine Wachstums- oder Abbau-Tabellen bleiben
+        NICHT GEPRUEFT.
+      UNBELEGTE_ZAHL - Mrd./Mio.-EUR-Betragssignal ohne Jahr-/
+        Haushalts-/Quellen-Kontext in derselben Zeile ODER im Kopf
+        des zugehoerigen Tabellenblocks. Hinweis auf fehlende
+        Belegpflicht-Erfuellung, kein Falschheitsbeweis.
 
     Kopfzeilen-Annahme: die ERSTE Datenzeile je Tabellenblock gilt
     als Kopfzeile (Markdown-Konvention: Kopf, Trennlinie, Daten) und
@@ -203,6 +227,7 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
         delta_idx = _delta_spalte(cells_rows[0][1])
         if delta_idx is None:
             continue
+        deltas: list = []
         for no, cells in cells_rows[1:]:
             if len(cells) <= delta_idx + 1:
                 continue
@@ -216,12 +241,31 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
             if not all(n is not None for n in nums):
                 continue
             start, delta, end = nums  # type: ignore[misc]
+            deltas.append(delta)
             expected = round(start + delta, 2)
             if abs(expected - end) > _effektive_toleranz(toleranz, relativ_anteil, expected):
                 findings.append(_finding(
                     "ZEILEN_RECHENFEHLER",
                     "Tabellenzeile %d '%s': %s + (%s) = %s, angegeben %s"
                     % (no, cells[0], start, delta, expected, end),
+                ))
+        # UMSCHICHTUNGSSUMME (28.11.2026): Bei Misch-Tabellen (mind.
+        # ein Abzug UND mind. eine Erhoehung in der Delta-Spalte) ist
+        # die erwartete Konvention 'Abzug wird vollstaendig verteilt',
+        # d. h. Delta-Summe ~ 0. Betreiber-Beiselfall 150,9:
+        # -15,1 + 5 + 4 + 3 + 2 = -1,1 (Luecke, kein Rundungsfehler).
+        # Reine Wachstums- oder reine Abbau-Tabellen (alle Deltas gleiche
+        # Richtung) bleiben NICHT GEPRUEFT (LAYOUT != ANNAHME).
+        if (len(deltas) >= 2
+                and any(d < 0 for d in deltas)
+                and any(d > 0 for d in deltas)):
+            summe = round(sum(deltas), 2)
+            if abs(summe) > _effektive_toleranz(toleranz, relativ_anteil, 0.0):
+                findings.append(_finding(
+                    "UMSCHICHTUNGSSUMME",
+                    "Delta-Summe = %s (bei vollstaendiger Umschichtung "
+                    "erwartet ~ 0; Hinweis, kein Beweis; Einzelwerte: %s)"
+                    % (summe, deltas),
                 ))
 
     # 3. Summenzeilen-Spaltenpruefung (unabhaengig von der Kopf-
@@ -253,7 +297,36 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
                         "Tabellenzeile %d Spalte %d: Summe der Werte = %s, "
                         "angegeben %s" % (sum_no, col, expected, total),
                     ))
+
+    # 4. Quellenpflicht-Check fuer Mrd./Mio.-EUR-Betragszellen
+    # (UNBELEGTE_ZAHL, 28.11.2026): Ein Betragssignal ohne Jahr-/
+    # Haushalts-/Quellen-Kontext in derselben Zeile ODER in der
+    # Kopfzeile des zugehoerigen Tabellenblocks ist ein BEFUND-
+    # Hinweis (HEURISTIK != WAHRHEIT: Kontext in einer NACHBARN Zeile
+    # wird nicht angerechnet; Schweigen != Beleg, aber auch
+    # Befund != Beweis der Unwahrheit).
+    kopf_je_zeile: dict = {}
+    for cells_rows in _table_cell_rows(text):
+        kopf_text = " | ".join(cells_rows[0][1])
+        for no, _cells in cells_rows:
+            kopf_je_zeile[no] = kopf_text
+    for no, line in enumerate(text.splitlines(), start=1):
+        if not BETRAG_RE.search(line):
+            continue
+        kontext = line + "\n" + kopf_je_zeile.get(no, "")
+        if not QUELLEN_KONTEXT_RE.search(kontext):
+            findings.append(_finding(
+                "UNBELEGTE_ZAHL",
+                "Zeile %d: Mrd./Mio.-EUR-Betrag ohne Jahr-/Haushalts-/"
+                "Quellenbezug in Zeile oder Tabellenkopf: '%s'"
+                % (no, line.strip()[:120]),
+            ))
     return findings
+
+
+def _drucke_befunde(findings: list) -> None:
+    for f in findings:
+        print("  - %s: %s" % (f["rule"], f["detail"]))
 
 
 def main(argv: list | None = None) -> int:
@@ -261,7 +334,10 @@ def main(argv: list | None = None) -> int:
         description="Fremdbericht-Markdown-Audit "
         "(Behauptungs- vs. Beleg-Luecken; HEURISTIK != WAHRHEIT)"
     )
-    parser.add_argument("datei", type=Path, help="Pfad zur Markdown-Datei")
+    parser.add_argument(
+        "datei", type=Path, nargs="?", default=None,
+        help="Pfad zur Markdown-Datei (oder --check-dir statt Einzeldatei)",
+    )
     parser.add_argument(
         "--toleranz", type=float, default=0.05,
         help="Zulaessige absolute Abweichung (>= 0, Standard 0.05)",
@@ -271,11 +347,60 @@ def main(argv: list | None = None) -> int:
         help="Relativer Rundungsanteil (>= 0, Standard 0.005; "
         "effektiv max(absolut, relativ * |erwartet|); 0 = nur absolut)",
     )
+    parser.add_argument(
+        "--check-dir", type=Path, default=None,
+        help="Prueft stattdessen rekursiv alle *.md eines Ordners "
+        "(Befunde je Datei; deterministisch sortiert)",
+    )
     args = parser.parse_args(argv)
 
     if args.toleranz < 0 or args.toleranz_relativ < 0:
         print("INPUT_ERROR: toleranz und toleranz-relativ muessen >= 0 sein")
         return 2
+    if args.check_dir is not None and args.datei is not None:
+        print("INPUT_ERROR: entweder datei ODER --check-dir, nicht beides")
+        return 2
+    if args.check_dir is None and args.datei is None:
+        print("INPUT_ERROR: bitte eine Datei oder --check-dir angeben")
+        return 2
+
+    if args.check_dir is not None:
+        if not args.check_dir.is_dir():
+            print("INPUT_ERROR: Ordner nicht gefunden: %s" % args.check_dir)
+            return 2
+        dateien = sorted(args.check_dir.rglob("*.md"))
+        if not dateien:
+            print("INPUT_ERROR: keine .md-Dateien in: %s" % args.check_dir)
+            return 2
+        gesamt = 0
+        lesefehler = 0
+        for datei in dateien:
+            try:
+                text = datei.read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError):
+                print("INPUT_ERROR: Datei nicht lesbar: %s" % datei)
+                lesefehler += 1
+                continue
+            befunde = audit_text(
+                text, toleranz=args.toleranz,
+                relativ_anteil=args.toleranz_relativ,
+            )
+            gesamt += len(befunde)
+            if befunde:
+                print("FAIL %s: %d Befunde" % (datei, len(befunde)))
+                _drucke_befunde(befunde)
+            else:
+                print("PASS %s: 0 Befunde" % datei)
+        if lesefehler:
+            print("CHECK-DIR: %d Dateien, %d Befunde, %d Lesefehler"
+                  % (len(dateien), gesamt, lesefehler))
+            return 2
+        print("CHECK-DIR: %d Dateien, %d Befunde "
+              "(HEURISTIK != WAHRHEIT, PASS != BELEG)"
+              % (len(dateien), gesamt))
+        return 1 if gesamt else 0
+
+    assert args.datei is not None
     if not args.datei.is_file():
         print("INPUT_ERROR: Datei nicht gefunden: %s" % args.datei)
         return 2
@@ -292,8 +417,7 @@ def main(argv: list | None = None) -> int:
         print("PASS: 0 Befunde (HEURISTIK != WAHRHEIT, PASS != BELEG)")
         return 0
     print("FAIL: %d Befunde" % len(findings))
-    for f in findings:
-        print("  - %s: %s" % (f["rule"], f["detail"]))
+    _drucke_befunde(findings)
     return 1
 
 

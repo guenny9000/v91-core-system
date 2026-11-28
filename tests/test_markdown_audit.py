@@ -173,6 +173,100 @@ def test_cli_exit_codes():
     assert main(["/dieser/pfad/existiert/nicht.md", "--toleranz", "-1"]) == 2
 
 
+# --- ZUSATZ 28.11.2026: UNBELEGTE_ZAHL, UMSCHICHTUNGSSUMME, --check-dir ---
+
+UMSCHICHTUNGSTABELLE = (
+    "| Bereich | Ausgang | Veraenderung | Neu |\n"
+    "|---|---|---|---|\n"
+    "| Ruestung | 150,9 | -15,1 | 135,8 |\n"
+    "| Bildung | 50 | 5 | 55 |\n"
+    "| Gesundheit | 40 | 4 | 44 |\n"
+    "| Klimafonds | 30 | 3 | 33 |\n"
+    "| Verkehr | 20 | 2 | 22 |\n"
+)
+
+
+def test_unbelegte_zahl_ohne_kontext():
+    text = "Der Posten umfasst 150,9 Mrd. € und soll sinken."
+    findings = audit_text(text)
+    assert len(findings) == 1
+    assert findings[0]["rule"] == "UNBELEGTE_ZAHL"
+
+
+def test_belegte_zahl_mit_kontext_kein_befund():
+    text = ("Im Bundeshaushalt 2025 sind fuer den Posten 150,9 Mrd. € "
+            "angegeben (Quelle: SIPRI-Bericht).")
+    findings = audit_text(text)
+    assert findings == []
+
+
+def test_unbelegte_zahl_in_tabellenzeile_ohne_quellenspalte():
+    text = ("| Bereich | Betrag |\n|---|---|\n| Posten A | 150,9 Mrd. € |\n")
+    findings = audit_text(text)
+    assert [f["rule"] for f in findings] == ["UNBELEGTE_ZAHL"]
+
+
+def test_tabellenkopf_als_quellenkontext():
+    text = ("| Bereich | 2024 | Quelle |\n|---|---|---|\n"
+            "| Posten A | 150,9 Mrd. € | SIPRI |\n")
+    findings = audit_text(text)
+    assert findings == []
+
+
+def test_umschichtungssumme_beiselfall_150_9():
+    findings = audit_text(UMSCHICHTUNGSTABELLE)
+    rules = [f["rule"] for f in findings]
+    assert "UMSCHICHTUNGSSUMME" in rules
+    befund = [f for f in findings if f["rule"] == "UMSCHICHTUNGSSUMME"][0]
+    assert "-1.1" in befund["detail"] or "-1,1" in befund["detail"]
+
+
+def test_wachstumstabelle_kein_umschichtungsbefund():
+    text = ("| Bereich | Ausgang | Veraenderung | Neu |\n"
+            "|---|---|---|---|\n"
+            "| A | 10 | 2 | 12 |\n"
+            "| B | 20 | 3 | 23 |\n"
+            "| C | 30 | 4 | 34 |\n")
+    findings = audit_text(text)
+    assert all(f["rule"] != "UMSCHICHTUNGSSUMME" for f in findings)
+
+
+def test_umschichtung_aufgehend_kein_befund():
+    text = ("| Bereich | Ausgang | Veraenderung | Neu |\n"
+            "|---|---|---|---|\n"
+            "| A | 100 | -15,1 | 84,9 |\n"
+            "| B | 50 | 5 | 55 |\n"
+            "| C | 40 | 4 | 44 |\n"
+            "| D | 30 | 3 | 33 |\n"
+            "| E | 20 | 3,1 | 23,1 |\n")
+    findings = audit_text(text)
+    assert all(f["rule"] != "UMSCHICHTUNGSSUMME" for f in findings)
+
+
+def test_check_dir_cli_exitcodes():
+    import pathlib
+    with tempfile.TemporaryDirectory() as tmp:
+        ordner = pathlib.Path(tmp) / "outputs"
+        (ordner / "sub").mkdir(parents=True)
+        (ordner / "gut.md").write_text(
+            "Im Haushalt 2025 sind 150,9 Mrd. € (Quelle: SIPRI).",
+            encoding="utf-8",
+        )
+        (ordner / "sub" / "schlecht.md").write_text(
+            "Hier ist ein echtes Werkzeug fuer alles.",
+            encoding="utf-8",
+        )
+        assert main(["--check-dir", str(ordner)]) == 1
+
+    with tempfile.TemporaryDirectory() as tmp:
+        pathlib.Path(tmp).joinpath("leer.txt").write_text("x", encoding="utf-8")
+        assert main(["--check-dir", tmp]) == 2
+
+    assert main(["--check-dir", "/dieser/pfad/existiert/nicht"]) == 2
+    assert main(["/irgendwas.md", "--check-dir", "/tmp"]) == 2
+    assert main([]) == 2
+
+
 def _run_all():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for test in tests:
