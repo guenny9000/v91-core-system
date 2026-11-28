@@ -319,7 +319,16 @@ def current_state(records: List[Dict[str, Any]], event_id: str) -> Optional[Dict
             latest["state"] = rec.get("nach_stadium", latest.get("state"))
             latest["retry_count"] = rec.get("retry_count", latest.get("retry_count", 0))
             latest["updated_at"] = rec.get("zeitstempel")
+            if rec.get("deadline") is not None:
+                latest["deadline"] = rec.get("deadline")
     return latest
+
+
+def lade_records(outbox_path: Any) -> List[Dict[str, Any]]:
+    """Oeffentliche, lock-gedeckte Record-Lesung (REUSE fuer Adapter)."""
+    path = pathlib.Path(outbox_path)
+    with exclusive_ledger_lock(path):
+        return _load_records_locked(path)
 
 
 def create_event(
@@ -453,6 +462,12 @@ def record_transition(
             nach = "CANCELLED"
         elif transition == "DEADLINE_VERSTRICHEN":
             nach = "DEAD_LETTER"
+        elif transition == "VERSANDT":
+            # Erfolgs-Uebergang (Adapter, Issue #520-Rest): der Versand-
+            # Adapter bestaetigt einen tatsaechlich ausgefuehrten Transport.
+            # Der Outbox-Kern selbst verschickt nichts (PLAN != VERSANDT;
+            # dieser Uebergang entsteht NUR durch Adapter-Nachweis).
+            nach = "VERSANDT"
         elif transition == "RETRY_VERPLANT":
             if deadline is not None:
                 deadline_dt = _require_now(deadline)
