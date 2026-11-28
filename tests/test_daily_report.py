@@ -160,5 +160,64 @@ class DailyReportTest(unittest.TestCase):
         self.assertEqual(out["teil_a_global"][0]["claim"], "trimmed claim")
 
 
+class TeilDWirkungTest(unittest.TestCase):
+    """Teil D: WIRKUNG (Realrun) - Wirkung vor Aktivitaet."""
+
+    def test_wirkungseintrag_akzeptiert(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "Zisternenstand erfasst",
+            "source": "Messprotokoll Alsfeld",
+            "date": "2026-11-28",
+            "ballast_abbau": "Wasserkauf-Dollar flossen regional",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(len(out["teil_d_wirkung"]["entries"]), 1)
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "BELEGT")
+
+    def test_wirkung_mit_wirk_id_referenz(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "Reparatur-Knoten aktiv",
+            "source": "Knotenprotokoll",
+            "date": "2026-11-28",
+            "ballast_abbau": "Neukauf ersetzt durch Reparatur",
+            "wirk_id": "V91-WIRK-0001",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["entries"][0]["wirk_id"], "V91-WIRK-0001")
+
+    def test_wirkung_ohne_ballast_abbau_rejected(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "Es wurde viel gearbeitet",
+            "source": "Statusblock",
+            "date": "2026-11-28",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["entries"], [])
+        self.assertTrue(any(
+            v.startswith("teil_d:wirkung_rejected") for v in out["violations"]
+        ))
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "UNKNOWN")
+
+    def test_leere_wirkung_bleibt_unknown(self):
+        out = assemble_daily_report(valid_data())
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "UNKNOWN")
+        self.assertIn("REALRUN_UNKNOWN != REALRUN_PASS",
+                      out["teil_d_wirkung"]["hinweis"])
+
+    def test_leere_wirk_id_rejected(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "x", "source": "y", "date": "2026-11-28",
+            "ballast_abbau": "z", "wirk_id": "   ",
+        }]
+        out = assemble_daily_report(data)
+        self.assertTrue(any(
+            v.startswith("teil_d:wirkung_rejected") for v in out["violations"]
+        ))
+
+
 if __name__ == "__main__":
     unittest.main()

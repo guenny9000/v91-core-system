@@ -27,6 +27,11 @@ Fail-closed rules (UNKNOWN != PASS, CLAIM != EVIDENCE):
 4. The report labels itself: generated_by a script, no operating
    claims. No part of this report may be presented as a running
    system's output.
+5. Teil D (WIRKUNG, Realrun) entries pass ONLY with claim, source,
+   date AND ballast_abbau (WIRKUNG VOR AKTIVITAET, Wirk-Vertrag des
+   REGIONAL-RESILIENCE-MONITORs, SEQ:903); wirk_id is an optional
+   EvidenceReport reference, never a second data structure. An empty
+   Teil D is honest UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS).
 """
 
 from __future__ import annotations
@@ -45,6 +50,28 @@ def _entry_ok(entry) -> bool:
         value = entry.get(key)
         if not isinstance(value, str) or not value.strip():
             return False
+    return True
+
+
+def _wirkung_ok(entry) -> bool:
+    """Teil-D-Wirkungseintrag: claim/source/date PLUS ballast_abbau.
+
+    WIRKUNG VOR AKTIVITAET (Wirk-Vertrag, REGIONAL-RESILIENCE-MONITOR
+    Abschnitt 7, Beitrag SEQ:903): keine Massnahme ohne benannten
+    Ballast-Abbau. Ein Eintrag ohne ballast_abbau ist keine Wirkung,
+    sondern Aktivitaet, und wird REJECTED (fail-closed, nie still
+    gedroppt). wirk_id (V91-WIRK-NNNN) ist eine optionale Referenz
+    auf einen EvidenceReport-Datensatz - KEINE zweite Datenstruktur
+    (NO_DUPLICATE_SYSTEMS).
+    """
+    if not _entry_ok(entry):
+        return False
+    ballast = entry.get("ballast_abbau")
+    if not isinstance(ballast, str) or not ballast.strip():
+        return False
+    wirk_id = entry.get("wirk_id")
+    if wirk_id is not None and (not isinstance(wirk_id, str) or not wirk_id.strip()):
+        return False
     return True
 
 
@@ -116,6 +143,27 @@ def assemble_daily_report(data) -> dict:
     ):
         violations.append("teil_b:empty_next_step_supplied")
 
+    # Teil D: WIRKUNG (Realrun) - echte Welt-Verbesserung nur mit
+    # belegtem Ballast-Abbau; ohne Eintraege bleibt der Status ehrlich
+    # UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS; kein Behauptungsbetrieb).
+    teil_d_accepted: list[dict] = []
+    for idx, entry in enumerate(data.get("impact_entries", []) or []):
+        if _wirkung_ok(entry):
+            rendered = {
+                "claim": entry["claim"].strip(),
+                "source": entry["source"].strip(),
+                "date": entry["date"].strip(),
+                "ballast_abbau": entry["ballast_abbau"].strip(),
+            }
+            if entry.get("wirk_id"):
+                rendered["wirk_id"] = entry["wirk_id"].strip()
+            teil_d_accepted.append(rendered)
+        else:
+            violations.append(
+                "teil_d:wirkung_rejected_no_claim_source_date_ballast:" + str(idx)
+            )
+    realrun_status = "BELEGT" if teil_d_accepted else "UNKNOWN"
+
     checks_rendered: list[dict] = []
     for idx, check in enumerate(data.get("checks", []) or []):
         if not _check_ok(check):
@@ -167,6 +215,16 @@ def assemble_daily_report(data) -> dict:
         "teil_b_local": {
             "entries": teil_b_accepted,
             "next_step": next_step if isinstance(next_step, str) else None,
+        },
+        "teil_d_wirkung": {
+            "entries": teil_d_accepted,
+            "realrun_status": realrun_status,
+            "hinweis": (
+                "WIRKUNG VOR AKTIVITAET: Eintraege nur mit claim, source, "
+                "date UND ballast_abbau; wirk_id referenziert optional einen "
+                "EvidenceReport (keine zweite Datenstruktur). Ohne Eintraege "
+                "bleibt der Status UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS)."
+            ),
         },
         "teil_c_technical": {
             "repo_head_sha": repo_head if isinstance(repo_head, str) else None,
