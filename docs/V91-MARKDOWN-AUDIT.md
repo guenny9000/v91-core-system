@@ -95,3 +95,59 @@ der abgelehnte Duplikat-PR #638 (gleicher Fremd-Entwurf, zweite
 Engine abgelehnt): nur diese Verbesserung wurde uebernommen
 (NO_DUPLICATE, ISOLATE_NOT_DESTROY; der #638-Branch bleibt ohne
 Merge erhalten).
+
+## 7. ZUSATZ: LAYOUT-Praezisierung der Zeilenrechnung (28.11.2026)
+
+Anlass: Betreiber-Relay eines Fremd-Agenten-Outputs, der an seinem
+eigenen Werkzeug (controller/ai_output_auditor.py im fremden
+Workspace vibe-xl; NICHT im V91-Bestand, Fiktion bleibt Fiktion)
+False Positives bei Wachstums-Tabellen demonstrierte und per
+Zahlen-Heuristik (abs(b) < 50 und aenderliche Schwellen) zu
+unterdruecken versuchte. Nachmessung am V91-Bestand ergab: Die
+Erstfassung der ZEILEN_RECHENFEHLER-Regel deutete positionsblind
+Spalten 2-4 einer jeden Tabellenzeile als Ausgang/Delta/Neu und
+hatte damit dieselbe Schwaeche, nachgewiesen an drei Layouts:
+
+- Wachstums-Layout |Sektor|2023|2024|Wachstum%|: '45,2 + 42,1 =
+  87,3, angegeben -6,9' (Fund, obwohl die Zellen korrekt sind).
+- Marktanteils-Layout |Unternehmen|Umsatz|Anteil%|Wachstum%|.
+- Multiplikations-Layout |Erkrankung|Patienten|Kosten/Patient|
+  Gesamt|: '300.0 + 15.0 = 315.0, angegeben 4.5' (Fund, obwohl
+  das Layout ein Produkt, keine Summe beschreibt).
+
+Praezisierung seit diesem ZUSATZ: Gerechnet wird nur, wenn die
+KOPFZEILE die Konvention nennt: Kopf[j-1] start-artig (ausgang/
+start/alt/bestand oder vierstellige Jahreszahl), Kopf[j]
+delta-artig (Veraenderung/Delta/Differenz/Aenderung), Kopf[j+1]
+neu-artig (neu/ende/ergebnis oder Jahreszahl); gerechnet werden
+die Spalten j-1, j, j+1 positionrelativ zur Delta-Spalte. Kopf
+'|Bereich|2023|Veraenderung|2024|' wird also weiter geprueft,
+Layouts ohne diese Konvention bleiben NICHT GEPRUEFT (Schweigen
+!= Fehler, PASS != BELEG). Prozentzellen in den geprueften
+Zellen werden nicht addiert: ein prozentuales Delta (+12,3%)
+ist keine absolute Veraenderung (PROZENT != ABSOLUT).
+
+ABGELEHNT aus dem Fremd-Entwurf, mit Begrundung:
+
+- Zahlen-Heuristiken (abs(b) < 50, Schwellen-Zauberei): In
+  fremden Texten sind Einheiten UNBEKANNT; 49 kann Mrd., EUR
+  oder Prozent sein. Heuristiken verschieben False Positives
+  nur in andere Zahlenbereiche. Die Kopfkonvention liest
+  dagegen die vom Autor benannte Bedeutung.
+- UNSOURCED_NUMBER-Check: Der Fremd-Agent feiert Quellen-NEN-
+  NUNG als Bestehen ('Mixtral besteht, weil er Quellen nennt').
+  Das ist ein FEHLERTYP-Verwechseln: Ein 'Quelle: X'-Marker im
+  Fremdtext ist BEHAUPTET, nicht BELEGT (BEHAUPTET != BELEGT);
+  synthetische Zahlen mit Quellennennung bleiben ungedeckt. Ein
+  automatisierter Beleg-Check muesste Quellen OEFFNEN und gegen
+  die Primaerdaten halten, was der Markdown-Audit nicht leistet;
+  er meldet deshalb keine 'Unsourced'-Befunde.
+- Severity-Welt ERROR/WARNING des Fremd-Moduls: Der V91-Audit
+  kennt nur BEFUND oder NICHT GEPRUEFT; ein WARNING-Konzept
+  (halb Fehler, halb nichts) verwischt FAIL != PASS.
+
+Der Kern des Fremd-Outputs (False-Positive-Lektion bei fremden
+Tabellen-Layouts) wurde als getesteter PR aufgenommen, die
+Korrekturen sind hier offengelegt. HEURISTIK != WAHRHEIT gilt
+weiter: Die Kopfkonvention ist eine Konventionsheuristik; ein
+Tabelle ohne Konvention bleibt ehrlich ungeprueft.

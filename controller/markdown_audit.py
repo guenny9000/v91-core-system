@@ -32,6 +32,48 @@ ANNOUNCE_RE = re.compile(
 
 SUM_LABELS = ("summe", "gesamt", "total", "sum")
 
+DELTA_KOPF_TOKENS = ("veraenderung", "veranderung", "delta", "differenz",
+                     "aenderung", "\u00e4nderung")
+START_KOPF_EXAKT = ("ausgang", "start", "alt", "bestand")
+NEU_KOPF_EXAKT = ("neu", "ende", "ergebnis", "neuwert")
+
+
+def _kopfzelle_norm(cell: str) -> str:
+    return cell.lower().strip().strip("*")
+
+
+def _ist_start_kopf(cell: str) -> bool:
+    c = _kopfzelle_norm(cell)
+    return c in START_KOPF_EXAKT or re.fullmatch(r"\d{4}", c) is not None
+
+
+def _ist_delta_kopf(cell: str) -> bool:
+    c = _kopfzelle_norm(cell)
+    return any(t in c for t in DELTA_KOPF_TOKENS)
+
+
+def _ist_neu_kopf(cell: str) -> bool:
+    c = _kopfzelle_norm(cell)
+    return c in NEU_KOPF_EXAKT or re.fullmatch(r"\d{4}", c) is not None
+
+
+def _delta_spalte(kopf: list) -> int | None:
+    """Sucht die Delta-Spalte einer Kopfzeile (Konvention LAYOUT).
+
+    Gilt als gerechnet: Kopf[j-1] start-artig (ausgang/start/alt/
+    bestand oder Jahreszahl), Kopf[j] delta-artig (Veraenderung/
+    Delta/Differenz/Aenderung), Kopf[j+1] neu-artig (neu/ende/
+    ergebnis oder Jahreszahl). Ohne diese Konvention ist das
+    Spaltenlayout UNBEKANNT und die Zeile bleibt NICHT GEPRUEFT
+    (LAYOUT != ANNAHME; Schweigen != Fehler).
+    """
+    for j in range(1, len(kopf) - 1):
+        if (_ist_delta_kopf(kopf[j]) and _ist_start_kopf(kopf[j - 1])
+                and _ist_neu_kopf(kopf[j + 1])):
+            return j
+    return None
+
+
 
 def parse_german_number(raw: str) -> float | None:
     """Deutsche Zahlenformate: Komma = Dezimal, Punkt = Tausender.
@@ -107,11 +149,14 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
     Regeln (HEURISTIK != WAHRHEIT, FINDING != BEWEIS):
       CODE_ANGEKUENDIGT_OHNE_BLOCK - Text kuendigt Code/Werkzeug an,
         enthaelt aber keinen Codeblock (```).
-      ZEILEN_RECHENFEHLER - Tabellenzeile mit >= 4 Zellen, Spalten
-        2-4 numerisch: Ausgang + Veraenderung != Endwert (Annahme des
-        Spaltenlayouts: |Posten|Ausgang|Delta|Neu|...|). Summenzeilen
-        werden ausgenommen; nicht-numerische Zellen bleiben
-        NICHT GEPRUEFT (kein Befund, kein PASS).
+      ZEILEN_RECHENFEHLER - Tabellenzeile, deren KOPFZEILE die
+        Konvention Ausgang/Delta/Neu nennt (start-artig | delta-artig
+        | neu-artig; Jahreszahlen gelten als start-/neu-artig):
+        Ausgang + Veraenderung != Endwert, positionrelativ zur
+        Delta-Spalte. Tabellen ohne diese Kopfkonvention (Wachstums-,
+        Marktanteils-, Multiplikations-Layout) sowie Prozentzellen
+        bleiben NICHT GEPRUEFT (kein Befund, kein PASS); Summenzeilen
+        werden ausgenommen.
       SUMMENZEILE_ABWICHUNG - Zeile mit Label Summe/Gesamt/Total
         weicht von der Summe der numerischen Werte derselben Spalte
         ab. Spalten mit nicht-numerischen Datenzellen bleiben
@@ -144,15 +189,30 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
             "Text kuendigt Code/Werkzeug an, enthaelt aber keinen Codeblock.",
         ))
 
-    # 2. Zeilen-Rechenpruefung (Ausgang + Delta = Neu).
-    # Kopfzeile (erste Zeile je Block) wird nicht gerechnet.
+    # 2. Zeilen-Rechenpruefung (Ausgang + Delta = Neu), positionrelativ
+    # zur Delta-Spalte der KOPFZEILE (LAYOUT-Praezisierung 28.11.2026).
+    # Kopfzeile (erste Zeile je Block) liefert die Konvention und wird
+    # nicht gerechnet. Ohne erkennbare Ausgang/Delta/Neu-Konvention
+    # (z. B. Wachstums-, Marktanteils- oder Multiplikations-Layout)
+    # bleibt die Zeile NICHT GEPRUEFT: positionsblindes Rechnen ueber
+    # zwei beliebige Nachbarspalten erzeugt False Positives
+    # (LAYOUT != ANNAHME; Schweigen != Fehler). Prozentzellen werden
+    # nicht addiert: ein prozentuales Delta (+12,3%) ist keine
+    # absolute Veraenderung (PROZENT != ABSOLUT).
     for cells_rows in _table_cell_rows(text):
+        delta_idx = _delta_spalte(cells_rows[0][1])
+        if delta_idx is None:
+            continue
         for no, cells in cells_rows[1:]:
-            if len(cells) < 4:
+            if len(cells) <= delta_idx + 1:
                 continue
             if cells[0].lower().rstrip(":").lstrip("*") in SUM_LABELS:
                 continue
-            nums = [parse_german_number(c) for c in cells[1:4]]
+            raw = (cells[delta_idx - 1], cells[delta_idx],
+                   cells[delta_idx + 1])
+            if any("%" in c for c in raw):
+                continue
+            nums = [parse_german_number(c) for c in raw]
             if not all(n is not None for n in nums):
                 continue
             start, delta, end = nums  # type: ignore[misc]
@@ -164,8 +224,9 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
                     % (no, cells[0], start, delta, expected, end),
                 ))
 
-        # 3. Summenzeilen-Spaltenpruefung (Kopfzeile cells_rows[0]
-        # wird nicht summiert, Markdown-Konvention).
+    # 3. Summenzeilen-Spaltenpruefung (unabhaengig von der Kopf-
+    # konvention; Kopfzeile wird nicht summiert, Markdown-Konvention).
+    for cells_rows in _table_cell_rows(text):
         for sum_no, cells in cells_rows[1:]:
             if cells[0].lower().rstrip(":").lstrip("*") not in SUM_LABELS:
                 continue
