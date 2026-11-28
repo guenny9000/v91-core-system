@@ -74,3 +74,24 @@ Fragestellung); controller/fiction_scan.py sucht Fiktions-Signaturen
 (kein Rechnen); index_lint.py lintet die Regel-#138-Zeilen. Der
 Markdown-Audit ist die vierte, davon verschiedene Pruefkomponente
 fuer FREMDTEXT-Luecken (NO_DUPLICATE gewahrt).
+
+## 6. ZUSATZ: relative Rundungstoleranz (28.11.2026)
+
+Die Erstfassung pruefte mit einer fixen absoluten Toleranz von 0.05.
+Das ist einheitenblind: Bei grossen Betraegen (z. B. gerundeten
+Milliardenwerten in Haushaltstabellen) ist 0.05 strenger als jede
+Rundung der Eingabewerte, und korrekt gerundete Tabellen wuerden als
+RECHENFEHLER gemeldet (False Positive; RUNDUNG != FEHLER).
+
+Seit dem ZUSATZ gilt: effektive Toleranz =
+max(absolut, relativ * |erwarteter Wert|), Standard relativ = 0.05 %
+(CLI: --toleranz-relativ, Standard 0.0005; 0 stellt das alte Verhalten
+exakt wieder her; negative Werte fail-closed). Kleine Werte werden
+weiterhin mit 0.05 genau geprueft, grosse gerundete Werte grosszuegig;
+echte Rechenfehler (Abweichung weit jenseits jeder Rundung) bleiben
+Funde. HEURISTIK != WAHRHEIT: auch die relative Toleranz ist eine
+Rundungs-Heuristik, kein Beweis- oder Belegbegriff. Der Anlass war
+der abgelehnte Duplikat-PR #638 (gleicher Fremd-Entwurf, zweite
+Engine abgelehnt): nur diese Verbesserung wurde uebernommen
+(NO_DUPLICATE, ISOLATE_NOT_DESTROY; der #638-Branch bleibt ohne
+Merge erhalten).
