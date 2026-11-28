@@ -30,6 +30,19 @@ ANNOUNCE_RE = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
+# Negations-Guard (28.11.2026): Ein Disclaimer ist KEINE Ankuendigung.
+# Beiselfall docs/V91-REGIONAL-RESILIENCE-MONITOR.md Zeile 3 (#641-Lauf,
+# False Positive des eigenen Werkzeugs): "Nichts hier ist [IMPLEMENTIERT]
+# ... solange kein Code, keine Messdaten und keine verantwortlichen
+# Stellen existieren." verneint die Ankuendigung explizit. Grenze:
+# Eine Negation in einer NACHBARzeile bleibt ungeprueft offen.
+NEGATION_RE = re.compile(
+    r"nichts hier|solange kein|kein (?:echter |fertiger |laufender )?"
+    r"(?:code|skript|werkzeug|pruefer|prüfer|cli|tool)"
+    r"|nicht implementiert|keine ankuendigung",
+    re.IGNORECASE,
+)
+
 SUM_LABELS = ("summe", "gesamt", "total", "sum")
 
 DELTA_KOPF_TOKENS = ("veraenderung", "veranderung", "delta", "differenz",
@@ -224,11 +237,23 @@ def audit_text(text: str, toleranz: float = 0.05, relativ_anteil: float = 0.0005
     findings: list = []
 
     # 1. Ankundigung von Code/Werkzeug ohne tatsaechlichen Codeblock.
-    if "```" not in text and ANNOUNCE_RE.search(text):
-        findings.append(_finding(
-            "CODE_ANGEKUENDIGT_OHNE_BLOCK",
-            "Text kuendigt Code/Werkzeug an, enthaelt aber keinen Codeblock.",
-        ))
+    # Negations-Guard: Ein Match auf einer Zeile, die die Ankuendigung
+    # explizit verneint (Disclaimer), bleibt NICHT GEPRUEFT
+    # (Schweigen != Fehler, BEHAUPTET != BELEGT, aber Verneintes !=
+    # Behauptet). Befund nennt die Zeilennummer (Nachpruefbarkeit).
+    if "```" not in text:
+        zeilen = text.splitlines()
+        for m in ANNOUNCE_RE.finditer(text):
+            zeile_nr = text.count("\n", 0, m.start())
+            zeile = zeilen[zeile_nr] if zeile_nr < len(zeilen) else ""
+            if NEGATION_RE.search(zeile) or NEGATION_RE.search(m.group(0)):
+                continue
+            findings.append(_finding(
+                "CODE_ANGEKUENDIGT_OHNE_BLOCK",
+                "Zeile %d kuendigt Code/Werkzeug an, aber kein Codeblock "
+                "im Text." % (zeile_nr + 1),
+            ))
+            break
 
     # 2. Zeilen-Rechenpruefung (Ausgang + Delta = Neu), positionrelativ
     # zur Delta-Spalte der KOPFZEILE (LAYOUT-Praezisierung 28.11.2026).

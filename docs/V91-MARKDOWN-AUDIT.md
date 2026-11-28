@@ -296,3 +296,36 @@ Einschraenkung nicht verlangte).
   Fremdtexte referenzieren fremde Workspaces; eine Existenzpruefung
   im eigenen Ordner waere ein Zufallstreffer und wuerde BEHAUPTET
   mit BELEGT verwechseln (BEHAUPTET != BELEGT bleibt).
+
+## 14. ZUSATZ: Negations-Guard (28.11.2026, Runde 4)
+
+Der einzige echte Befund des ersten --check-dir-Laufs ueber den
+gesamten Bestand (#641-Lauf, 138 Dateien) war ein FALSE POSITIVE
+des EIGENEN Werkzeugs: docs/V91-REGIONAL-RESILIENCE-MONITOR.md
+Zeile 3 ("Nichts hier ist [IMPLEMENTIERT] ... solange kein Code,
+keine Messdaten und keine verantwortlichen Stellen existieren.")
+ist ein DISCLAIMER, der die Ankuendigung explizit VERNEINT - und
+wurde dennoch als CODE_ANGEKUENDIGT_OHNE_BLOCK gemeldet.
+
+Fix: NEGATION_RE (nichts hier | solange kein | kein code/skript/
+werkzeug/pruefer/cli/tool | nicht implementiert | keine
+ankuendigung). Ein Match auf einer Zeile, die die Ankuendigung
+explizit verneint, bleibt NICHT GEPRUEFT (Verneintes !=
+Behauptet). Grenze, dokumentiert: Eine Negation in einer
+NACHBARzeile schuetzt nicht; jede andere Zeile mit echter
+Ankuendigung bleibt ein Befund (Test gesichert). Der Befundtext
+nennt jetzt die ZEILENNUMMER (Nachpruefbarkeit, FAIL != RATE).
+
+Nachweis am Bestand: --check-dir ueber docs/ (138 Dateien) liefert
+jetzt 0 Befunde, exit 0; der Monitor-Disclaimer schweigt, echte
+Ankuendigungen (Beispieltext) bleiben FAIL.
+
+Ehrliche Einordnung des REGIONAL-RESILIENCE-MONITOR selbst: Er
+bleibt Status [DESIGN] laut eigener Taxonomie. Eine Software-
+Neuimplementierung waere NO_DUPLICATE: Der Doc definiert selbst,
+dass die Software-Seite durch controller/autarky_metrics.py und
+controller/evidence_report.py abgedeckt ist ("keine zweite
+Datenstruktur, keine Zweitregister", Abschnitt 7) und die
+physische Messung Operator-Aufgabe bleibt (WIRING != MEASURED
+VALUES). Kein Neubau; der Beitragswert dieses Laufs ist der
+reale False-Positive-Fix am Bestandspruefer.

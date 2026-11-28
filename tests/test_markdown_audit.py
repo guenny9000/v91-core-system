@@ -320,6 +320,43 @@ def test_check_dir_pass_nennt_unknown():
     assert "UNKNOWN != PASS" in normalisiert
 
 
+# --- ZUSATZ 28.11.2026 (Runde 4): Negations-Guard ---
+
+def test_negations_disclaimer_kein_befund():
+    # Beiselfall: REGIONAL-RESILIENCE-MONITOR.md Zeile 3, False
+    # Positive des eigenen Werkzeugs im #641-Lauf (check-dir).
+    text = ("Status dieses Dokuments: [DESIGN] - Architektur und "
+            "Messregeln definiert. Nichts hier ist [IMPLEMENTIERT], "
+            "[VERIFIZIERT] oder [PRODUKTIV], solange kein Code, keine "
+            "Messdaten und keine verantwortlichen Stellen existieren.")
+    assert audit_text(text) == []
+
+
+def test_negation_kein_code_verneint_nicht_ankuendigung():
+    text = ("Kein Code, kein Skript, kein Werkzeug: dieser Absatz "
+            "beschreibt nur eine Idee (im folgenden Design).")
+    assert audit_text(text) == []
+
+
+def test_ankuendigung_ohne_negation_bleibt_befund_mit_zeile():
+    text = ("Erster Satz.\nHier ist ein echtes Pruefskript, "
+            "direkt ausfuehrbar.\nDritter Satz.")
+    findings = audit_text(text)
+    assert len(findings) == 1
+    assert findings[0]["rule"] == "CODE_ANGEKUENDIGT_OHNE_BLOCK"
+    assert "Zeile 2" in findings[0]["detail"]
+
+
+def test_negation_schuetzt_nur_die_eigene_zeile():
+    # Echte Ankuendigung in einer anderen Zeile bleibt ein Befund,
+    # auch wenn eine Nachbarzeile verneint.
+    text = ("Solange kein Code existiert, bleibt alles Design.\n"
+            "Hier ist ein echtes Werkzeug fuer alles.")
+    findings = audit_text(text)
+    assert len(findings) == 1
+    assert findings[0]["rule"] == "CODE_ANGEKUENDIGT_OHNE_BLOCK"
+
+
 def _run_all():
     tests = [v for k, v in sorted(globals().items()) if k.startswith("test_")]
     for test in tests:
