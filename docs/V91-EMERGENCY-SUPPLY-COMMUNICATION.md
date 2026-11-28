@@ -92,6 +92,13 @@ References:
    communication checks, with calibration/ownership/freshness metadata.
 2. Design a durable, cross-process-safe alert outbox without mixing ledger
    schemas; verify retries, deduplication, corruption handling, and restore.
+   ZUSATZ (Stand 28.11.2026): the local outbox core now exists with
+   cross-process lock, deduplication, bounded retry backoff, fail-closed
+   corruption handling, restore drill, and fsync crash durability
+   (controller/alarm_outbox.py, controller/alarm_outbox_restore_drill.py,
+   docs/V91-ALARM-OUTBOX-DURABILITY.md, tests/test_alarm_outbox_durability.py).
+   Delivery remains DEACTIVATED; a real power-loss test on operator
+   hardware remains NICHT_GEPRUEFT (FSYNC != STROMAUSFALLTEST).
 3. Add only explicitly configured, privacy-reviewed notification adapters.
 4. Test offline operation and failure recovery in disposable environments.
 5. Keep the emergency fail-safe implementation plan as the authority for any
