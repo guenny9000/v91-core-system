@@ -34,11 +34,21 @@ Vertrag (fail-closed, Issue #520-Anforderungen):
 - Datenminimierung: Personenbezogene-/Medizinfeldnamen werden
   abgelehnt; Geheimnis-artige Schluessel im klaren Zustelltext
   werden redigiert (KEIN Secret-Transport im Klartext).
+- Durability (Fremd-Entwurf-Aufnahme 28.11.): jeder Append sichert
+  flush + os.fsync auf den Datentraeger; bei Neuanlage der Datei
+  zusaetzlich Verzeichnis-fsync (POSIX). fsync-Fehler ist fail-closed
+  (AlarmOutboxError); der Dedup-Schutz macht Wiederholungsversuche
+  idempotent (BEREITS_BEKANNT oder ANGELEGT, nie ein Doppel-Ereignis).
 
 Ehrliche Grenzen (bewusst, keine Luecken):
 - SCRIPTED != INSTALLED; kein Daemon, kein Timer, kein Netzwerk.
 - Einzelrechner-Lock (siehe ledger_lock.py); netzweite Sperren
-  bleiben controller/lease_lock.py.
+  bleiben controller/lease_lock.py. Der Multiprozess-Nachweis
+  (tests/test_alarm_outbox_durability.py) deckt EINEN Rechner ab;
+  NETZWEIT bleibt NICHT_GEPRUEFT.
+- FSYNC != STROMAUSFALLTEST: fsync sichert gegen Prozess-/OS-Puffer-
+  Verlust; ein echter Stromausfall-Test an Betreiber-Hardware ist
+  NICHT_GEPRUEFT (DOCUMENTED != MEASURED).
 - DEAD_LETTER != ERLEDIGT: ein toter Brief bleibt auditierbar
   liegen (ISOLATE_NOT_DESTROY).
 """
@@ -48,6 +58,7 @@ import argparse
 import datetime
 import hashlib
 import json
+import os
 import pathlib
 import re
 import sys
@@ -243,10 +254,53 @@ def _load_records_locked(path: pathlib.Path) -> List[Dict[str, Any]]:
     return records
 
 
+def _fsync_directory(directory: pathlib.Path) -> None:
+    """Verzeichnis-Eintrag einer NEUEN Outbox-Datei dauerhaft sichern (POSIX).
+
+    Windows kennt kein Verzeichnis-fsync: dort wird ehrlich verzichtet
+    (Datei-fsync bleibt). Ein fsync-Fehler ist fail-closed, weil die
+    Durability-Garantie sonst NICHT gegeben waere.
+    """
+    if os.name == "nt":
+        return
+    fd = os.open(str(directory), os.O_RDONLY)
+    try:
+        os.fsync(fd)
+    except OSError as exc:
+        raise AlarmOutboxError(
+            f"directory fsync failed for {directory}: {exc}; durability NOT guaranteed"
+        ) from exc
+    finally:
+        os.close(fd)
+
+
 def _append_line(path: pathlib.Path, record: Dict[str, Any]) -> None:
+    """Zeile anhaengen mit flush + os.fsync (Crash-Durability).
+
+    - Dateiinhalt: write -> flush -> os.fsync; beim Rueckkehren ist die
+      Zeile auf dem Datentraeger angekommen, nicht nur im OS-Puffer.
+    - Neuanlage: zusaetzlich Verzeichnis-fsync (POSIX), damit auch der
+      Verzeichniseintrag einen Stromausfall uebersteht.
+    - fsync-Fehler: fail-closed (AlarmOutboxError). Ein Wiederholungs-
+      versuch mit gleicher event_id bleibt idempotent: steht die Zeile
+      doch noch im File, antwortet der Dedup mit BEREITS_BEKANNT,
+      sonst wird sauber ANGELEGT; ein Doppel-Ereignis ist ausgeschlossen.
+    - GRENZE: FSYNC != STROMAUSFALLTEST: ein echter Power-Loss-Test an
+      Betreiber-Hardware ist NICHT_GEPRUEFT (DOCUMENTED != MEASURED).
+    """
+    existed = path.exists()
     line = json.dumps(record, sort_keys=True, ensure_ascii=True) + "\n"
-    with open(path, "a", encoding="utf-8") as fh:
-        fh.write(line)
+    try:
+        with open(path, "a", encoding="utf-8") as fh:
+            fh.write(line)
+            fh.flush()
+            os.fsync(fh.fileno())
+    except OSError as exc:
+        raise AlarmOutboxError(
+            f"durable append failed for {path.name}: {exc}; durability NOT guaranteed"
+        ) from exc
+    if not existed:
+        _fsync_directory(path.parent)
 
 
 def current_state(records: List[Dict[str, Any]], event_id: str) -> Optional[Dict[str, Any]]:
