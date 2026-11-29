@@ -1,0 +1,41 @@
+# V91 Alsfeld pipeline service template (Issue #101, Korrektur 1 + 2).
+# ENTWURF - NICHT DEPLOYED (SCRIPTED != INSTALLED, SHIPPING != INSTALLATION).
+# Korrektur 2 gegen den urspruenglichen Runbook-Entwurf: KEIN User=root,
+# KEIN Nice=-10, KEIN OOMScoreAdjust=-900. Least-privilege Nutzer 'v91',
+# systemd zeigt Dienste mit fehlenden sd_notify-Meldungen als FEHLER an
+# (Type=notify) und startet sie bei ausbleibendem WATCHDOG neu
+# (WatchdogSec). WATCHDOG != KERNEL-RESTART: Das ist Prozess-Neustart,
+# keine Hardware-Garantie; ein Watchdog repariert keine korrupte Platte.
+[Unit]
+Description=V91 Alsfeld pipeline (bounded cycles, sd_notify watchdog)
+Documentation=https://github.com/guenny9000/v91-core-system/issues/101
+
+[Service]
+Type=notify
+WatchdogSec=30
+User=v91
+Group=v91
+# PLACEHOLDER-Pfade: vor Ort bewusst anpassen (lokale Installation).
+WorkingDirectory=/opt/v91/v91-core-system
+ExecStartPre=/usr/bin/python3 -m controller.sd_notify_heartbeat --self-check
+# PLACEHOLDER: der echte Pipeline-Prozess MUSS controller.sd_notify_heartbeat
+# aufrufen: READY=1 nach dem Start, WATCHDOG=1 laufend im Takt
+# (Intervall = WatchdogSec/2, siehe heartbeat_interval_seconds()).
+ExecStart=/usr/bin/python3 /opt/v91/v91-core-system/v99/os/alsfeld_pipeline_start.py
+Restart=on-failure
+RestartSec=10
+# Hardening (fail-closed gegen Rechteausweitung):
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+UMask=0077
+# Schreibreute bewusst NUR fuer die Laufzeitpfade des Messbetriebs:
+ReadWritePaths=/opt/v91/v91-core-system/runtime
+
+[Install]
+WantedBy=multi-user.target
