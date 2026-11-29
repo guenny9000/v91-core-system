@@ -20,6 +20,15 @@ Stufe ein ehrliches Verdikt:
                      (fehlende Bausteine oder dokumentierte Luecke).
 - NICHT_GEFUNDEN    : kein einziger Evidenz-Baustein im gescannten
                      Pfad. NICHT_GEFUNDEN != NICHT_EXISTIERT.
+- EXTERN_BELEGT     : kein interner Baustein im Core-Baum, aber eine
+                     geladene, schema-validierte Quer-Repo-Evidenz
+                     (docs/V91-VERBUND-EXTERN-EVIDENZ.json).
+                     EXTERN_BELEGT != INTERN_VERIFIZIERT: der Audit
+                     zaehlt KEINE fremden Baeume nach, er nimmt die
+                     review-pinneden Angaben als ANGABE auf; jede
+                     Angabe nennt Repo, Modul, Testdatei, Referenz,
+                     Stand-SHA und Pruefdatum (CLAIM != EVIDENCE bleibt
+                     beim Pruefenden, LLM-PRUEFUNG != UNABHAENGIGE-PRUEFUNG).
 
 Disziplin (fail-closed):
 - AUDIT != LAUFZEIT: Der Audit sagt NICHTS darueber aus, ob eine
@@ -49,7 +58,11 @@ import os
 import sys
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-VERSION = "v91.verbund_stufen_audit.v1"
+VERSION = "v91.verbund_stufen_audit.v2"
+
+EXTERN_EVIDENZ_DATEI = "docs/V91-VERBUND-EXTERN-EVIDENZ.json"
+EXTERN_EVIDENZ_SCHEMA = "v91.verbund_extern_evidenz.v1"
+EXTERN_ERLAUBTE_STUFEN = frozenset({"A", "B", "C", "D", "E"})
 
 KANON_VERWEIS = "docs/V91-BASIC-NEEDS-PEACE-RESOURCE-STEWARDSHIP-ANHANG.md"
 
@@ -85,7 +98,10 @@ STUFEN: Tuple[Tuple[str, str, Tuple[Tuple[str, str], ...], Tuple[str, ...]], ...
         "autorisierte Fernsteuerung",
         (),
         (
-            "kein autorisierter Fernsteuerungs-Adapter im Bestand",
+            "kein interner Core-Adapter (Rollenvertrag #592: Laufzeit-"
+            "Steuerung liegt im Agathon-Block, NICHT im Core)",
+            "echter Echtlauf gegen eine reale Komponente bleibt "
+            "Operator-Arbeit (SCRIPTED != INSTALLED)",
         ),
     ),
     (
@@ -152,9 +168,77 @@ def _pruefe_baustein(wurzel: str, modul: str, testdatei: str) -> Dict[str, Any]:
     return befund
 
 
+_EXTERN_PFLICHTFELDER = frozenset({
+    "stufe", "repo", "modul", "testdatei", "referenz",
+    "stand_sha", "geprueft_am", "geprueft_durch",
+})
+
+
+def _pruefe_extern_eintrag(eintrag: Any, index: int) -> Dict[str, Any]:
+    """EINEN externen Evidenz-Eintrag schema-pruefen (fail-closed)."""
+    if not isinstance(eintrag, dict):
+        raise VerbundStufenAuditError(
+            "EXTERN_EINTRAG_KEIN_OBJEKT: index " + str(index))
+    fehlend = sorted(_EXTERN_PFLICHTFELDER - set(eintrag))
+    if fehlend:
+        raise VerbundStufenAuditError(
+            "EXTERN_EINTRAG_FEHLFELD: index " + str(index)
+            + " fehlt " + ",".join(fehlend))
+    for feld in _EXTERN_PFLICHTFELDER:
+        wert = eintrag[feld]
+        if not isinstance(wert, str) or not wert.strip():
+            raise VerbundStufenAuditError(
+                "EXTERN_EINTRAG_UNGUELTIG: index " + str(index)
+                + " Feld " + feld)
+    if eintrag["stufe"] not in EXTERN_ERLAUBTE_STUFEN:
+        raise VerbundStufenAuditError(
+            "EXTERN_EINTRAG_STUFE_UNBEKANNT: " + eintrag["stufe"])
+    return {
+        "stufe": eintrag["stufe"],
+        "repo": eintrag["repo"],
+        "modul": eintrag["modul"],
+        "testdatei": eintrag["testdatei"],
+        "referenz": eintrag["referenz"],
+        "stand_sha": eintrag["stand_sha"],
+        "geprueft_am": eintrag["geprueft_am"],
+        "geprueft_durch": eintrag["geprueft_durch"],
+        "nachweis_qualitaet": "ANGABE_DES_PRUEFENDEN (NICHT nachgerechnet)",
+    }
+
+
+def lade_extern_evidenz(wurzel: str, pfad: Optional[str] = None) -> Dict[str, List[Dict[str, Any]]]:
+    """Externe Quer-Repo-Evidenz laden (oder {} wenn Datei fehlt).
+
+    Eine VORHANDENE, aber ungueltige Datei ist ein MESSFEHLER
+    (fail-closed), KEIN Rueckfall auf 'keine Evidenz'.
+    """
+    voller_pfad = os.path.join(wurzel, pfad or EXTERN_EVIDENZ_DATEI)
+    if not os.path.isfile(voller_pfad):
+        return {}
+    with open(voller_pfad, "r", encoding="utf-8") as handle:
+        roh = handle.read()
+    try:
+        daten = json.loads(roh)
+    except json.JSONDecodeError as fehler:
+        raise VerbundStufenAuditError(
+            "EXTERN_EVIDENZ_KEIN_JSON: " + str(fehler)) from fehler
+    if not isinstance(daten, dict) or daten.get("schema") != EXTERN_EVIDENZ_SCHEMA:
+        raise VerbundStufenAuditError("EXTERN_EVIDENZ_SCHEMA_FALSCH")
+    eintraege = daten.get("evidenz")
+    if not isinstance(eintraege, list):
+        raise VerbundStufenAuditError("EXTERN_EVIDENZ_KEINE_LISTE")
+    pro_stufe: Dict[str, List[Dict[str, Any]]] = {}
+    for index, eintrag in enumerate(eintraege):
+        geprueft = _pruefe_extern_eintrag(eintrag, index)
+        pro_stufe.setdefault(geprueft["stufe"], []).append(geprueft)
+    return pro_stufe
+
+
 def audit_stufe(wurzel: str, stufe: str, beschreibung: str,
                 bausteine: Tuple[Tuple[str, str], ...],
-                luecken: Tuple[str, ...]) -> Dict[str, Any]:
+                luecken: Tuple[str, ...],
+                extern: Optional[List[Dict[str, Any]]] = None
+                ) -> Dict[str, Any]:
     """Ein ehrliches Verdikt fuer EINE Stufe."""
     if not os.path.isdir(wurzel):
         raise VerbundStufenAuditError("WURZEL_KEIN_VERZEICHNIS: " + wurzel)
@@ -162,8 +246,9 @@ def audit_stufe(wurzel: str, stufe: str, beschreibung: str,
         _pruefe_baustein(wurzel, modul, testdatei)
         for modul, testdatei in bausteine
     ]
+    extern = list(extern or [])
     if not bausteine:
-        verdikt = "NICHT_GEFUNDEN"
+        verdikt = "EXTERN_BELEGT" if extern else "NICHT_GEFUNDEN"
     elif all(
         b["modul_vorhanden"] and b["testdatei_vorhanden"] and b["test_funktionen"] > 0
         for b in befunde
@@ -178,20 +263,28 @@ def audit_stufe(wurzel: str, stufe: str, beschreibung: str,
         "beschreibung": beschreibung,
         "verdikt": verdikt,
         "evidenz": befunde,
+        "extern_evidenz": extern,
         "offene_luecken": list(luecken),
         "verweis_kanon": KANON_VERWEIS,
     }
 
 
-def audit(wurzel: str) -> Dict[str, Any]:
+def audit(wurzel: str, extern_pfad: Optional[str] = None,
+          ohne_extern: bool = False) -> Dict[str, Any]:
     """Gesamt-Audit aller Stufen A-E, sichtbar offen statt behauptet."""
+    extern_nach_stufe = ({} if ohne_extern
+                         else lade_extern_evidenz(wurzel, extern_pfad))
     stufen = [
-        audit_stufe(wurzel, stufe, beschreibung, bausteine, luecken)
+        audit_stufe(wurzel, stufe, beschreibung, bausteine, luecken,
+                    extern_nach_stufe.get(stufe))
         for stufe, beschreibung, bausteine, luecken in STUFEN
     ]
     return {
         "version": VERSION,
         "wurzel": os.path.abspath(wurzel),
+        "extern_evidenz_dat": (None if ohne_extern
+                               else os.path.join(wurzel, extern_pfad
+                                                 or EXTERN_EVIDENZ_DATEI)),
         "stufen": stufen,
         "regeln": [
             "AUDIT != LAUFZEIT",
@@ -209,23 +302,34 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--json", action="store_true", help="JSON-Ausgabe")
     parser.add_argument("--self-check", action="store_true",
                         help="synthetischer Selbsttest")
+    parser.add_argument("--extern-evidenz", default=None,
+                        help="Pfad zur externen Evidenz-JSON "
+                             "(Default: " + EXTERN_EVIDENZ_DATEI
+                             + ", wenn vorhanden)")
+    parser.add_argument("--ohne-extern", action="store_true",
+                        help="reine interne Bestandspruefung ohne "
+                             "Quer-Repo-Evidenz")
     args = parser.parse_args(argv)
 
     if args.self_check:
         ergebnis = audit(args.path)
         assert all(s["verdikt"] in
-                   ("BELEGT", "TEILWEISE_BELEGT", "NICHT_GEFUNDEN")
+                   ("BELEGT", "TEILWEISE_BELEGT", "NICHT_GEFUNDEN",
+                    "EXTERN_BELEGT")
                    for s in ergebnis["stufen"])
         print("SELF-CHECK OK " + VERSION)
         return 0
 
-    ergebnis = audit(args.path)
+    ergebnis = audit(args.path, args.extern_evidenz, args.ohne_extern)
     if args.json:
         print(json.dumps(ergebnis, indent=2, sort_keys=True))
     else:
         for stufe in ergebnis["stufen"]:
             print(f"Stufe {stufe['stufe']} ({stufe['beschreibung']}): "
                   f"{stufe['verdikt']}")
+            for extern_e in stufe["extern_evidenz"]:
+                print(f"  EXTERN: {extern_e['repo']} "
+                      f"{extern_e['modul']} ({extern_e['referenz']})")
             for luecke in stufe["offene_luecken"]:
                 print(f"  OFFEN: {luecke}")
     return 0
