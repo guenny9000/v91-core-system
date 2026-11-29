@@ -54,7 +54,7 @@ Q_repo = Sum(I_geprueft) / (1 + Sum(R_unnoetig) + Sum(F_ungeprueft))
 - FORMELN != ENTSCHEIDUNG:ENTSCHEIDEN bleibt max_best_rechner/Allowlist.
 - Kein Weltmechanismus: Reichweite = eigenes Wirkungskreis-Dokument.
 
-## 5. Zulaessige Menge (Optimierung mit Nebenbedingungen)
+## 6. Zulaessige Menge (Optimierung mit Nebenbedingungen)
 
 Optimiert wird NUR innerhalb der zulaessigen Handlungsmenge:
 
@@ -66,7 +66,7 @@ hoher Summenwert wiegt UNVERAEUSSLICHE Rechte oder harte
 Sicherheitsbedingungen NIEMALS auf (MENSCHENWUERDE > SICHERHEIT >
 RECHTE, ZAHLEN_BINDEN_NICHT).
 
-## 6. Schadensbegrenzung
+## 7. Schadensbegrenzung
 
 P(a) = H_ohne - H_mit(a) - C(a) - R(a)
 
@@ -77,9 +77,9 @@ P(a) = H_ohne - H_mit(a) - C(a) - R(a)
 - R(a): Risiko der Massnahme selbst
 - Domain: Schaetzungen benoetigen Quelle, Unsicherheit,
   Zeithorizont; ein positiver Schaetzungswert erteilt KEINE
-  Befugnis (BEFUeGNIS_BLEIBT_GEBUNDEN, REVERSE > FINAL).
+  Befugnis (BEFUGNIS_BLEIBT_GEBUNDEN, REVERSE > FINAL).
 
-## 7. Ressourcen-Effizienz
+## 8. Ressourcen-Effizienz
 
 E = N_nuetzlich / R_eingesetzt
 
@@ -87,10 +87,10 @@ E = N_nuetzlich / R_eingesetzt
 - R_eingesetzt: konkret benannte Ressource (kWh, Sekunden, GB)
 - Unterschiedliche Einheiten duerfen NICHT ohne offengelegte
   Umrechnung gemischt werden; fehlender Zaehler/Nenner oder
-  fehlende Messung => E NICHT defininiert (NICHT_GEPRUEFT,
+  fehlende Messung => E NICHT definiert (NICHT_GEPRUEFT,
   NIEMALS 0-Ersatz).
 
-## 8. Mathematische Mindestregeln
+## 9. Mathematische Mindestregeln
 
 1. KEINE Division durch null.
 2. Einheiten und Normierung offenlegen.

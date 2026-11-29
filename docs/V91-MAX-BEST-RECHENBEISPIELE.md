@@ -4,7 +4,7 @@ Version 1.0 | 24.11.2026 | Passt zu docs/V91-MAX-BEST-MATHEMATISCHER-KERN.md
 und dessen ausfuehrbarer Form controller/max_best_rechner.py
 (ausfuehrbar; die CLI lautet: python3 -m controller.max_best_rechner eingabe.json).
 
-STATUS: RECHNENBEISPIELE mit ANNAHMEN | ANNAHME != MESSUNG,
+STATUS: RECHENBEISPIELE mit ANNAHMEN | ANNAHME != MESSUNG,
 EINGABE == ANGABE != BEWEIS, RECHNEN != ENTSCHEIDEN. Jede Zahl in
 diesen Beispielen ist eine ANNAHME zur Vorfuehrung der Formelwirkung,
 kein V91-Messwert. Echte Messwerte entstehen nur in den Mess- und
