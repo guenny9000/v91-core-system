@@ -71,6 +71,10 @@ def test_modbus_fehler_fail_closed():
     assert p.parse_modbus_float32_verified(bytes(bad), 1) == (False, 0.0)
 
 
-def test_ascii_pure_quellcode():
-    for f in ("controller/esp32_meter_parsers.py", "tests/test_esp32_meter_parsers.py", "docs/V91-ESP32-ZAEHLER-PARSER.md"):
-        Path(__file__).resolve().parents[1].joinpath(f).read_text(encoding="ascii")
+def test_kodierung_und_agathon_header():
+    root = Path(__file__).resolve().parents[1]
+    # Parser: UTF-8 (Agathon-Header-Zeile enthaelt Umlaute, Pflicht laut
+    # tests/test_agathon_header.py); Rest bleibt ASCII-pure.
+    root.joinpath("controller/esp32_meter_parsers.py").read_text(encoding="utf-8")
+    for f in ("tests/test_esp32_meter_parsers.py", "docs/V91-ESP32-ZAEHLER-PARSER.md"):
+        root.joinpath(f).read_text(encoding="ascii")
