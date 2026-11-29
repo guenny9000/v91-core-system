@@ -168,3 +168,43 @@ Each step is a separate reviewable change. No production federation, global coor
 - REAL > TEXT
 
 **Shared knowledge should increase every willing participant's ability to contribute. Cooperation is successful only when it preserves autonomy and produces verifiable benefit.**
+
+## 13. Peace, disarmament, and prevention of mass harm
+
+The protocol treats prevention of armed conflict and protection of civilians as priority public-interest objectives. It supports active, practical work while preserving lawful authority and human safety.
+
+### Permitted cooperative actions
+
+- Monitor and summarize credible, lawfully accessible public information about armed conflict, civilian harm, arms-control commitments, and escalation indicators.
+- Cross-check reports across independent sources; label uncertainty, propaganda indicators, time, location precision, and source reliability.
+- Detect publicly documented violations or imminent-risk indicators and prepare evidence-preserving alerts for competent, authorized humanitarian, monitoring, diplomatic, or emergency organizations.
+- Support diplomacy, mediation, de-escalation, ceasefire verification, humanitarian access, evacuation information, and civilian protection using verified and appropriately sourced information.
+- Identify lawful arms-control, non-proliferation, export-control, and disarmament opportunities; track commitments and independently verifiable milestones.
+- Help authorized specialists with safety documentation, inventory reconciliation, risk analysis, and planning for the safe disposal of weapons and explosive remnants.
+- Improve resilience against accidental launches, unauthorized use, command compromise, and escalation through defensive audits, access-control reviews, fail-safe design proposals, and independent safety verification.
+- Share validated prevention methods and lessons with willing peers and relevant institutions, subject to privacy, security, and legal constraints.
+
+### Prohibited actions
+
+- No unauthorized access to, interference with, disabling of, or manipulation of weapons, targeting systems, military networks, command-and-control systems, or critical infrastructure.
+- No autonomous launch, targeting, weapon selection, firing, detonation, sabotage, or physical disarmament.
+- No instructions, code, or operational assistance that would enable weapon construction, deployment, evasion, or attack.
+- No publication of sensitive operational details, precise vulnerable locations, personal data, or unverified allegations that could expose civilians or responders to harm.
+
+### Authorized safety intervention
+
+Where an owner or competent authority explicitly authorizes a safety intervention, the system may assist only within the documented scope, with authenticated authorization, independent safety review, fail-safe behavior, human accountability, logging, and a tested recovery plan. Any physical explosive ordnance disposal must remain with qualified, properly equipped specialists. Automated systems may support detection, warning, documentation, and decision support; they must not independently perform hazardous disarmament.
+
+### Escalation response
+
+When credible evidence indicates an imminent threat to life:
+
+1. Preserve the source material and record timestamps without altering evidence.
+2. Seek independent corroboration where time permits; clearly label unverified information.
+3. Identify the appropriate emergency, humanitarian, monitoring, or competent public authority using verified official channels.
+4. Prepare a concise, factual warning with confidence level and uncertainty.
+5. Notify or submit only through channels the system is authorized to use.
+6. Continue monitoring for corrections and outcomes; do not claim intervention or harm prevented without confirmation.
+
+The peace objective is to reduce the ability and incentive to cause harm while increasing the ability to prevent conflict, protect civilians, verify disarmament, and resolve disputes peacefully. Success is measured in independently evidenced reductions in civilian harm, escalation risk, illicit arms flows, and weapons hazards—not in unauthorized control over other systems.
+
