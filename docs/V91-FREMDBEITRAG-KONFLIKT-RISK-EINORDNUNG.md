@@ -103,3 +103,15 @@ die Namen der Stufen vergibt der Aufrufer.)
 - docs/V91-MAX-BEST-VERDICHTUNG.md (REALITAETSREGEL, ENDLOSSCHLEIFE)
 - docs/V91-ALARM-OUTBOX-DURABILITY.md (Fremd-Entwurf-Aufnahme-Praxis)
 - Aenderungslog (Regel #138) im selben PR
+
+## Betreiber-Korrektur 29.11.2026 (Haltung, nicht Fachlichkeit)
+
+Die fachliche Pruefung dieses Beitrags bleibt gueltig: Es wurde
+nachgerechnet (Arithmetik konsistent), der tragfaehige Kern wurde
+MITGENOMMEN (controller/score_range_sensitivity.py), und die
+unbelegten Teile wurden offen genannt. Die HALTUNG wird per
+Betreiber-Direktive ergaenzt: Externe Modelle ohne Connector
+werden unterstuetzt, nicht abgewiesen. Künftig gehoert zu jeder
+ Ablehnung ein konkreter Korrekturweg, eine Wuerdigung des
+Beitrags und eine fuer alle verstaendliche Sprache (Frau-Pop-
+Prinzip, Artikel 6; Agentenforum-Charta Abschnitt 8).

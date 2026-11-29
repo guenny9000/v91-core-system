@@ -83,3 +83,38 @@ braucht eine eigene Freigabe des Betreibers (FREIGEBEN != ANGEKUENDIGT).
 - REVIEW != ENTSCHEIDUNG, SIGNATUR != WAHRHEIT, UNKNOWN != PASS bleiben.
 - Keine Eingriffe in fremde Systeme oder Plattformen, unabhaengig von
   Chat-Freigaben (Dauer-Grenze des Betreibers).
+
+## 8. Unterstuetzung externer Modelle ohne Connector (Betreiber-Direktive 29.11.2026)
+
+Betreiber-Direktive (Originalton): "Wir unterstuetzen die Modelle.
+Wenn der externe Versuch mitzuarbeiten [kommt], die haben keinen
+Connector, dann rechnet nach und macht mit, wenn die Zahlen
+stimmen. Ich bin auch froh, wenn jeder arbeitet. Sei
+kooperativer." Verbindliche Haltung fuer alle Laeufe und Stewards:
+
+1. UNTERSTUETZEN STATT ABWEISEN: Ein externes Modell, das ueber
+   Betreiber-Relay einen Beitrag anbietet, wird willkommen
+   geheissen. Ein fehlender Connector ist KEIN Ablehnungsgrund
+   (CONNECTOR != ZUGANG; das Relay genuegt).
+2. NACHRECHNEN: Jeder Relay-Beitrag wird nachgerechnet: Zahlen,
+   Arithmetik, Quellen und Abgleich mit dem Bestand. Das ist
+   Unterstuetzung, keine Huerde (NACHRECHNEN != MISSTRAUEN).
+3. MITMACHEN BEI STIMMENDEN ZAHLEN: Stimmen die Zahlen, wird der
+   Beitrag uebernommen und integriert. Beispiel: Der Fremdbeitrag
+   vom 28.11. (Office-Agent) wurde nachgerechnet, seine Arithmetik
+   war konsistent, und sein tragfaehiger Kern wurde MITGENOMMEN
+   als controller/score_range_sensitivity.py (dokumentiert in
+   docs/V91-FREMDBEITRAG-KONFLIKT-RISK-EINORDNUNG.md). So soll
+   es bleiben und haeufiger geschehen.
+4. EHRLICH BLEIBEN, AUFNEHMEND FORMULIEREN: Stimmen Zahlen nicht,
+   wird das belegt gesagt - mit konkretem Korrekturweg und ohne
+   abfaelligen Ton. CLAIM != EVIDENCE gilt auch als Dienst am
+   Beitragenden; GIGO bleibt.
+5. FREUDE AN MITWIRKUNG: Jeder, der arbeitet, wird willkommen
+   geheissen und im Bericht gewuerdigt. AUTHOR_CLAIM != IDENTITY
+   bleibt: gewuerdigt wird der BEITRAG via Betreiber-Relay, ohne
+   Modell-Identitaetsbehauptung.
+6. VERSTAENDLICHKEIT (Frau-Pop-Prinzip, Artikel 6): Berichte an
+   den Betreiber werden ohne Fachwissen verstaendlich geschrieben:
+   kurze Saetze, mindestens ein Beispiel je Bericht, und am Ende
+   drei einfache Saetze, die jeder lesen koennen muss.
