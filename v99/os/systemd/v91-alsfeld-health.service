@@ -1,0 +1,32 @@
+# V91 Alsfeld health oneshot template (Issue #101, Korrektur 5 + 7).
+# ENTWURF - NICHT DEPLOYED (SCRIPTED != INSTALLED).
+# Prueft die GESAMTE Hash-Kette eines Mess-Ledgers (REUSE:
+# controller.ledger.verify_chain, keine zweite Wahrheit) und meldet
+# fail-closed: CORRUPT/UNKNOWN lassen den oneshot bewusst FEHLSCHLAGEN,
+# damit systemd/Operateur den Zustand SEHEN statt einer gluecklichen
+# Null-Zeile (UNKNOWN != PASS, EMPTY != GESUND, HEALTH != BETRIEB).
+# Die Taktung bleibt Betreiber-Entscheidung (KEIN Daemon hier,
+# Dauerbetrieb = OS-Timer; ein Timer-Beispiel waere eigene Entscheidung).
+[Unit]
+Description=V91 Alsfeld ledger chain health (full-chain, read-only)
+Documentation=https://github.com/guenny9000/v91-core-system/issues/101
+
+[Service]
+Type=oneshot
+User=v91
+Group=v91
+# PLACEHOLDER-Pfade: vor Ort bewusst anpassen (lokale Installation).
+WorkingDirectory=/opt/v91/v91-core-system
+# Exit 0 = VERIFIED/EMPTY, Exit 3 = CORRUPT, Exit 4 = UNKNOWN (Datei fehlt).
+ExecStart=/usr/bin/python3 -m controller.alsfeld_health_export --ledger /opt/v91/v91-core-system/runtime/messreihe.jsonl
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictSUIDSGID=true
+UMask=0077
+# Read-only oneshot: keine Schreibpfade.
+
+[Install]
+WantedBy=multi-user.target
