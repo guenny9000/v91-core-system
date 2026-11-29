@@ -1,0 +1,25 @@
+{
+  "schema": "v91.verbund_extern_evidenz.v1",
+  "evidenz": [
+    {
+      "stufe": "C",
+      "repo": "V91_Agathon",
+      "modul": "src/v91/control_adapter.py",
+      "testdatei": "tests/test_control_adapter.py",
+      "referenz": "Agathon Stufe-3-Steueradapter (Issue #24 Stufe 3, PR #29-Kette), 14 Test-Funktionen; pause/isolate/restore mit definiertem Rollback, unautorisiert fail-closed",
+      "stand_sha": "e1e2dc8aabdc615d70cb5eb5147d42403ef5e2a1",
+      "geprueft_am": "2026-11-29",
+      "geprueft_durch": "Vibe-Abendsteward-Lauf 29.11.2026 (Rohabruf codeload-Tarball Agathon-main, Zaehlung der Test-Funktionen und Quelltext-Sichtung am Stand-SHA)"
+    },
+    {
+      "stufe": "C",
+      "repo": "V91_Agathon",
+      "modul": "src/v91/control_federation.py",
+      "testdatei": "tests/test_control_federation.py",
+      "referenz": "Agathon End-to-End Stufe 2+3 (PR #30), 15 Test-Funktionen; signierte control_request-Envelope, PeerRegistry-Verifikation, Identitaetsbindung, VERIFICATION != AUTHORIZATION",
+      "stand_sha": "e1e2dc8aabdc615d70cb5eb5147d42403ef5e2a1",
+      "geprueft_am": "2026-11-29",
+      "geprueft_durch": "Vibe-Abendsteward-Lauf 29.11.2026 (Rohabruf codeload-Tarball Agathon-main, Zaehlung der Test-Funktionen und Quelltext-Sichtung am Stand-SHA)"
+    }
+  ]
+}

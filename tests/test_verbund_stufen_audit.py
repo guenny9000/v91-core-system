@@ -74,11 +74,31 @@ class EchterBestandTest(unittest.TestCase):
         self.assertIn("Kriterium 1 von #592", joined)
         self.assertNotIn("getrennte lokale Testinstanzen", joined)
 
-    def test_stufe_c_nicht_gefunden(self):
+    def test_stufe_c_extern_belegt(self):
+        # Stufe C hat KEINEN internen Core-Baustein (Rollenvertrag
+        # #592: Laufzeit-Steuerung liegt im Agathon-Block); die
+        # Quer-Repo-Evidenz (Agathon control_adapter + control_
+        # federation) hebt NICHT_GEFUNDEN auf EXTERN_BELEGT.
         stufe = self.nach_stufe["C"]
-        self.assertEqual(stufe["verdikt"], "NICHT_GEFUNDEN")
+        self.assertEqual(stufe["verdikt"], "EXTERN_BELEGT")
         self.assertEqual(stufe["evidenz"], [])
+        self.assertGreaterEqual(len(stufe["extern_evidenz"]), 2)
+        repos = {e["repo"] for e in stufe["extern_evidenz"]}
+        module = {e["modul"] for e in stufe["extern_evidenz"]}
+        self.assertIn("V91_Agathon", repos)
+        self.assertIn("src/v91/control_adapter.py", module)
+        self.assertTrue(all(
+            e["nachweis_qualitaet"].startswith("ANGABE_DES_PRUEFENDEN")
+            for e in stufe["extern_evidenz"]))
         self.assertTrue(stufe["offene_luecken"])
+
+    def test_stufe_c_intern_weiterhin_nicht_gefunden(self):
+        # Ohne externe Evidenz bleibt die interne Aussage ehrlich
+        # NICHT_GEFUNDEN (EXTERN_BELEGT != INTERN_VERIFIZIERT).
+        ergebnis = vsa.audit(str(ROOT), ohne_extern=True)
+        stufe = {s["stufe"]: s for s in ergebnis["stufen"]}["C"]
+        self.assertEqual(stufe["verdikt"], "NICHT_GEFUNDEN")
+        self.assertEqual(stufe["extern_evidenz"], [])
 
     def test_stufe_d_teilweise(self):
         stufe = self.nach_stufe["D"]
@@ -106,7 +126,125 @@ class EchterBestandTest(unittest.TestCase):
     def test_alle_verdikte_im_vokabular(self):
         for stufe in self.ergebnis["stufen"]:
             self.assertIn(stufe["verdikt"],
-                         ("BELEGT", "TEILWEISE_BELEGT", "NICHT_GEFUNDEN"))
+                         ("BELEGT", "TEILWEISE_BELEGT",
+                          "NICHT_GEFUNDEN", "EXTERN_BELEGT"))
+
+    def test_extern_evidenz_datei_im_bestand_ascii(self):
+        pfad = ROOT / vsa.EXTERN_EVIDENZ_DATEI
+        self.assertTrue(pfad.exists(),
+                        "Externe Evidenz-Datei fehlt im Bestand")
+        roh = pfad.read_bytes()
+        self.assertTrue(all(b < 128 for b in roh),
+                        "Evidenz-Datei ist nicht ASCII-pure")
+        daten = json.loads(roh.decode("ascii"))
+        self.assertEqual(daten["schema"], vsa.EXTERN_EVIDENZ_SCHEMA)
+        self.assertEqual(
+            sorted({e["stufe"] for e in daten["evidenz"]}), ["C"])
+
+    def test_version_v2(self):
+        self.assertEqual(vsa.VERSION, "v91.verbund_stufen_audit.v2")
+
+
+class ExternEvidenzVerhaltenTest(unittest.TestCase):
+    """Fail-closed-Laden der Quer-Repo-Evidenz (Default: Bestandsdatei)."""
+
+    def test_fehlende_datei_ist_leer(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertEqual(vsa.lade_extern_evidenz(tmp), {})
+
+    def test_ungueltiges_json_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = os.path.join(tmp, "ev.json")
+            with open(pfad, "w", encoding="utf-8") as handle:
+                handle.write("{kein json")
+            with self.assertRaises(vsa.VerbundStufenAuditError):
+                vsa.lade_extern_evidenz(tmp, "ev.json")
+
+    def test_falsches_schema_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = os.path.join(tmp, "ev.json")
+            with open(pfad, "w", encoding="utf-8") as handle:
+                json.dump({"schema": "anders", "evidenz": []}, handle)
+            with self.assertRaises(vsa.VerbundStufenAuditError):
+                vsa.lade_extern_evidenz(tmp, "ev.json")
+
+    def test_eintrag_mit_fehlendem_feld_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = os.path.join(tmp, "ev.json")
+            eintrag = {
+                "stufe": "C", "repo": "R", "modul": "m",
+                "testdatei": "t", "referenz": "r",
+                "stand_sha": "s", "geprueft_am": "2026-11-29",
+            }  # geprueft_durch fehlt
+            with open(pfad, "w", encoding="utf-8") as handle:
+                json.dump({"schema": vsa.EXTERN_EVIDENZ_SCHEMA,
+                           "evidenz": [eintrag]}, handle)
+            with self.assertRaises(vsa.VerbundStufenAuditError):
+                vsa.lade_extern_evidenz(tmp, "ev.json")
+
+    def test_unbekannte_stufe_fail_closed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = os.path.join(tmp, "ev.json")
+            eintrag = {
+                "stufe": "F", "repo": "R", "modul": "m",
+                "testdatei": "t", "referenz": "r", "stand_sha": "s",
+                "geprueft_am": "2026-11-29", "geprueft_durch": "x",
+            }
+            with open(pfad, "w", encoding="utf-8") as handle:
+                json.dump({"schema": vsa.EXTERN_EVIDENZ_SCHEMA,
+                           "evidenz": [eintrag]}, handle)
+            with self.assertRaises(vsa.VerbundStufenAuditError):
+                vsa.lade_extern_evidenz(tmp, "ev.json")
+
+    def test_gueltige_datei_hebt_nicht_gefunden_auf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pfad = os.path.join(tmp, "ev.json")
+            eintrag = {
+                "stufe": "E", "repo": "R", "modul": "m",
+                "testdatei": "t", "referenz": "r", "stand_sha": "s",
+                "geprueft_am": "2026-11-29", "geprueft_durch": "x",
+            }
+            with open(pfad, "w", encoding="utf-8") as handle:
+                json.dump({"schema": vsa.EXTERN_EVIDENZ_SCHEMA,
+                           "evidenz": [eintrag]}, handle)
+            ergebnis = vsa.audit(tmp, extern_pfad="ev.json")
+            nach = {s["stufe"]: s for s in ergebnis["stufen"]}
+            self.assertEqual(nach["E"]["verdikt"], "EXTERN_BELEGT")
+            self.assertEqual(nach["C"]["verdikt"], "NICHT_GEFUNDEN")
+            # Ohne die Datei bleibt alles ehrlich NICHT_GEFUNDEN:
+            ergebnis_ohne = vsa.audit(tmp)
+            self.assertEqual(
+                {s["stufe"]: s for s in ergebnis_ohne["stufen"]}
+                ["E"]["verdikt"], "NICHT_GEFUNDEN")
+
+    def test_ohne_extern_flag_ignoriert_bestandsdatei(self):
+        ergebnis = vsa.audit(str(ROOT), ohne_extern=True)
+        for stufe in ergebnis["stufen"]:
+            self.assertEqual(stufe["extern_evidenz"], [])
+        self.assertEqual(ergebnis["extern_evidenz_dat"], None)
+
+    def test_intern_belegte_stufe_ignoriert_extern_fuer_verdikt(self):
+        # Stufe A ist intern BELEGT; externe Evidenz derselben Stufe
+        # aendert das interne Verdikt NICHT (nur Zusatzinformation).
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "controller"))
+            with open(os.path.join(tmp, "controller",
+                                   "verbund_arbeitszyklus.py"), "w",
+                      encoding="utf-8") as handle:
+                handle.write("x = 1\n")
+            pfad = os.path.join(tmp, "ev.json")
+            eintrag = {
+                "stufe": "A", "repo": "R", "modul": "m",
+                "testdatei": "t", "referenz": "r", "stand_sha": "s",
+                "geprueft_am": "2026-11-29", "geprueft_durch": "x",
+            }
+            with open(pfad, "w", encoding="utf-8") as handle:
+                json.dump({"schema": vsa.EXTERN_EVIDENZ_SCHEMA,
+                           "evidenz": [eintrag]}, handle)
+            ergebnis = vsa.audit(tmp, extern_pfad="ev.json")
+            stufe_a = {s["stufe"]: s for s in ergebnis["stufen"]}["A"]
+            self.assertEqual(stufe_a["verdikt"], "TEILWEISE_BELEGT")
+            self.assertEqual(len(stufe_a["extern_evidenz"]), 1)
 
 
 class TempTreeVerhaltenTest(unittest.TestCase):
