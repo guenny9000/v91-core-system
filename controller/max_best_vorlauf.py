@@ -51,6 +51,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import pathlib
 import sys
 from typing import Any
@@ -84,14 +85,18 @@ def _file_sha256(path: pathlib.Path) -> str:
 
 
 def _iter_files(root: pathlib.Path) -> list[pathlib.Path]:
-    """Alle regulaeren Dateien unter root; Symlinks werden NIE gefolgt."""
+    """Alle regulaeren Dateien unter root; Symlinks werden NIE gefolgt.
+
+    os.walk statt Path.walk: Path.walk gibt es erst ab Python 3.12,
+    die CI-Runner sind aelter (Dauerlehre: Runner-Umgebung != Sandbox).
+    """
     if not root.is_dir():
         raise VorlaufError(f"kein Verzeichnis: {root}")
     files: list[pathlib.Path] = []
-    for current, dirs, names in root.walk():
-        dirs[:] = [d for d in dirs if not (current / d).is_symlink()]
+    for current, dirs, names in os.walk(root, followlinks=False):
+        dirs[:] = [d for d in dirs if not (pathlib.Path(current) / d).is_symlink()]
         for name in names:
-            candidate = current / name
+            candidate = pathlib.Path(current) / name
             if candidate.is_file() and not candidate.is_symlink():
                 files.append(candidate)
     return files
