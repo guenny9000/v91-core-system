@@ -23,10 +23,12 @@ Modbus-Parser mit CRC-Zwang und Vorzeichenkonvention).
 - REAL != SYNTHETIC: Die Unit-Tests pruefen NUR innere Konsistenz
   (CRC-Algorithmus, Rahmen, Vorzeichen, fail-closed-Pfade) mit
   SYNTHETISCHEN Fixtures. KEIN Test behauptet echte Zaehlerdaten.
-- Die SML-Ende/CRC-Abgrenzung folgt der Entwurfsannahme (CRC am
-  Rahmenende). VOR jedem echten Schalten: Mitschnitt des realen
-  Zaehlers (Betreiber) gegenpruefen; weicht die Struktur ab, wird
-  NUR die Abgrenzung korrigiert, nicht erfunden.
+- SML-Abgrenzung (CI-Fehlerbehebung, innen konsistent): End-
+  Sequenz (5 Bytes) + 3 Padding-Bytes, dann CRC16 am Telegramm-
+  Ende (CRC an [end_idx+8 : end_idx+10]). Diese Lage folgt der
+  SML-Strukturannahme; VOR jedem echten Schalten: Mitschnitt des
+  realen Zaehlers (Betreiber) gegenpruefen; weicht die Struktur ab,
+  wird NUR die Abgrenzung korrigiert, nicht erfunden.
 - Scaler (0,1 W vs 1 W) und Registeradresse je Modell sind
   NUR_BETREIBER-Angaben (Zaehlertyp nennen).
 - Schaltkette unveraendert: MESSUNG (dieser Parser) ->

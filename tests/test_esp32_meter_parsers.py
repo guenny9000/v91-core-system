@@ -13,7 +13,8 @@ from controller import esp32_meter_parsers as p
 
 def _sml_telegram(power_w):
     body = b"\x00" * 12 + p.OBIS_POWER_TOTAL + b"\x55" + struct.pack(">i", power_w)
-    frame_wo_crc = p.SML_START + body + p.SML_END + b"\x00\x00"
+    # SML-konform: 5-Byte-End-Sequenz + 3 Padding-Bytes, dann CRC16
+    frame_wo_crc = p.SML_START + body + p.SML_END + b"\x00\x00\x00"
     crc = p._crc16_x25(frame_wo_crc)
     return frame_wo_crc + struct.pack("<H", crc)
 
@@ -36,7 +37,7 @@ def test_sml_crc_fehler_fail_closed():
 
 
 def test_sml_ohne_obis_fail_closed():
-    ok, surplus = p.parse_sml_verified(p.SML_START + b"\x00" * 20 + p.SML_END + b"\x00\x00\x00\x00")
+    ok, surplus = p.parse_sml_verified(p.SML_START + b"\x00" * 20 + p.SML_END + b"\x00\x00\x00" + b"\x00\x00")
     assert not ok and surplus == 0.0
 
 

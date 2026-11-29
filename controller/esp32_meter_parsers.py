@@ -56,9 +56,12 @@ def parse_sml_verified(raw: bytes) -> tuple[bool, float]:
         return False, 0.0
     start_idx = raw.find(SML_START)
     end_idx = raw.find(SML_END, start_idx + 8) if start_idx != -1 else -1
-    if start_idx == -1 or end_idx == -1 or len(raw) < end_idx + 8:
+    # SML-Abgrenzung: End-Sequenz (5 Bytes) + 3 Padding-Bytes, dann CRC16
+    # am Telegramm-Ende (CRC an [end_idx+8 : end_idx+10]). Abweichende
+    # CRC-Lage im ECHTEN Mitschnitt: NUR_BETREIBER-Validierung, NIEMALS raten.
+    if start_idx == -1 or end_idx == -1 or len(raw) < end_idx + 10:
         return False, 0.0
-    frame = raw[start_idx : end_idx + 8]
+    frame = raw[start_idx : end_idx + 10]
     payload_for_crc = frame[:-2]
     expected_crc = struct.unpack("<H", frame[-2:])[0]
     if _crc16_x25(payload_for_crc) != expected_crc:
