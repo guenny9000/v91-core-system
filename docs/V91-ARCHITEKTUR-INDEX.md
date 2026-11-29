@@ -23,6 +23,7 @@ Stand: 21. November 2026, main-Stand nach PR #327/#328; VIBE-XLIX-Reparatur #284
 - docs/AXIOM_HEADER.md - AGATHON-Header-Vorgabe fuer ALLE NEUEN controller/*.py.
 - docs/V91-PROAKTIVE-WELTVERBESSERER-2026-11-26.md (PR #594) - Uebergeordnetes Leitprinzip: proaktive Weltverbesserer; DOKUMENT != VOLLZUG, Aufnahme je Block dokumentiert.
 
+- docs/V91-ROTATIONS-FAHRPLAN-2026-11-29.md - Rotations-Fahrplan: Fristen-Ueberwachung und Freigabe-Ablauf UEBER v99/security/key_rotation (REUSE, PLAN != VOLLZUG).
 - docs/V91-VERFASSUNG-RESSOURCENSCHUTZ.md (PR #652) - Oberste Norm V163.0.0 (29.11.2026): Zero-Degradation-Mandat als BETREIBER-NORM; NORM != IST, Teil-D-Pflicht je Lauf.
 
 ## 2. Auf main implementiert und CI-geprueft (Auszug, Auszug != Vollstaendigkeit)
