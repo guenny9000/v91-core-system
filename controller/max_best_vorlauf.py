@@ -4,47 +4,71 @@ V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
 STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
 AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
 ---------------------------------------------------------------------
-MAX-BEST-Vorlauf: Purge-Audit je Steward-Durchlauf (Betreiber-Direktive
-29.11.2026: vor jedem Durchlauf MAX-BEST inkl. global Purge mit
-CO2-Ersparnis und weiteren Ressourcen). 'Global' bedeutet hier ehrlich:
-ALLE BETREIBER-EIGENEN Repos, NIE fremde Systeme (FREIGABE !=
+MAX-BEST-Vorlauf: Purge-Audit-Inventur (Betreiber-Direktive 29.11.2026
+plus Genauigkeits-Korrektur Issues #649/#650, gleicher Tag):
+vor jedem Durchlauf MAX-BEST inkl. global Purge mit CO2-Ersparnis und
+weiteren Ressourcen. 'Global' bedeutet hier ehrlich: ALLE
+BETREIBER-EIGENEN Repos, NIE fremde Systeme (FREIGABE !=
 BERECHTIGUNG Dritter).
 
 Was das Modul TUT (nur messen und melden, nichts loeschen):
-- EXAKT-DUPLIKATE: Dateien mit identischem SHA-256 innerhalb UND
-  UEBER die gescannten Baeume hinweg (ab Mindestgroesse) -> Purge-
-  Kandidat: ein Exemplar behalten, jedes weitere ist redundant
-  (Ballast reduzieren, MAX-BEST-Punkt 5/6). Ersparnis = Summe der
-  redundanten Bytes.
-- GROSSDATEIEN: Dateien ueber der 64-KiB-Regel werden als Ballast
-  gemeldet (nur Report; Ersparnis entsteht erst durch tatsaechliche
-  Verkleinerung, NICHT durch die Meldung).
-- LEERDATEIEN: 0-Byte-Dateien ausser bekannten Platzhalter-Mustern
-  (.gitkeep/.keep) -> Purge-Kandidaten.
-- CO2: NUR aus einer echten Messreihe (CSV timestamp,value,source_type,
-  Baseline vs. Nach-Periode) mit explizitem Emissionsfaktor, ausgewertet
-  mit controller/impact.py compute_impact [REUSE, KEINE zweite
-  Impact-Logik]. OHNE Messreihe bleibt CO2 NICHT_GEPRUEFT: ungemessene
-  CO2-Tonnen wurden vom Betreiber ausdruecklich als ungemessen verworfen
-  und werden hier NIE erfunden oder geschaetzt (UNKNOWN != PASS,
+- IDENTICAL_CONTENT_CANDIDATE: Dateien mit identischem SHA-256
+  innerhalb UND UEBER die gescannten Baeume hinweg (ab
+  Mindestgroesse) sind KANDIDATEN, kein Redundanz-Nachweis.
+  Identischer Inhalt allein beweist keine sichere Entbehrlichkeit
+  (Issue #649): legitime Gruende sind getrennte Offline-/Deploy-Pakete,
+  Fixtures/Testdaten/vendorte Inhalte, Lizenz-/Hinweisdateien,
+  Backup-/Recovery-/Aufbewahrungskopien, absichtliche Redundanz
+  fuer Verfuegbarkeit und Notfallbetrieb.
+- OBERGRENZE LOGISCH: die Byte-Summe ist eine obere rechnerische
+  Grenze ueber LOGISCHE Dateigroessen (st_size), keine Host- oder
+  Datentrager-Ersparnis. Hardlinks, Deduplizierung, Sparse Files und
+  Dateisystem-Kompression koennen bewirken, dass das Entfernen eines
+  logischen Pfads gar keinen physischen Speicher freigibt.
+  Physische Ersparnis bleibt NICHT_GEPRUEFT; nichts wird geloescht,
+  also ist auch die realisierte Ersparnis NICHT_GEPRUEFT.
+- GROSSDATEIEN (> 64 KiB) und LEERDATEIEN (0 B ohne .gitkeep/.keep)
+  sind PRUEFHINWEISE (Triage-Signal), KEIN Nutzlosigkeitsnachweis
+  und kein automatischer Abfall (Issue #649).
+- CO2: NUR aus einer echten Messreihe (CSV timestamp,value,
+  source_type, Baseline vs. Nach-Periode) mit explizitem
+  Emissionsfaktor, ausgewertet mit controller/impact.py
+  compute_impact [REUSE, KEINE zweite Impact-Logik]. OHNE Messreihe
+  bleibt CO2 NICHT_GEPRUEFT: ungemessene CO2-Tonnen wurden vom
+  Betreiber ausdruecklich als ungemessen verworfen und werden hier
+  NIE erfunden oder geschaetzt (UNKNOWN != PASS,
   UNGEMESSEN != GESCHAETZT).
-- Weitere Ressourcen: Byte- und Kandidaten-Zaehlung je Baum; die
-  Speicher-Ersparnis ist eine RECHNUNG ueber vorhandene Dateien, keine
-  Behauptung ueber Host-Ressourcen (RECHNUNG != MESSUNG).
 
 Was das Modul NICHT tut:
-- Es loescht, verschiebt oder veraendert KEINE Datei. Purge wird je
-  Kandidat als PR mit Blick entschieden (ISOLATE_NOT_DESTROY,
-  DOCUMENTED != IMPLEMENTED). Ein Purge-Vermerk ist keine Loeschung.
+- Es loescht, verschiebt oder veraendert KEINE Datei. Unsichere
+  Faelle bleiben UNKNOWN; niemals automatisch loeschen oder
+  verschieben. Vor JEDES Loesch-Empfehlung gehoert die Pruefliste
+  (Pfadrolle, Referenzen, Build-/Installationsmanifest, Eigentuemer,
+  Kritikalitaet, Lizenz, Backup-/Retention-Funktion, Hardlink-/
+  Dateisystem-Verhalten, Wiederherstellung). Purge je Kandidat
+  bleibt separat autorisiert und rueckrollbar (ISOLATE_NOT_DESTROY,
+  DOCUMENTED != IMPLEMENTED, MASSNAHME != MELDUNG).
 - Kein Netzwerk, keine APIs, keine Fremdsysteme; die Pfade uebergibt
-  der Aufrufer (z. B. Steward-Vorlauf mit den vier eigenen Repos).
-- Verzeichnis-Traversierung bleibt innerhalb der uebergebenen Wurzeln;
-  Symlinks werden NICHT gefolgt (kein Pfad-Escape).
+  der Aufrufer. Kein Zugriff auf private Repos ohne ausdruecklich
+  begrenzten read-only Zugriff des Betreibers (Issue #650).
+- Verzeichnis-Traversierung bleibt innerhalb der uebergebenen
+  Wurzeln; Symlinks werden NICHT gefolgt (kein Pfad-Escape).
+  Berechtigungs-/Lesefehler werden fail-closed laut propagiert
+  (VorlaufError), nie still uebersprungen.
 
-Steward-Anbindung: Morgen- und Abend-Steward rufen diesen Vorlauf vor
-jedem Durchlauf auf (Lookup-vor-Bau: Purge-Kandidaten pruefen, dann erst
-mergen/bauen). Das Ergebnis ist Report-Evidenz, keine Wirkung:
-WIRKUNG AUSSEN != REGISTRIEREN INNEN.
+Ausfuehrungs-Status (ehrlich, Issue #650):
+- Der getaktete Routine-Workflow (.github/workflows/
+  v91_routine_check.yml) ruft seit PR zu #650 EINEN read-only
+  Inventur-Scan des ausgecheckten Core-Baums auf (Ergebnis =
+  Inventurwerte im Job-Log, KEINE Speicher-Ersparnis-Behauptung).
+- Eine globale Mehr-Repository-Inventur ist NICHT getaktet
+  angebunden; sie bleibt je Steward-Lauf/manuellem Aufruf und muss
+  je Lauf belegt werden (GEPLANT != AUSGEFUEHRT,
+  SCRIPTED != INSTALLED).
+- Steward-Bezug: die Betreiber-Prompts der Steward-Laefe ordnen den
+  Vorlauf an; Ausfuehrung und Ergebnis sind je Lauf zu belegen.
+  Das Ergebnis ist Report-Evidenz, keine Wirkung:
+  WIRKUNG AUSSEN != REGISTRIEREN INNEN.
 """
 from __future__ import annotations
 
@@ -64,24 +88,48 @@ try:  # Paket-Import (Tests/CI starten ab Wurzel)
 except ImportError:  # Skript-Modus: python controller/max_best_vorlauf.py
     from impact import compute_impact, load_csv  # type: ignore
 
-MIN_DUP_BYTES = 64          # Dateien darunter werden nicht als Duplikat gezaehlt
-GROSS_KIB = 64              # Repo-Ballast-Regel (64 KiB, vgl. worker.py)
+MIN_DUP_BYTES = 64          # Dateien darunter werden nicht als Kandidat gezaehlt
+GROSS_KIB = 64              # Triage-Regel (64 KiB, vgl. worker.py)
 GROSS_BYTES = GROSS_KIB * 1024
 PLATZHALTER = frozenset({".gitkeep", ".keep"})
 
 NICHT_GEPRUEFT = "NICHT_GEPRUEFT"
+KANDIDAT_STATUS = "IDENTICAL_CONTENT_CANDIDATE"
+SCHEMA_VERSION = "v91.max_best_vorlauf.v2"
+
+LEGITIME_GRUENDE = (
+    "getrennte Offline-/Deploy-Pakete, portable Installationen, unabhaengige Auslieferung",
+    "Fixtures, Testdaten, vendorte Inhalte, Lizenz-/Hinweisdateien",
+    "Backup-, Recovery-, Snapshot- oder Aufbewahrungskopien",
+    "absichtliche Redundanz fuer Verfuegbarkeit und Notfallbetrieb",
+)
+
+PRUEFLISTE_VOR_LOESCH_EMPFEHLUNG = (
+    "Pfadrolle",
+    "Referenzen",
+    "Build-/Installationsmanifest",
+    "Eigentuemer",
+    "Kritikalitaet",
+    "Lizenz",
+    "Backup-/Retention-Funktion",
+    "Hardlink-/Dateisystem-Verhalten",
+    "Wiederherstellung",
+)
 
 
 class VorlaufError(ValueError):
-    """Ungueltige Eingabe; fail-closed statt stiller Teilnahme."""
+    """Ungueltige Eingabe oder Lesefehler; fail-closed statt stiller Teilnahme."""
 
 
 def _file_sha256(path: pathlib.Path) -> str:
-    digest = hashlib.sha256()
-    with open(path, "rb") as fh:
-        for block in iter(lambda: fh.read(65536), b""):
-            digest.update(block)
-    return digest.hexdigest()
+    try:
+        digest = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(65536), b""):
+                digest.update(block)
+        return digest.hexdigest()
+    except OSError as exc:
+        raise VorlaufError(f"nicht lesbar (fail-closed): {path}: {exc}") from exc
 
 
 def _iter_files(root: pathlib.Path) -> list[pathlib.Path]:
@@ -89,6 +137,7 @@ def _iter_files(root: pathlib.Path) -> list[pathlib.Path]:
 
     os.walk statt Path.walk: Path.walk gibt es erst ab Python 3.12,
     die CI-Runner sind aelter (Dauerlehre: Runner-Umgebung != Sandbox).
+    Berechtigungsfehler werden fail-closed propagiert (VorlaufError).
     """
     if not root.is_dir():
         raise VorlaufError(f"kein Verzeichnis: {root}")
@@ -97,13 +146,24 @@ def _iter_files(root: pathlib.Path) -> list[pathlib.Path]:
         dirs[:] = [d for d in dirs if not (pathlib.Path(current) / d).is_symlink()]
         for name in names:
             candidate = pathlib.Path(current) / name
-            if candidate.is_file() and not candidate.is_symlink():
-                files.append(candidate)
+            if candidate.is_symlink():
+                continue
+            try:
+                if candidate.is_file():
+                    files.append(candidate)
+            except OSError as exc:
+                raise VorlaufError(
+                    f"nicht pruefbar (fail-closed): {candidate}: {exc}"
+                ) from exc
     return files
 
 
 def scan_tree(root: pathlib.Path, label: str) -> dict[str, Any]:
-    """Ein Baum -> Purge-Kandidaten (nur gemessen, nichts geloescht)."""
+    """Ein Baum -> Inventur (nur gemessen, nichts geloescht).
+
+    Grossdateien und Leerdateien sind PRUEFHINWEISE (Triage), kein
+    Nutzlosigkeitsnachweis (Issue #649).
+    """
     if not isinstance(label, str) or not label.strip():
         raise VorlaufError("label muss ein nicht-leerer String sein")
     label = label.strip()
@@ -113,19 +173,22 @@ def scan_tree(root: pathlib.Path, label: str) -> dict[str, Any]:
     gross: list[dict[str, Any]] = []
     hashes: dict[str, list[dict[str, Any]]] = {}
     for path in files:
-        size = path.stat().st_size
+        try:
+            size = path.stat().st_size
+        except OSError as exc:
+            raise VorlaufError(f"nicht stat-bar (fail-closed): {path}: {exc}") from exc
         gesamt_bytes += size
         rel = str(path.relative_to(root))
         if size == 0:
             if path.name not in PLATZHALTER:
-                leer.append({"pfad": rel, "bytes": 0})
+                leer.append({"pfad": rel, "bytes": 0, "hinweis": "PRUEFHINWEIS_LEERDATEI"})
             continue
         if size >= MIN_DUP_BYTES:
             hashes.setdefault(_file_sha256(path), []).append(
                 {"pfad": rel, "bytes": size}
             )
         if size > GROSS_BYTES:
-            gross.append({"pfad": rel, "bytes": size})
+            gross.append({"pfad": rel, "bytes": size, "hinweis": "PRUEFHINWEIS_GROSSDATEI_TRIAGE"})
     return {
         "label": label,
         "dateien": len(files),
@@ -169,10 +232,15 @@ def vorlauf_report(
     baeume: list[tuple[str, str]],
     co2: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Gesamtreport ueber alle Betreiber-eigenen Baeume.
+    """Gesamtreport ueber alle Betreiber-eigenen Baeume (Inventur, #649/#650).
 
     baeume: Liste (label, pfad). co2: optional ehrliche Messbilanz aus
     co2_bilanz(); fehlt sie, bleibt die CO2-Ersparnis NICHT_GEPRUEFT.
+
+    IDENTISCHER INHALT IST EIN KANDIDAT, KEIN REDUNDANZ-NACHWEIS.
+    Alle Byte-Summen sind OBERGRENZEN ueber logische Dateigroessen;
+    physische und realisierte Ersparnis bleiben NICHT_GEPRUEFT, weil
+    nichts geloescht wird und logischer Pfad != physischer Block ist.
     """
     if not isinstance(baeume, list) or not baeume:
         raise VorlaufError("baeume muss eine nicht-leere Liste (label, pfad) sein")
@@ -190,18 +258,18 @@ def vorlauf_report(
                 global_hashes.setdefault(sha, []).append(
                     {"baum": tree["label"], "pfad": e["pfad"], "bytes": e["bytes"]}
                 )
-    duplikate: list[dict[str, Any]] = []
-    ersparnis = 0
+    kandidaten: list[dict[str, Any]] = []
+    logisch_obergrenze = 0
     for sha, eintraege in sorted(global_hashes.items()):
         if len(eintraege) < 2:
             continue
-        redundant = eintraege[1:]
-        ersparnis += sum(e["bytes"] for e in redundant)
-        duplikate.append(
+        logisch_obergrenze += sum(e["bytes"] for e in eintraege[1:])
+        kandidaten.append(
             {
                 "sha256": sha,
-                "behalte": {"baum": eintraege[0]["baum"], "pfad": eintraege[0]["pfad"]},
-                "redundant": redundant,
+                "bewertung": KANDIDAT_STATUS,
+                "vorkommen": eintraege,
+                "vorkommen_anzahl": len(eintraege),
             }
         )
     if co2 is None:
@@ -212,17 +280,34 @@ def vorlauf_report(
     else:
         co2_status = co2
     return {
-        "schema": "v91.max_best_vorlauf.v1",
-        "purge": {
-            "modus": "NUR_MELDEN_NICHT_LOESCHEN",
-            "duplikat_gruppen_global": duplikate,
-            "duplikat_gruppen_anzahl_global": len(duplikate),
-            "duplikat_ersparnis_bytes_gesamt": ersparnis,
-            "regel": "ein Exemplar je Hash behalten (ISOLATE_NOT_DESTROY), Purge je Kandidat als PR",
+        "schema": SCHEMA_VERSION,
+        "ausfuehrung": {
+            "modus": "READ_ONLY_INVENTUR",
+            "geloeschte_dateien": 0,
+            "getaktete_anbindung": "nur Core-Baum-Scan im Routine-Workflow (Issue #650); Mehr-Repo-Inventur je Lauf belegen",
+            "realisierte_ersparnis_bytes": NICHT_GEPRUEFT,
+            "grund_realisiert": "nichts geloescht oder verschoben; NICHT AUSGEFUEHRT != PASS",
+        },
+        "kandidaten": {
+            "identical_content_kandidaten_global": kandidaten,
+            "identical_content_kandidaten_anzahl_global": len(kandidaten),
+            "identische_inhalte_bytes_logisch_obergrenze": logisch_obergrenze,
+            "bewertung": KANDIDAT_STATUS,
+            "legitime_gruende_identischer_dateien": list(LEGITIME_GRUENDE),
+            "pruefliste_vor_loesch_empfehlung": list(PRUEFLISTE_VOR_LOESCH_EMPFEHLUNG),
+            "regel": "identischer Inhalt ist ein PRUEFHINWEIS, KEIN Redundanz-Nachweis; "
+                     "unsichere Faelle bleiben UNKNOWN; jede Massnahme separat "
+                     "autorisiert und rueckrollbar",
         },
         "ressourcen": {
-            "speicher_ersparnis_bytes_rechnung": ersparnis,
-            "hinweis": "RECHNUNG ueber vorhandene Dateien != Messung auf einem Host",
+            "identische_inhalte_bytes_logisch_obergrenze": logisch_obergrenze,
+            "physische_speicher_ersparnis": {
+                "status": NICHT_GEPRUEFT,
+                "grund": "logische Bytes (st_size) != physischer Block; Hardlinks, "
+                         "Deduplizierung, Sparse Files, Dateisystem-Kompression "
+                         "koennen jede Speicherfreigabe verhindern",
+            },
+            "hinweis": "OBERGRENZE ueber logische Dateigroessen; RECHNUNG != MESSUNG",
         },
         "co2": co2_status,
         "baeume": scanned,
@@ -231,7 +316,7 @@ def vorlauf_report(
 
 def _cli() -> int:
     parser = argparse.ArgumentParser(
-        description="MAX-BEST-Vorlauf: Purge-Audit ueber Betreiber-eigene Baeume (nur melden)"
+        description="MAX-BEST-Vorlauf: Purge-Audit-Inventur ueber Betreiber-eigene Baeume (nur melden)"
     )
     parser.add_argument(
         "--baum", action="append", default=[],
