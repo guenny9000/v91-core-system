@@ -1,22 +1,28 @@
-"""Tests: MAX-BEST-Vorlauf Purge-Audit (Betreiber-Direktive 29.11.2026).
+"""Tests: MAX-BEST-Vorlauf Purge-Audit-Inventur (Issues #649/#650, 29.11.2026).
 
 stdlib-only, tempordner-basiert; KEINE Datei wird geloescht (Sonde).
 Die CO2-Messstrecke nutzt ECHTES controller/impact.compute_impact mit
-kleiner Handrechnungs-CSV (KEIN Mock).
+kleiner Handrechnungs-CSV (KEIN Mock). Einzige Ausnahme: ein
+unittest.mock-Patch simuliert einen Berechtigungsfehler, weil die
+Sandbox als root laeuft und echte chmod-Sperren nicht greifen
+(ROOT_SANDBOX_GRENZE, ehrlich dokumentiert).
 """
 from __future__ import annotations
 
 import inspect
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import tempfile
+import unittest.mock
 from datetime import datetime, timedelta, timezone
 
 import controller.max_best_vorlauf as mv
 from controller.max_best_vorlauf import (
     GROSS_BYTES,
+    KANDIDAT_STATUS,
     MIN_DUP_BYTES,
     NICHT_GEPRUEFT,
     VorlaufError,
@@ -34,7 +40,7 @@ def _tree() -> pathlib.Path:
     return pathlib.Path(tempfile.mkdtemp())
 
 
-def test_exakte_duplikate_werden_als_purge_kandidaten_gemessen():
+def test_identische_inhalte_werden_als_kandidaten_gemessen():
     root = _tree()
     (root / "a.txt").write_bytes(b"x" * 100)
     (root / "sub").mkdir()
@@ -45,20 +51,97 @@ def test_exakte_duplikate_werden_als_purge_kandidaten_gemessen():
     assert len(gruppen) == 1 and len(gruppen[0]) == 2
 
 
-def test_duplikate_ueber_baumgrenzen_global_gezaehlt():
+def test_kandidaten_ueber_baumgrenzen_global_gezaehlt():
     a, b = _tree(), _tree()
     (a / "dup.txt").write_bytes(b"d" * 300)
     (b / "kopie.txt").write_bytes(b"d" * 300)
     report = vorlauf_report([("a", str(a)), ("b", str(b))])
-    assert report["purge"]["duplikat_gruppen_anzahl_global"] == 1
-    gruppe = report["purge"]["duplikat_gruppen_global"][0]
-    assert gruppe["behalte"]["baum"] in ("a", "b")
-    assert gruppe["redundant"][0]["baum"] in ("a", "b")
-    assert report["purge"]["duplikat_ersparnis_bytes_gesamt"] == 300
-    assert report["ressourcen"]["speicher_ersparnis_bytes_rechnung"] == 300
+    kand = report["kandidaten"]
+    assert kand["identical_content_kandidaten_anzahl_global"] == 1
+    gruppe = kand["identical_content_kandidaten_global"][0]
+    assert gruppe["bewertung"] == KANDIDAT_STATUS
+    assert gruppe["vorkommen_anzahl"] == 2
+    assert {v["baum"] for v in gruppe["vorkommen"]} == {"a", "b"}
+    # OBERGRENZE ueber logische Bytes: 1 Vorkommen x 300 zaehlt NICHT
+    assert kand["identische_inhalte_bytes_logisch_obergrenze"] == 300
 
 
-def test_kleine_dateien_unter_mindestgroesse_keine_duplikate():
+def test_identischer_inhalt_ist_kandidat_nicht_redundanz_nachweis():
+    """Issue #649 Kern: 'redundant'/'behalte' darf nicht behauptet werden."""
+    a = _tree()
+    (a / "paket.txt").write_bytes(b"k" * 200)
+    (a / "deploy").mkdir()
+    (a / "deploy" / "paket.txt").write_bytes(b"k" * 200)
+    report = vorlauf_report([("core", str(a))])
+    source = json.dumps(report, ensure_ascii=True)
+    assert "redundant" not in source
+    assert "behalte" not in source
+    kand = report["kandidaten"]
+    assert kand["bewertung"] == KANDIDAT_STATUS
+    # legitime Gruende + Pruefliste MUSS der Report fuehren
+    assert any("Deploy" in g for g in kand["legitime_gruende_identischer_dateien"])
+    assert any("Backup" in g for g in kand["legitime_gruende_identischer_dateien"])
+    assert "Wiederherstellung" in kand["pruefliste_vor_loesch_empfehlung"]
+    assert "Hardlink-/Dateisystem-Verhalten" in kand["pruefliste_vor_loesch_empfehlung"]
+
+
+def test_keine_realisierte_oder_physische_ersparnis_behauptet():
+    """Issue #649: nichts geloescht -> realisiert NICHT_GEPRUEFT, nie 0-Ersatz."""
+    a = _tree()
+    (a / "x.txt").write_bytes(b"q" * 150)
+    (a / "y.txt").write_bytes(b"q" * 150)
+    report = vorlauf_report([("core", str(a))])
+    assert report["ausfuehrung"]["geloeschte_dateien"] == 0
+    assert report["ausfuehrung"]["realisierte_ersparnis_bytes"] == NICHT_GEPRUEFT
+    assert report["ressourcen"]["physische_speicher_ersparnis"]["status"] == NICHT_GEPRUEFT
+    assert "Hardlinks" in report["ressourcen"]["physische_speicher_ersparnis"]["grund"]
+    assert report["ressourcen"]["identische_inhalte_bytes_logisch_obergrenze"] == 150
+
+
+def test_hardlinks_zaehlen_logisch_physisch_bleibt_nicht_geprueft():
+    """Issue #649: Hardlink-Vorkommen sind logische Kandidaten; physische
+    Freigabe waere NULL, der Report behauptet sie nicht (Root-Sandbox: os.link)."""
+    root = _tree()
+    (root / "original.bin").write_bytes(b"h" * 400)
+    (root / "hardlink.bin").write_bytes(b"")  # wird gleich ueberschrieben
+    os.remove(root / "hardlink.bin")
+    os.link(root / "original.bin", root / "hardlink.bin")
+    assert (root / "hardlink.bin").stat().st_nlink == 2
+    report = vorlauf_report([("core", str(root))])
+    kand = report["kandidaten"]
+    assert kand["identical_content_kandidaten_anzahl_global"] == 1
+    # logische Obergrenze bleibt Rechnung; physische bleibt NICHT_GEPRUEFT
+    assert kand["identische_inhalte_bytes_logisch_obergrenze"] == 400
+    assert report["ressourcen"]["physische_speicher_ersparnis"]["status"] == NICHT_GEPRUEFT
+
+
+def test_sparse_datei_zaehlt_logisch_nicht_physisch():
+    """Issue #649: Sparse File - logische Groesse (st_size) wird gezaehlt,
+    die physische Belegung ist hier NICHT_GEPRUEFT (nicht behauptet)."""
+    root = _tree()
+    sparse = root / "sparse.bin"
+    with open(sparse, "wb") as fh:
+        fh.seek(200_000)
+        fh.write(b"\x00")
+    assert sparse.stat().st_size == 200_001
+    report = scan_tree(root, "test")
+    assert report["grossdateien_anzahl"] == 1  # PRUEFHINWEIS, kein Ballast-Urteil
+    voll = vorlauf_report([("core", str(root))])
+    assert voll["ressourcen"]["physische_speicher_ersparnis"]["status"] == NICHT_GEPRUEFT
+
+
+def test_gross_und_leerdateien_sind_pruefhinweise_kein_ballast_urteil():
+    root = _tree()
+    (root / "gross.bin").write_bytes(b"g" * (GROSS_BYTES + 1))
+    (root / "leer.log").write_bytes(b"")
+    (root / ".gitkeep").write_bytes(b"")
+    report = scan_tree(root, "test")
+    assert report["grossdateien"][0]["hinweis"] == "PRUEFHINWEIS_GROSSDATEI_TRIAGE"
+    assert report["leerdateien"][0]["hinweis"] == "PRUEFHINWEIS_LEERDATEI"
+    assert report["leerdateien_anzahl"] == 1
+
+
+def test_kleine_dateien_unter_mindestgroesse_keine_kandidaten():
     root = _tree()
     (root / "a.txt").write_bytes(b"x" * (MIN_DUP_BYTES - 1))
     (root / "b.txt").write_bytes(b"x" * (MIN_DUP_BYTES - 1))
@@ -66,23 +149,13 @@ def test_kleine_dateien_unter_mindestgroesse_keine_duplikate():
     assert all(len(v) < 2 for v in report["hash_map"].values())
 
 
-def test_leerdateien_ohne_platzhalter_werden_gemeldet():
+def test_leerer_baum_liefert_leeren_report():
     root = _tree()
-    (root / "leer.log").write_bytes(b"")
-    (root / ".gitkeep").write_bytes(b"")
-    report = scan_tree(root, "test")
-    assert report["leerdateien_anzahl"] == 1
-    assert report["leerdateien"][0]["pfad"] == "leer.log"
-
-
-def test_grossdateien_ueber_64kib_werden_gemeldet_nicht_gestrichen():
-    root = _tree()
-    (root / "gross.bin").write_bytes(b"g" * (GROSS_BYTES + 1))
-    (root / "normal.bin").write_bytes(b"n" * 10)
-    report = scan_tree(root, "test")
-    assert report["grossdateien_anzahl"] == 1
-    assert report["grossdateien"][0]["bytes"] == GROSS_BYTES + 1
-    assert all(len(v) < 2 for v in report["hash_map"].values())
+    report = vorlauf_report([("leer", str(root))])
+    assert report["schema"] == "v91.max_best_vorlauf.v2"
+    assert report["kandidaten"]["identical_content_kandidaten_anzahl_global"] == 0
+    assert report["kandidaten"]["identische_inhalte_bytes_logisch_obergrenze"] == 0
+    assert report["baeume"][0]["dateien"] == 0
 
 
 def test_symlinks_werden_nicht_gefolgt():
@@ -97,9 +170,31 @@ def test_symlinks_werden_nicht_gefolgt():
     assert all(len(v) < 2 for v in report["hash_map"].values())
 
 
+def test_berechtigungsfehler_werden_fail_closed_propagiert():
+    """Issue #650: Lesefehler duerfen nie still uebersprungen werden.
+    Root-Sandbox kann chmod nicht nutzen -> EIN unittest.mock-Patch
+    simuliert PermissionError (dokumentierte Ausnahme, KEIN Messwert-Mock)."""
+    root = _tree()
+    (root / "a.txt").write_bytes(b"p" * 200)
+    (root / "b.txt").write_bytes(b"p" * 200)
+    with unittest.mock.patch("builtins.open", side_effect=PermissionError("denied")):
+        try:
+            scan_tree(root, "test")
+        except VorlaufError:
+            pass
+        else:
+            raise AssertionError("Lesefehler muss als VorlaufError fail-closed kommen")
+
+
 def test_scan_verlangt_echte_verzeichnisse():
     root = _tree()
-    for bad_pfad, bad_label in ((root / "gibt-es-nicht", "test"), (root, "   ")):
+    datei = root / "datei.txt"
+    datei.write_bytes(b"x")
+    for bad_pfad, bad_label in (
+        (root / "gibt-es-nicht", "test"),
+        (datei, "test"),
+        (root, "   "),
+    ):
         try:
             scan_tree(bad_pfad, bad_label)
         except VorlaufError:
@@ -108,14 +203,47 @@ def test_scan_verlangt_echte_verzeichnisse():
             raise AssertionError("ungueltige Eingabe muss fail-closed sein")
 
 
+def test_report_ist_reproduzierbar():
+    """Issue #650: reproduzierbare Reports (zwei Laeufe, identisches JSON)."""
+    a, b = _tree(), _tree()
+    (a / "dup.txt").write_bytes(b"d" * 300)
+    (b / "kopie.txt").write_bytes(b"d" * 300)
+    r1 = vorlauf_report([("a", str(a)), ("b", str(b))])
+    r2 = vorlauf_report([("a", str(a)), ("b", str(b))])
+    assert json.dumps(r1, sort_keys=True) == json.dumps(r2, sort_keys=True)
+
+
+def test_header_behauptet_keine_getaktete_steward_ausfuehrung():
+    """Issue #650: GEPLANT != AUSGEFUEHRT. Der Header darf den alten
+    unbelegten Satz nicht mehr fuehren und muss den ehrlichen Status nennen."""
+    source = mv.__doc__ or ""
+    assert "rufen diesen Vorlauf vor" not in source
+    assert "vor jedem Durchlauf auf" not in source
+    assert "GEPLANT != AUSGEFUEHRT" in source
+    assert "SCRIPTED != INSTALLED" in source
+
+
+def test_routine_workflow_ruft_vorlauf_read_only_auf():
+    """Issue #650 Abnahme: der getaktete Workflow ruft EINEN read-only
+    Core-Baum-Scan auf (Inventurwerte), sonst ist die Doku-Behauptung falsch."""
+    repo_root = pathlib.Path(mv.__file__).resolve().parents[1]
+    wf = (repo_root / ".github" / "workflows" / "v91_routine_check.yml").read_text(
+        encoding="utf-8"
+    )
+    assert "controller.max_best_vorlauf" in wf or "max_best_vorlauf.py" in wf
+    assert wf.count("read-only") >= 2  # Kommentar + Schritt-Beschreibung
+
+
 def test_gesamtreport_co2_bleibt_nicht_geprueft_ohne_messreihe():
     a = _tree()
     (a / "x.txt").write_bytes(b"q" * 150)
     (a / "y.txt").write_bytes(b"q" * 150)
     report = vorlauf_report([("core", str(a))])
-    assert report["schema"] == "v91.max_best_vorlauf.v1"
-    assert report["purge"]["modus"] == "NUR_MELDEN_NICHT_LOESCHEN"
-    assert report["purge"]["duplikat_ersparnis_bytes_gesamt"] == 150
+    assert report["schema"] == "v91.max_best_vorlauf.v2"
+    assert report["ausfuehrung"]["modus"] == "READ_ONLY_INVENTUR"
+    assert (
+        report["kandidaten"]["identische_inhalte_bytes_logisch_obergrenze"] == 150
+    )
     assert report["co2"]["status"] == NICHT_GEPRUEFT
     assert "UNGEMESSEN" in report["co2"]["grund"]
     assert report["baeume"][0]["label"] == "core"
@@ -204,7 +332,10 @@ def test_cli_ausgabe_ist_gueltiges_json_und_failt_ohne_baum():
     )
     assert proc.returncode == 0, proc.stderr
     report = json.loads(proc.stdout)
-    assert report["purge"]["duplikat_ersparnis_bytes_gesamt"] == 200
+    kand = report["kandidaten"]
+    assert kand["identische_inhalte_bytes_logisch_obergrenze"] == 200
+    assert kand["identical_content_kandidaten_global"][0]["bewertung"] == KANDIDAT_STATUS
+    assert report["ausfuehrung"]["realisierte_ersparnis_bytes"] == NICHT_GEPRUEFT
     assert report["co2"]["status"] == NICHT_GEPRUEFT
     proc_bad = subprocess.run(
         [sys.executable, "controller/max_best_vorlauf.py"],

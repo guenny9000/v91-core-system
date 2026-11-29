@@ -37,6 +37,12 @@ jobs:
         run: python3 -m controller.secret_scan --path .
       - name: Fiction-Scan (Fiktions-Marker duerfen nie in Code)
         run: python3 -m controller.fiction_scan --path .
+      - name: MAX-BEST-Vorlauf read-only Inventur-Scan des Core-Baums (Issue #650)
+        # READ_ONLY: zaehlt Dateien und identische Inhalte, loescht NICHTS.
+        # Die ausgegebenen Bytes sind Inventurwerte / logische Obergrenzen,
+        # KEINE physische oder realisierte Speicher-Ersparnis (RECHNUNG != MESSUNG,
+        # NICHT AUSGEFUEHRT != PASS). CO2 bleibt ohne Messreihe NICHT_GEPRUEFT.
+        run: python3 -m controller.max_best_vorlauf --baum core=.
       - name: Volle stdlib-Unittest-Suite (PYTHONPATH=Wurzel)
         run: PYTHONPATH=. python3 -m unittest discover -s tests -q
       - name: Zusammenfassung
