@@ -34,10 +34,13 @@ METRIC = "lebenserwartung_jahre"
 class UrlBuilderTest(unittest.TestCase):
     def test_url_form_deu(self):
         url = bridge.url_builder(METRIC, "DEU")
-        self.assertEqual(url, "https://ghoapi.azureedge.net/api/WHOSIS_000001?$filter=SpatialDim eq 'DEU'")
+        self.assertEqual(url, "https://ghoapi.azureedge.net/api/WHOSIS_000001?$filter=SpatialDim%20eq%20%27DEU%27")
 
     def test_region_lowercase_is_normalized(self):
-        self.assertIn("'DEU'", bridge.url_builder(METRIC, "deu"))
+        self.assertIn("%27DEU%27", bridge.url_builder(METRIC, "deu"))
+
+    def test_url_ohne_rohe_leerzeichen(self):
+        self.assertNotIn(" ", bridge.url_builder(METRIC, "DEU"))
 
     def test_invalid_regions_fail_closed(self):
         for bad in ("", "DE", "DEUT", "D1U", "D EU"):
