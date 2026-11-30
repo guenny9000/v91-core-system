@@ -351,3 +351,25 @@ def test_deterministic_chain_head():
                 store.append_receipt(receipt, vote)
             heads.append(store.head_hash())
     assert heads[0] == heads[1]
+
+
+def test_sync_rejects_blank_line_added_after_store_was_loaded():
+    import tempfile
+    from pathlib import Path
+
+    world = make_world(["alpha"])
+    agent = world["alpha"]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "r.jsonl"
+        store = ReceiptStore(path, {"alpha": agent.public})
+        first_vote = agent.vote()
+        store.append_receipt(agent.receipt(first_vote), first_vote)
+
+        next_vote = agent.vote()
+        next_receipt = agent.receipt(next_vote)
+        path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
+        damaged = path.read_bytes()
+
+        with pytest.raises(ReceiptStoreError, match="blank line"):
+            store.append_receipt(next_receipt, next_vote)
+        assert path.read_bytes() == damaged
