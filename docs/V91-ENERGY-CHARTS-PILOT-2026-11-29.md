@@ -91,3 +91,22 @@ python3 -m controller.energy_charts_adapter --poll erneuerbar_anteil_erzeugung,n
 ```
 
 Selbsttest ohne Netz: `python3 -m pytest tests/test_energy_charts_adapter.py -q`
+
+## Taeglicher Datenzug 30.11.2026 (RESOURCE_DAILY, 02:00 UTC)
+
+- ABRUF: 30.11.2026 02:29 UTC (Betreiber-Auftrag 29.11.2026, taeglicher
+  Task), Zeitfenster start = 2026-11-29T02:00:00+00:00 bis
+  2026-11-30T02:00:00+00:00, Land `de`, offen ohne Key.
+- LETZTER-SLOT-REGEL: Slot 2026-11-30T00:45:00+00:00 (92 Slots im
+  Fenster, API liefert bis 00:45 UTC).
+- WERTE (geaendert gegenueber 29.11., daher neue Records):
+  - erneuerbar_anteil_erzeugung: 38.3 % -> wert 0.383, status VALID.
+  - netzlast_mw: 50986.7 MW, status VALID.
+- LEDGER: 2 neue Records (seq 2 + 3) an
+  docs/ledgers/energy-charts-pilot-2026-11-29.jsonl angehaengt;
+  verify_chain: chain_valid true, records_checked 4, errors [].
+- DUPLIKAT-SCHUTZ: Werte UND quelle_ts gegenueber dem letzten Record
+  (29.11., Slot 18:00 UTC, 0.481 / 63644.6) veraendert -> neuer Record
+  + dieser PR. UNVERAENDERT haette KEINEN Record erzeugt.
+- ANBIETERWERT != EIGENE MESSUNG bleibt unveraendert; KEINE
+  Einsparungs-Behauptung (WIRKUNG AUSSEN != REGISTRIEREN INNEN).

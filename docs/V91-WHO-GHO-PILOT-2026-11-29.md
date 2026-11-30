@@ -63,3 +63,22 @@ python3 -m controller.who_gho_bridge --self-check
 python3 -m controller.who_gho_bridge --poll lebenserwartung_jahre \
   --region DEU --ledger /pfad/zum/ledger.jsonl
 ```
+
+## Taeglicher Datenzug 30.11.2026 (RESOURCE_DAILY, 02:00 UTC)
+
+- DUPLIKAT-SCHUTZ GRIFF: Echter GHO-Abruf 30.11.2026 02:29 UTC
+  lieferte 72 Saetze; juengster SEX_BTSX-Jahrgang unveraendert
+  (lebenserwartung_jahre 81.0, TimeDim 2023, quelle_ts
+  2023-12-31T00:00:00+01:00) -> KEIN neuer Ledger-Record, kein
+  WHO-spezifischer Dateninhalt in diesem PR.
+- BETRIEBSBUG GEFUNDEN UND GEFIXT: who_gho_bridge.url_builder erzeugte
+  einen NICHT percent-encodeden OData-Filter ("...?$filter=SpatialDim
+  eq 'DEU'"); urllib.request lehnt URLs mit Leerzeichen ab -> reale
+  Betriebsabrufe ueber die Bridge scheiterten mit
+  QUARANTINE/NICHT_GEPRUEFT (SCRIPTED != RUNNING; der 29.11.-Record
+  war per curl-Injektion entstanden). Fix: Filter wird mit
+  urllib.parse.quote(safe="") kodiert (Leerzeichen %20, Hochkommata
+  %27; Form gegen Azure-GHO per echtem Abruf verifiziert). Zwei
+  URL-Pins in tests/test_who_gho_bridge.py angepasst + 1 neuer Test
+  (keine rohen Leerzeichen in der URL), 20/20 lokal gruen.
+- KATALOG != SENSOR, JAHRWERT != LIVE bleiben unveraendert.

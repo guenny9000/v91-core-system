@@ -58,6 +58,7 @@ import json
 import math
 import pathlib
 import sys
+import urllib.parse
 from typing import Any, Callable, Optional
 
 _SCRIPT_DIR = str(pathlib.Path(__file__).resolve().parent)
@@ -92,7 +93,13 @@ def url_builder(metric: str, region: str) -> str:
     if len(region) != 3 or not region.isalpha() or not region.isascii():
         raise ValueError("region muss ISO-3166-1-Alpha-3 sein: %r" % region)
     region = region.upper()
-    return GHO_BASE_URL + GHO_INDICATORS[metric] + "?$filter=SpatialDim eq '" + region + "'"
+    # OData-Filter MUSS percent-encoded sein: urllib lehnt URLs mit
+    # Leerzeichen ab (echter Betriebsbefund 30.11.2026), curl kaschiert
+    # das durch implizite Kodierung. encoding: Leerzeichen %20,
+    # Hochkommata %27 (gegen Azure-GHO per Echtabruf verifiziert).
+    filter_ausdruck = "SpatialDim eq '" + region + "'"
+    return (GHO_BASE_URL + GHO_INDICATORS[metric]
+            + "?$filter=" + urllib.parse.quote(filter_ausdruck, safe=""))
 
 
 def transform_gho_response(text: str, metric: str) -> dict[str, Any]:
