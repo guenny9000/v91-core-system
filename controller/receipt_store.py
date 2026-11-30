@@ -157,11 +157,14 @@ class ReceiptStore:
         if not self._path.exists():
             return
         raw = self._path.read_text(encoding="utf-8")
-        lines = [ln for ln in raw.split("\n") if ln.strip()] if raw else []
+        if raw and not raw.endswith("\n"):
+            raise ReceiptStoreError("truncated last line; fail closed")
+        lines = raw.split("\n")[:-1] if raw else []
         if len(lines) < self._entries:
             raise ReceiptStoreError("store shrank below known entries; fail closed")
-        if len(lines) == self._entries:
-            return
+        # Re-verify even when the line count is unchanged. Filtering blank
+        # lines here could hide corruption and allow a later append to extend
+        # an already-invalid ledger.
         self._reset_state()
         self._load_and_verify()
 
