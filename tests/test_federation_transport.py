@@ -161,6 +161,19 @@ class ExternalBindReadinessTest(unittest.TestCase):
                     listener.start()
                 socket_factory.assert_not_called()
 
+    def test_external_bind_refuses_wildcard_even_if_allowlisted(self):
+        private_key = Ed25519PrivateKey.generate()
+        with tempfile.TemporaryDirectory() as td:
+            receiver = make_receiver(Path(td), private_key)
+            report = inventarisieren(
+                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\\n',
+                protokoll="udp")
+            with self.assertRaises(TransportError):
+                UdpEnvelopeListener(
+                    receiver=receiver, host="0.0.0.0", port=9100,
+                    allowed_bind_hosts=frozenset({"0.0.0.0"}),
+                    readiness_report=report)
+
     def test_external_bind_requires_fixed_port(self):
         private_key = Ed25519PrivateKey.generate()
         with tempfile.TemporaryDirectory() as td:
