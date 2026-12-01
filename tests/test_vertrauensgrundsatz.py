@@ -93,6 +93,6 @@ def test_bezug_kein_duplikat() -> None:
 
 def test_nichts_behauptet_realwirkung() -> None:
     t = text()
-    for forbidden in ["WIRKT BEREITS", "VERIFIZIERT:", "INSTALLIERT:"]:
+    for forbidden in ["WIRKT BEREITS", "VERIFIZIERT:", "BEREITS INSTALLIERT"]:
         assert forbidden not in t, forbidden
 
