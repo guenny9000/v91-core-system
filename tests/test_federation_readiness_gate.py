@@ -24,6 +24,7 @@ from federation_readiness_gate import (  # noqa: E402
     FederationReadinessError,
     GATE_SCHEMA,
     bewerte_readiness,
+    bewerte_preflight_readiness,
 )
 
 
@@ -139,3 +140,42 @@ class FederationReadinessGateTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FederationPreflightGateTest(unittest.TestCase):
+    def test_target_port_may_be_absent_before_bind(self):
+        # Preflight findet vor dem Listener-Bind statt: Loopback-only
+        # Snapshot ist erhoben und hat keine unerwartete externe Bindung.
+        bericht = inventarisieren(_snapshot_loopback(), protokoll="udp")
+        ergebnis = bewerte_preflight_readiness(bericht, 9100)
+        self.assertEqual(ergebnis["status"], "BEREIT")
+        self.assertEqual(ergebnis["phase"], "PREFLIGHT_VOR_BIND")
+
+    def test_unexpected_external_port_blocks_preflight(self):
+        bericht = inventarisieren(
+            _snapshot_loopback() + _snapshot_extern(22), protokoll="udp")
+        ergebnis = bewerte_preflight_readiness(bericht, 9100)
+        self.assertEqual(ergebnis["status"], "NICHT_BEREIT")
+        self.assertIn("UNERWARTETE_EXTERN_BINDUNG:22", ergebnis["blockierungen"])
+
+    def test_unknown_process_on_target_port_blocks_preflight(self):
+        bericht = inventarisieren(
+            _snapshot_extern(9100, mit_prozess=False), protokoll="udp")
+        ergebnis = bewerte_preflight_readiness(bericht, 9100)
+        self.assertEqual(ergebnis["status"], "NICHT_BEREIT")
+        self.assertIn("PROZESS_UNKNOWN_AM_FOEDERATIONSPORT", ergebnis["blockierungen"])
+
+    def test_missing_or_invalid_snapshot_blocks_preflight(self):
+        bericht = inventarisieren("", protokoll="udp")
+        self.assertEqual(
+            bewerte_preflight_readiness(bericht, 9100)["status"], "NICHT_BEREIT")
+        bericht = inventarisieren(
+            _snapshot_extern(9100) + "KAPUTT\n", protokoll="udp")
+        self.assertEqual(
+            bewerte_preflight_readiness(bericht, 9100)["status"], "NICHT_BEREIT")
+
+    def test_external_port_must_be_fixed_nonzero_integer(self):
+        bericht = inventarisieren(_snapshot_loopback(), protokoll="udp")
+        for port in (0, -1, 65536, True, "9100"):
+            with self.assertRaises(FederationReadinessError):
+                bewerte_preflight_readiness(bericht, port)
