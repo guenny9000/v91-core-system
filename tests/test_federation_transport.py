@@ -147,8 +147,8 @@ class ExternalBindReadinessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             receiver = make_receiver(Path(td), private_key)
             snapshot = (
-                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\\n'
-                'UNCONN 0 0 0.0.0.0:22 0.0.0.0:* users:(("ssh",pid=2,fd=3))\\n'
+                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\n'
+                'UNCONN 0 0 0.0.0.0:22 0.0.0.0:* users:(("ssh",pid=2,fd=3))\n'
             )
             report = inventarisieren(snapshot, protokoll="udp")
             listener = UdpEnvelopeListener(
@@ -165,7 +165,7 @@ class ExternalBindReadinessTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             receiver = make_receiver(Path(td), private_key)
             report = inventarisieren(
-                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\\n',
+                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\n',
                 protokoll="udp")
             with self.assertRaises(TransportError):
                 UdpEnvelopeListener(
