@@ -4,6 +4,7 @@ import socket
 import sys
 import time
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -13,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey 
 from controller.federation_receiver import (  # noqa: E402
     FederationReceiver, FederationReplayStore,
 )
+from controller.dienst_inventar import inventarisieren  # noqa: E402
 from controller.federation_transport import (  # noqa: E402
     TransportError, UdpEnvelopeListener,
 )
@@ -130,3 +132,45 @@ class UdpTransportTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExternalBindReadinessTest(unittest.TestCase):
+    def test_external_bind_requires_preflight_report(self):
+        private_key = Ed25519PrivateKey.generate()
+        with tempfile.TemporaryDirectory() as td:
+            receiver = make_receiver(Path(td), private_key)
+            with self.assertRaises(TransportError):
+                UdpEnvelopeListener(
+                    receiver=receiver, host="192.0.2.10", port=9100,
+                    allowed_bind_hosts=frozenset({"192.0.2.10"}))
+
+    def test_external_bind_refuses_unexpected_port_before_opening_socket(self):
+        private_key = Ed25519PrivateKey.generate()
+        with tempfile.TemporaryDirectory() as td:
+            receiver = make_receiver(Path(td), private_key)
+            snapshot = (
+                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\\n'
+                'UNCONN 0 0 0.0.0.0:22 0.0.0.0:* users:(("ssh",pid=2,fd=3))\\n'
+            )
+            report = inventarisieren(snapshot, protokoll="udp")
+            listener = UdpEnvelopeListener(
+                receiver=receiver, host="192.0.2.10", port=9100,
+                allowed_bind_hosts=frozenset({"192.0.2.10"}),
+                readiness_report=report)
+            with patch("controller.federation_transport.socket.socket") as socket_factory:
+                with self.assertRaises(TransportError):
+                    listener.start()
+                socket_factory.assert_not_called()
+
+    def test_external_bind_requires_fixed_port(self):
+        private_key = Ed25519PrivateKey.generate()
+        with tempfile.TemporaryDirectory() as td:
+            receiver = make_receiver(Path(td), private_key)
+            report = inventarisieren(
+                'LISTEN 0 128 127.0.0.1:8080 0.0.0.0:* users:(("svc",pid=1,fd=3))\\n',
+                protokoll="udp")
+            with self.assertRaises(TransportError):
+                UdpEnvelopeListener(
+                    receiver=receiver, host="192.0.2.10", port=0,
+                    allowed_bind_hosts=frozenset({"192.0.2.10"}),
+                    readiness_report=report)
