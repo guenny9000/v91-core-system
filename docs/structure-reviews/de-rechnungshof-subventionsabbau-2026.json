@@ -1,0 +1,50 @@
+{
+ "structure_id": "de_bundesrechnungshof_subventionsabbau_2026",
+ "assessor": "v91_session_2026-12-01_agentenbericht_nachmessung",
+ "assessed_at_structure": "2026-12-01T01:30:00Z",
+ "note": "Struktur-Datensatz (Thema Subventions-/Finanztransparenz, Prioritaet 2 des Agentenberichts). Nachmessung 01.12.2026: Das Einsparpotenzial 17 Mrd EUR bei Steuerverguenstigungen ist BELEGT (Bundesrechnungshof, DEUTSCHLAND, nicht EU). Die Fremdbericht-Zahlen 52 Mrd EUR EU und 35 Mrd EUR ineffiziente Finanzhilfen blieben NICHT GEPRUEFT (keine Quelle verifiziert, EU/DE-Vermischung im Fremdbericht). Subventionsabbau ist eine Rechnungshof-Empfehlung, keine V91-Entscheidung (REVIEW != ENTSCHEIDUNG).",
+ "criteria": {
+  "gesellschaftlicher_nutzen": {
+   "status": "BELEGT",
+   "evidence": "Der Bundesrechnungshof weist im Subventionsbericht 2026 rund 17 Mrd EUR Einsparpotenzial bei Steuerverguenstigungen aus (unwirksame und klimaschaedliche Subventionen); freigewordene Mittel sind fuer Grundversorgungsfelder umleitbar (Empfehlung, keine beschlossene Umverteilung).",
+   "source": "https://ms-aktuell.de/welt/bundesrechnungshof-subventionen-16-11-2026/ ; https://www.insm.de/aktuelles/news/17-milliarden-euro-fuer-den-haushalt-rechnungshof-draengt-auf-kuerzung-unwirksamer-und-klimaschaedlicher-subventionen ; https://www.bundesrechnungshof.de/fileadmin/import/___Alte_Struktur/Downloads/DE/Berichte/2026/subventionsbericht-volltext_01.pdf",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "menschenrechtsvertraeglichkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "kosten_und_ressourcenverbrauch": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "Laut Bundesrechnungshof sind Subventionen verdreifacht (Subventionsbericht 2026); unwirksame und klimaschaedliche Subventionen binden belegt Haushaltsmittel, das Einsparpotenzial wird mit 17 Mrd EUR beziffert.",
+   "source": "https://www.bundesrechnungshof.de/fileadmin/import/___Alte_Struktur/Downloads/DE/Berichte/2026/subventionsbericht-volltext_01.pdf",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "transparenz": {
+   "status": "BELEGT",
+   "evidence": "Der Subventionsbericht ist als oeffentliches PDF veroeffentlicht; der Rechnungshofspraesident empfiehlt oeffentlich Kuerzungen; Berichterstattung vom 16.11.2026 dokumentiert die 17-Mrd-EUR-Zahl.",
+   "source": "https://ms-aktuell.de/welt/bundesrechnungshof-subventionen-16-11-2026/ ; https://www.insm.de/aktuelles/news/17-milliarden-euro-fuer-den-haushalt-rechnungshof-draengt-auf-kuerzung-unwirksamer-und-klimaschaedlicher-subventionen",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "nachhaltigkeit": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "Klimaschaedliche Steuerverguenstigungen sind vom Bundesrechnungshof als Kuerzungsfeld benannt (Subventionsbericht 2026); ihre Fortfuehrung wirkt kontraproduktiv fuer Klimaziele.",
+   "source": "https://www.insm.de/aktuelles/news/17-milliarden-euro-fuer-den-haushalt-rechnungshof-draengt-auf-kuerzung-unwirksamer-und-klimaschaedlicher-subventionen",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "missbrauchsrisiken": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "alternativen_und_verbesserbarkeit": {
+   "status": "BELEGT",
+   "evidence": "Dokumentierter Alternative-Pfad: Abbau unwirksamer und klimaschaedlicher Subventionen mit neuer Bewertung vor Neuvergabe (Rechnungshof-Empfehlung); die Umleitung in Wasser, Gesundheit, Bildung und Grundversorgung ist politisch vorgeschlagen, nicht beschlossen.",
+   "source": "https://www.bundesrechnungshof.de/fileadmin/import/___Alte_Struktur/Downloads/DE/Berichte/2026/subventionsbericht-volltext_01.pdf",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  }
+ }
+}

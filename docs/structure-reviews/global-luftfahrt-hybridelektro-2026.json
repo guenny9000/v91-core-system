@@ -1,0 +1,50 @@
+{
+ "structure_id": "global_luftfahrt_hybridelektro_2026",
+ "assessor": "v91_session_2026-12-01_agentenbericht_nachmessung",
+ "assessed_at_structure": "2026-12-01T01:30:00Z",
+ "note": "Struktur-Datensatz (Thema Luftfahrt-Antriebsschritte, Prioritaet 3 des Agentenberichts). Nachmessung 01.12.2026: Die NASA/GE-Hybrid-Elektro-Flugdemonstration ist BELEGT (Megawatt-Klasse-Antriebssystem, Bodentest und Hochhoehen-Flugmeilenstein dokumentiert). Die Fremdbericht-Zahlen rund 200 Mrd USD/Jahr Kerosin-Subventionen und 35 Lobby-Treffen ohne dokumentierte Inhalte blieben NICHT GEPRUEFT (keine Quelle verifiziert; NICHT GEPRUEFT != BESTRITTEN). V91 hat keine Befugnis ueber Luftfahrt-Regulierungen oder fremde Betreiber (REVIEW != ENTSCHEIDUNG, REQUEST != AUTHORIZATION).",
+ "criteria": {
+  "gesellschaftlicher_nutzen": {
+   "status": "BELEGT",
+   "evidence": "NASA und GE Aerospace dokumentieren eine Hybrid-Elektro-Flugdemonstration mit Megawatt-Klasse-Antriebssystem (Bodentest abgeschlossen, Hochhoehen-Flugmeilenstein geflogen); Entwicklungspfad hin zu emissionsaermerer Luftfahrt.",
+   "source": "https://www.nasa.gov/directorates/rtmd/nasa-ge-hybrid-electric-flight/ ; https://www.geaerospace.com/news/press-releases/ge-aerospace-completes-ground-test-megawatt-class-hybrid-electric-engine-system",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "menschenrechtsvertraeglichkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "kosten_und_ressourcenverbrauch": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "transparenz": {
+   "status": "BELEGT",
+   "evidence": "NASA und GE Aerospace dokumentieren Programm, Bodentest und Flugdemonstration auf oeffentlichen Presse- und Projektseiten.",
+   "source": "https://www.nasa.gov/directorates/rtmd/nasa-ge-hybrid-electric-flight/ ; https://www.geaerospace.com/news/articles/switched-scenes-worlds-first-high-altitude-hybrid-electric-flight",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "nachhaltigkeit": {
+   "status": "BELEGT",
+   "evidence": "Hybrid-elektrischer Antrieb ist als Dekarbonisierungspfad der Luftfahrt erprobt (Flugdemonstration erfolgt); die Wirkung auf das Gesamt-CO2 der Luftfahrt bleibt NICHT GEPRUEFT, der Pfad ist belegt, nicht die Wirkung.",
+   "source": "https://www.geaerospace.com/news/articles/switched-scenes-worlds-first-high-altitude-hybrid-electric-flight",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "missbrauchsrisiken": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "alternativen_und_verbesserbarkeit": {
+   "status": "BELEGT",
+   "evidence": "Die demonstrierte Hybrid-Elektro-Technik ist ein belegter Verbesserungspfad gegenueber rein fossil betriebener Luftfahrt; Kurzstrecken-Substitution durch Bahn und Leerflug-Stopp sind politische Forderungen des Fremdberichts, KEINE V91-Befugnis.",
+   "source": "https://www.nasa.gov/directorates/rtmd/nasa-ge-hybrid-electric-flight/",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  }
+ }
+}
