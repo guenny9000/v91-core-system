@@ -138,8 +138,6 @@ class FederationReadinessGateTest(unittest.TestCase):
         )
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class FederationPreflightGateTest(unittest.TestCase):
@@ -179,3 +177,5 @@ class FederationPreflightGateTest(unittest.TestCase):
         for port in (0, -1, 65536, True, "9100"):
             with self.assertRaises(FederationReadinessError):
                 bewerte_preflight_readiness(bericht, port)
+if __name__ == "__main__":
+    unittest.main()
