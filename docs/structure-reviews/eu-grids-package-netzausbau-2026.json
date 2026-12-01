@@ -1,0 +1,50 @@
+{
+ "structure_id": "eu_grids_package_netzausbau_2026",
+ "assessor": "v91_session_2026-12-01_agentenbericht_nachmessung",
+ "assessed_at_structure": "2026-12-01T01:30:00Z",
+ "note": "Struktur-Datensatz (Thema Netzausbau/Anschluss-Beschleunigung, Prioritaet 1 des vom Betreiber uebermittelten Agentenberichts 01.12.2026). Nachmessung 01.12.2026 gegen oeffentliche Quellen: EU-Grids-Package-Einigung 18.11.2026 (Consilium), internationaler Anschluss-Stau rund 3.000 GW (IWR zu IEA-Daten), Batteriespeicher-Zubau Deutschland 8,2 GWh in 9 Monaten 2026 (BSW-Solar/pv magazine). EINIGUNG != GESETZ; Verbandszahlen sind Quellenangaben, keine V91-Messungen (DATENBASIS != MESSUNG); REVIEW != ENTSCHEIDUNG; keine Netz-Eingriffe (fremde Systeme unberuehrbar).",
+ "criteria": {
+  "gesellschaftlicher_nutzen": {
+   "status": "BELEGT",
+   "evidence": "Einigung von Rat und Parlament (18.11.2026) fuer straffere Genehmigungsverfahren bei Netzen, Speichern und sauberer Energie; rund 3.000 GW Projekte warten international auf Netzanbindung (IWR/IEA); Deutschland-Zubau 8,2 GWh Batteriespeicher in 9 Monaten 2026 (+91 Prozent, BSW-Solar). Wirkung: Anschluss statt Warten.",
+   "source": "https://www.consilium.europa.eu/de/press/press-releases/2026/11/18/grids-package-council-and-parliament-agree-to-streamline-permitting-for-a-faster-clean-energy-transition/ ; https://www.iwr.de/news/internationaler-netzanschluss-stau-3-000-gw-warten-auf-netzanbindung-speicher-und-hybridprojekte-treiben-wachstum-um-60-prozent-news40166 ; https://www.pv-magazine.de/2026/10/22/bsw-solar-batteriespeicher-zubau-in-deutschland-erreicht-in-ersten-neun-monaten-82-gigawattstunden/",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "menschenrechtsvertraeglichkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "kosten_und_ressourcenverbrauch": {
+   "status": "BELEGT",
+   "evidence": "Rund 3.000 GW Erneuerbare- und Speicherprojekte stehen in internationalen Anschluss-Warteschleifen (Speicher- und Hybridprojekte treiben das Wachstum, IWR zu IEA-Daten); gebundenes Kapital ohne Netz-Wirkung ist dokumentierte Verschwendung, beschleunigte Genehmigung senkt Standzeiten.",
+   "source": "https://www.iwr.de/news/internationaler-netzanschluss-stau-3-000-gw-warten-auf-netzanbindung-speicher-und-hybridprojekte-treiben-wachstum-um-60-prozent-news40166 ; https://www.iea.org/data-and-statistics/charts/advanced-stage-renewable-energy-capacity-developments-in-connection-queues-by-technology-2025-and-2026",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "transparenz": {
+   "status": "BELEGT",
+   "evidence": "Die Einigung ist als oeffentliche Rat-Pressemitteilung vom 18.11.2026 dokumentiert (Straffung der Genehmigungsverfahren fuer eine schnellere Energiewende); EINIGUNG != GESETZ, die formale Verabschiedung steht aus.",
+   "source": "https://www.consilium.europa.eu/de/press/press-releases/2026/11/18/grids-package-council-and-parliament-agree-to-streamline-permitting-for-a-faster-clean-energy-transition/",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "nachhaltigkeit": {
+   "status": "BELEGT",
+   "evidence": "Schnellere Netzanbindung von Erneuerbaren und Speichern (EU-Grids-Package) und der deutsche Speicher-Zubau 8,2 GWh in 9 Monaten 2026 sind dokumentierte Dekarbonisierungsschritte; 8,2 GWh ist eine Verbandsangabe (BSW-Solar), keine unabhaengige Messung.",
+   "source": "https://www.consilium.europa.eu/de/press/press-releases/2026/11/18/grids-package-council-and-parliament-agree-to-streamline-permitting-for-a-faster-clean-energy-transition/ ; https://www.solarwirtschaft.de/2026/10/22/batteriespeicher-zubau-in-deutschland-steigt-um-91-prozent-2/",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "missbrauchsrisiken": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "alternativen_und_verbesserbarkeit": {
+   "status": "BELEGT",
+   "evidence": "Dokumentierter Verbesserungspfad: Genehmigungsbeschleunigung (EU-Grids-Package), Speicher-Integration, Hybrid- und Sharing-Modelle statt wartender Warteschleifen; REGULIERUNG != DURCHFUEHRUNG, die Umsetzung steht aus.",
+   "source": "https://www.consilium.europa.eu/de/press/press-releases/2026/11/18/grids-package-council-and-parliament-agree-to-streamline-permitting-for-a-faster-clean-energy-transition/",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  }
+ }
+}

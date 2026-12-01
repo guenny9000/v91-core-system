@@ -1,0 +1,50 @@
+{
+ "structure_id": "eu_pecunia_geldwaesche_ermittlungen_2026",
+ "assessor": "v91_session_2026-12-01_agentenbericht_nachmessung",
+ "assessed_at_structure": "2026-12-01T01:30:00Z",
+ "note": "Struktur-Datensatz (Thema Korruptions-/Finanzermittlungen, Prioritaet 2 des Agentenberichts). Nachmessung 01.12.2026: Das Ermittlungsverfahren Pecunia ist BELEGT (europaweiter Schlag gegen Geldwaesche und Steuerbetrug, Zoll-Pressemitteilungen 2026). Die konkrete Verknuepfung Pecunia-Luxusauto-Karussell des Fremdberichts blieb NICHT GEPRUEFT (Karussellbetrug mit Luxusautos ist ein eigenstaendig belegtes Ermittlungsfeld, ORF). Einziger legitimer Weg ist die Meldung an autorisierte Ermittler; Unschuldsvermutung gilt; V91 ergreift nichts (DETECTION != AUTHORIZATION).",
+ "criteria": {
+  "gesellschaftlicher_nutzen": {
+   "status": "BELEGT",
+   "evidence": "Der Zoll dokumentiert einen europaweiten Schlag gegen Geldwaesche und Steuerbetrug mit umfassenden Vermoegensabschoepfungen; die Operation schuetzt Steuergerechtigkeit und Finanzsystem. Hoehe der Abschoepfungen hier nicht verifiziert.",
+   "source": "https://www.zoll.de/SharedDocs/Pressemitteilungen/DE/Bargeld/2026/z85_operation_pecunia_ef.html ; https://www.zoll.de/SharedDocs/Pressemitteilungen/DE/Bargeld/2026/z82_operation_pecunia_ef_2.html",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "menschenrechtsvertraeglichkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "kosten_und_ressourcenverbrauch": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "transparenz": {
+   "status": "BELEGT",
+   "evidence": "Das Ermittlungsverfahren ist in oeffentlichen Pressemitteilungen des Zolls und der Landesfinanzverwaltung NRW dokumentiert; Verfahren laufen unter Unschuldsvermutung.",
+   "source": "https://www.zoll.de/SharedDocs/Pressemitteilungen/DE/Bargeld/2026/z85_operation_pecunia_ef.html ; https://www.finanzverwaltung.nrw.de/uebersicht-rubrik-aktuelles-und-presse/pressemitteilungen/ermittlungsverfahren-pecunia-europaweiter",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "nachhaltigkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "missbrauchsrisiken": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "Geldwaesche- und Steuerbetrugsstrukturen sind als Ermittlungsgegenstand belegt; Karussellbetrug mit Luxusautos ist als Muster dokumentiert (ORF-Bericht).",
+   "source": "https://www.zoll.de/SharedDocs/Pressemitteilungen/DE/Bargeld/2026/z85_operation_pecunia_ef.html ; https://vorarlberg.orf.at/stories/3378259/",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  },
+  "alternativen_und_verbesserbarkeit": {
+   "status": "BELEGT",
+   "evidence": "Grenzueberschreitende Kooperation autorisierter Ermittlungsbehoerden ist der dokumentierte wirksame Pfad gegen Geldwaesche-Karusselle; Alternative zur Duldung.",
+   "source": "https://www.zoll.de/SharedDocs/Pressemitteilungen/DE/Bargeld/2026/z82_operation_pecunia_ef_2.html",
+   "assessed_at": "2026-12-01T01:30:00Z"
+  }
+ }
+}
