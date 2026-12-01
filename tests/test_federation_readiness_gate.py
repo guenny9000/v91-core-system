@@ -172,6 +172,20 @@ class FederationPreflightGateTest(unittest.TestCase):
         self.assertEqual(
             bewerte_preflight_readiness(bericht, 9100)["status"], "NICHT_BEREIT")
 
+    def test_stale_snapshot_blocks_preflight(self):
+        bericht = inventarisieren(_snapshot_loopback(), protokoll="udp")
+        bericht["zeitstempel"] = "2000-01-01T00:00:00Z"
+        ergebnis = bewerte_preflight_readiness(bericht, 9100)
+        self.assertEqual(ergebnis["status"], "NICHT_BEREIT")
+        self.assertIn("SNAPSHOT_VERALTET_ODER_UNGUELTIG", ergebnis["blockierungen"])
+
+    def test_already_bound_target_port_blocks_preflight(self):
+        bericht = inventarisieren(
+            _snapshot_extern(9100, mit_prozess=True), protokoll="udp")
+        ergebnis = bewerte_preflight_readiness(bericht, 9100)
+        self.assertEqual(ergebnis["status"], "NICHT_BEREIT")
+        self.assertIn("FOEDERATIONSPORT_BEREITS_BELEGT", ergebnis["blockierungen"])
+
     def test_external_port_must_be_fixed_nonzero_integer(self):
         bericht = inventarisieren(_snapshot_loopback(), protokoll="udp")
         for port in (0, -1, 65536, True, "9100"):
