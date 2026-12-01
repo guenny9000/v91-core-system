@@ -28,6 +28,7 @@ Honest limits (DOCUMENTED != IMPLEMENTED elsewhere):
 """
 from __future__ import annotations
 
+import ipaddress
 import socket
 import threading
 from collections import deque
@@ -73,6 +74,15 @@ class UdpEnvelopeListener:
                 "refusing to open a non-allowlisted listener (Zero Trust)")
         is_loopback_default = host in DEFAULT_ALLOWED_BIND_HOSTS
         if not is_loopback_default:
+            try:
+                bind_ip = ipaddress.ip_address(host)
+            except ValueError as exc:
+                raise TransportError(
+                    "external bind host must be a literal interface IP") from exc
+            if bind_ip.is_unspecified:
+                raise TransportError(
+                    "wildcard external binds (0.0.0.0/::) are refused; "
+                    "select one explicit interface IP")
             if type(port) is not int or port == 0:
                 raise TransportError(
                     "external bind requires a fixed non-zero federation port")
