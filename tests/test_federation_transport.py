@@ -130,8 +130,6 @@ class UdpTransportTest(unittest.TestCase):
                 listener.bound_address()
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class ExternalBindReadinessTest(unittest.TestCase):
@@ -174,3 +172,5 @@ class ExternalBindReadinessTest(unittest.TestCase):
                     receiver=receiver, host="192.0.2.10", port=0,
                     allowed_bind_hosts=frozenset({"192.0.2.10"}),
                     readiness_report=report)
+if __name__ == "__main__":
+    unittest.main()
