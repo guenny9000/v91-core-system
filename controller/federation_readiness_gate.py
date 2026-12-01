@@ -44,6 +44,7 @@ kein zweiter Socket-Parser, keine zweite Policy-Engine
 from __future__ import annotations
 
 import argparse
+import datetime
 import json
 import sys
 
@@ -150,6 +151,18 @@ def bewerte_preflight_readiness(bericht: dict, foederations_port: int) -> dict:
     hinweise = []
     if bericht.get("status") != "ERHOBEN":
         blockierungen.append("NICHT_ERHOBEN")
+
+    zeitstempel = bericht.get("zeitstempel")
+    try:
+        gemessen = datetime.datetime.fromisoformat(
+            zeitstempel.replace("Z", "+00:00"))
+        jetzt = datetime.datetime.now(datetime.timezone.utc)
+        alter = (jetzt - gemessen).total_seconds()
+        if gemessen.tzinfo is None or alter < -5 or alter > 60:
+            blockierungen.append("SNAPSHOT_VERALTET_ODER_UNGUELTIG")
+    except (AttributeError, TypeError, ValueError):
+        blockierungen.append("SNAPSHOT_VERALTET_ODER_UNGUELTIG")
+
     try:
         ungueltige = int(bericht.get("anzahl_ungueltige_zeilen", 0) or 0)
         unix_zeilen = int(bericht.get("anzahl_unix_zeilen_nicht_bewertet", 0) or 0)
@@ -174,8 +187,10 @@ def bewerte_preflight_readiness(bericht: dict, foederations_port: int) -> dict:
             continue
         if port != foederations_port:
             blockierungen.append("UNERWARTETE_EXTERN_BINDUNG:%s" % port)
-        elif PROZESS_UNKNOWN in (eintrag.get("befunde") or []):
-            blockierungen.append("PROZESS_UNKNOWN_AM_FOEDERATIONSPORT")
+        else:
+            blockierungen.append("FOEDERATIONSPORT_BEREITS_BELEGT")
+            if PROZESS_UNKNOWN in (eintrag.get("befunde") or []):
+                blockierungen.append("PROZESS_UNKNOWN_AM_FOEDERATIONSPORT")
 
     if unix_zeilen:
         hinweise.append(PROTOKOLL_NICHT_BEWERTET)
