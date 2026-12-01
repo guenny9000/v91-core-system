@@ -2,6 +2,7 @@
 import json
 import socket
 import sys
+import tempfile
 import time
 import unittest
 from unittest.mock import patch
