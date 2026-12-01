@@ -124,6 +124,78 @@ def bewerte_readiness(bericht: dict, foederations_port: int) -> dict:
     }
 
 
+
+def bewerte_preflight_readiness(bericht: dict, foederations_port: int) -> dict:
+    """Preflight vor dem Socket-Bind: Zielport darf noch NICHT offen sein.
+
+    Anders als bewerte_readiness() prueft diese Variante den Zustand
+    VOR dem Start des UDP-Listeners. Sie blockiert jeden unerwarteten
+    externen Port, ungueltige/fehlende Snapshots und unbekannte Prozesse
+    am Zielport. Das Fehlen des Zielports ist hier erwartbar, weil der
+    Listener erst NACH erfolgreichem Preflight gebunden wird.
+
+    PREFLIGHT != POST_BIND_VERIFY: Nach dem Bind muss der Betreiber
+    einen neuen ss-Snapshot erfassen und separat pruefen.
+    """
+    if not isinstance(bericht, dict):
+        raise FederationReadinessError("EINGABE_KEIN_BERICHT")
+    if bericht.get("schema") != SCHEMA:
+        raise FederationReadinessError("SCHEMA_UNBEKANNT")
+    if not isinstance(foederations_port, int) or isinstance(foederations_port, bool):
+        raise FederationReadinessError("PORT_UNGUELTIG")
+    if not 1 <= foederations_port <= 65535:
+        raise FederationReadinessError("PORT_UNGUELTIG")
+
+    blockierungen = []
+    hinweise = []
+    if bericht.get("status") != "ERHOBEN":
+        blockierungen.append("NICHT_ERHOBEN")
+    try:
+        ungueltige = int(bericht.get("anzahl_ungueltige_zeilen", 0) or 0)
+        unix_zeilen = int(bericht.get("anzahl_unix_zeilen_nicht_bewertet", 0) or 0)
+    except (TypeError, ValueError):
+        raise FederationReadinessError("MESSFEHLER_ZAEHLER_UNGUELTIG")
+    if ungueltige < 0 or unix_zeilen < 0:
+        raise FederationReadinessError("MESSFEHLER_ZAEHLER_UNGUELTIG")
+    if ungueltige:
+        blockierungen.append(UNGUELTIG)
+
+    eintraege = bericht.get("eintraege")
+    if not isinstance(eintraege, list):
+        raise FederationReadinessError("EINTRAEGE_UNGUELTIG")
+    for eintrag in eintraege:
+        if not isinstance(eintrag, dict):
+            raise FederationReadinessError("EINTRAG_UNGUELTIG")
+        if eintrag.get("bindung") != "EXTERN":
+            continue
+        port = eintrag.get("port")
+        if type(port) is not int or not 1 <= port <= 65535:
+            blockierungen.append("EXTERNER_PORT_UNBEKANNT")
+            continue
+        if port != foederations_port:
+            blockierungen.append("UNERWARTETE_EXTERN_BINDUNG:%s" % port)
+        elif PROZESS_UNKNOWN in (eintrag.get("befunde") or []):
+            blockierungen.append("PROZESS_UNKNOWN_AM_FOEDERATIONSPORT")
+
+    if unix_zeilen:
+        hinweise.append(PROTOKOLL_NICHT_BEWERTET)
+    bereit = not blockierungen
+    return {
+        "schema": GATE_SCHEMA,
+        "status": "BEREIT" if bereit else "NICHT_BEREIT",
+        "phase": "PREFLIGHT_VOR_BIND",
+        "foederations_port": foederations_port,
+        "blockierungen": sorted(set(blockierungen)),
+        "hinweise": sorted(set(hinweise)),
+        "grenzen": [
+            "PREFLIGHT != POST_BIND_VERIFY",
+            "SNAPSHOT != UEBERWACHUNG",
+            "GATE_BEREIT != BETRIEB",
+            "KEINE_MASSNAHMEN_ISOLATE_NOT_DESTROY",
+        ],
+    }
+
+
 def _main(argv=None) -> int:
     parser = argparse.ArgumentParser(
         description="Fail-Closed-Gate: Dienst-Inventar-Bericht -> Federation-Readiness"
