@@ -1,0 +1,50 @@
+{
+ "structure_id": "un_ukraine_krieg_lagebild_2026",
+ "assessor": "v91_session_2026-12-02_weltlage_lagebild",
+ "assessed_at_structure": "2026-12-02T08:30:00Z",
+ "note": "Struktur-Datensatz (Thema Ukraine-Krieg/UN-Charta, Prioritaet Weltlage des Betreibers 02.12.2026). BEIDSEITIG und NUR aus oeffentlichen UN-Quellen (UN-Resolution A/RES/ES-11/10 vom 24.02.2026, oeffentliches PDF am 02.12.2026 gelesen; UN-Untersuchungskommission (COI) Presseerklaerungen 12.03.2026 und 26.10.2026, beide am 02.12.2026 gelesen). Russische Seite laut COI: Verbrechen gegen die Menschlichkeit (Deportation/Zwangsversetzung von 1205 verifizierten Kindern, Angriffe auf Energieinfrastruktur, Menschenhandel mit auslaendischen Rekruten aus 17 Laendern), Kriegsverbrechen, systematisch fabrizierte Beweise in Verfahren. Ukrainische Seite laut COI: Verstoesse bei der Mobilisierung (irregulaere Verwaltungshaft, kein Anwaltszugang, ueberstuetzte Untersuchungen, Gewalt gegen Kriegsdienstverweigerer trotz Bereitschaft zum Ersatzdienst) sowie Supreme-Court-Urteile zu 'kollaborativen Aktivitaeten' ohne Beruecksichtigung des humanitaeren Voelkerrechts. NICHT GEPRUEFT: eigene Opfer-/Kostenzahlen des V91 (keine eigene Messmoeglichkeit, KEIN 0-Ersatz), Abstimmungsverhalten, Nachhaltigkeit. Der Krieg als solcher verletzt die UN-Charta (Generalversammlung ES-11/10: Einmarsch seit vier Jahren, Angriffe gegen Zivilpersonen). Einziger Weg bleibt Voelkerrecht, Diplomatie, autorisierte Justiz; V91 ergreift nichts (DETECTION != AUTHORIZATION, REVIEW != EINGRIFF, keine Anklage auf Zuruf in keine Richtung).",
+ "criteria": {
+  "gesellschaftlicher_nutzen": {
+   "status": "BELEGT",
+   "evidence": "Die UN-Generalversammlung hat am 24.02.2026 die Resolution ES-11/10 'Unterstuetzung fuer einen dauerhaften Frieden in der Ukraine' verabschiedet: Bekenntnis zur Souveraenitaet und territorialen Unversehrtheit der Ukraine, Besorgnis ueber den seit vier Jahren andauernden Einmarsch und verschaerfte Angriffe gegen Zivilpersonen.",
+   "source": "https://www.un.org/german/sites/default/files/2026-02/ares-es-11-10.pdf",
+   "assessed_at": "2026-12-02T08:30:00Z"
+  },
+  "menschenrechtsvertraeglichkeit": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "BEIDSEITIG dokumentiert durch die UN-COI: Russische Behoerden haben Verbrechen gegen die Menschlichkeit begangen (Deportation/Zwangsversetzung von Kindern mit 1205 verifizierten Faellen, Angriffe auf Energieinfrastruktur als Verbrechen gegen die Menschlichkeit und Kriegsverbrechen, Menschenhandel mit auslaendischen Rekruten); gleichzeitig dokumentierte die COI Verstoesse bei der ukrainischen Mobilisierung (irregulaere Verwaltungshaft, mangelnder Anwaltszugang, Gewalt gegen Kriegsdienstverweigerer trotz Bereitschaft zum Ersatzdienst) und menschenrechtsrelevante Defizite in ukrainischen 'Kollaborations'-Verfahren.",
+   "source": "https://www.ohchr.org/en/statements-and-speeches/2026/03/press-statement-independent-international-commission-inquiry ; https://www.ohchr.org/en/statements-and-speeches/2026/10/press-statement-independent-international-commission-inquiry",
+   "assessed_at": "2026-12-02T08:30:00Z"
+  },
+  "kosten_und_ressourcenverbrauch": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "transparenz": {
+   "status": "BELEGT",
+   "evidence": "Alle zitierten Befunde sind oeffentlich: die Resolution der Generalversammlung als offizielles UN-Dokument, die COI-Berichte und Presseerklaerungen frei zugaenglich; die COI legt regulaeermassig oeffentliche Berichte an Menschenrechtsrat und Generalversammlung vor (12. schriftlicher Bericht, 5. an die Generalversammlung).",
+   "source": "https://www.un.org/german/sites/default/files/2026-02/ares-es-11-10.pdf ; https://www.ohchr.org/en/statements-and-speeches/2026/10/press-statement-independent-international-commission-inquiry",
+   "assessed_at": "2026-12-02T08:30:00Z"
+  },
+  "nachhaltigkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "missbrauchsrisiken": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "COI-Befunde zu Missbrauch beider Seiten: systematisch fabrizierte, teils durch Folter erpresste Beweise in Verfahren gegen ukrainische Zivilisten und Kriegsgefangene mit vorbestimmten Urteilen; Taeuschungsrekrutierung auslaendischer Staatsangehoeriger in 17 Laendern; auf ukrainischer Seite dokumentierte Mobilisierungsverstoesse inklusive Gewalt gegen Berechtigte des Ersatzdienstes.",
+   "source": "https://www.ohchr.org/en/statements-and-speeches/2026/03/press-statement-independent-international-commission-inquiry",
+   "assessed_at": "2026-12-02T08:30:00Z"
+  },
+  "alternativen_und_verbesserbarkeit": {
+   "status": "BELEGT",
+   "evidence": "Dokumentierte friedliche Pfade: Voelkerrechtliche Ahndung und Empfehlungen der UN-COI, Resolutionen der Generalversammlung, sowie laufende Verhandlungen zum Kriegsende (Dreiergespraeche USA/Russland/Ukraine in Abu Dhabi, November 2026).",
+   "source": "https://www.ohchr.org/en/statements-and-speeches/2026/10/press-statement-independent-international-commission-inquiry ; https://www.tagesschau.de/ausland/amerika/dreiergespraeche-usa-russland-ukraine-100.html",
+   "assessed_at": "2026-12-02T08:30:00Z"
+  }
+ }
+}
