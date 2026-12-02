@@ -289,26 +289,44 @@ def export_csv(candidates: list[StorageCandidate]) -> str:
     return output.getvalue()
 
 
-def import_csv(source: str) -> list[dict[str, object]]:
-    """Strict, lossless transport import; returns validated JSON-shaped records.
+def _evidence_from_payload(value: dict[str, object] | None) -> Evidence | None:
+    if value is None:
+        return None
+    return Evidence(**value)
 
-    Construction of domain objects is intentionally separate so consumers can
-    migrate schema versions explicitly rather than silently coercing fields.
-    """
+
+def _candidate_from_payload(payload: dict[str, object]) -> StorageCandidate:
+    try:
+        costs_raw = payload.pop("costs")
+        recycling_raw = payload.pop("recycling")
+        if not isinstance(costs_raw, dict) or not isinstance(recycling_raw, dict):
+            raise TypeError("nested profiles must be objects")
+        costs_raw["evidence"] = _evidence_from_payload(costs_raw.get("evidence"))
+        recycling_raw["evidence"] = _evidence_from_payload(recycling_raw.get("evidence"))
+        payload["technical_evidence"] = _evidence_from_payload(payload.get("technical_evidence"))
+        payload["costs"] = CostProfile(**costs_raw)
+        payload["recycling"] = RecyclingProfile(**recycling_raw)
+        return StorageCandidate(**payload)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ValidationError(f"Ungueltiger Kandidaten-Datensatz: {exc}") from exc
+
+
+def import_csv(source: str) -> list[StorageCandidate]:
+    """Strict CSV round-trip into validated domain objects; no silent coercion."""
     reader = csv.DictReader(io.StringIO(source))
     if reader.fieldnames != ["schema_version", "candidate_json"]:
         raise ValidationError("CSV-Header entspricht nicht dem exakten V1.5-Schema")
-    result = []
+    result: list[StorageCandidate] = []
     for line, row in enumerate(reader, 2):
-        if row.get("schema_version") != SCHEMA_VERSION:
-            raise ValidationError(f"Zeile {line}: unbekannte Schema-Version")
+        if None in row or row.get("schema_version") != SCHEMA_VERSION:
+            raise ValidationError(f"Zeile {line}: ungueltige Spalten oder Schema-Version")
         try:
             payload = json.loads(row["candidate_json"])
         except (TypeError, json.JSONDecodeError) as exc:
             raise ValidationError(f"Zeile {line}: ungueltiges JSON") from exc
         if not isinstance(payload, dict) or not isinstance(payload.get("candidate_id"), str):
             raise ValidationError(f"Zeile {line}: ungueltiger Kandidaten-Datensatz")
-        result.append(payload)
+        result.append(_candidate_from_payload(payload))
     return result
 
 
