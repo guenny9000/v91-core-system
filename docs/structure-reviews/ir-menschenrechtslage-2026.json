@@ -1,0 +1,50 @@
+{
+ "structure_id": "ir_menschenrechtslage_2026",
+ "assessor": "v91_session_2026-12-02_weltlage_lagebild",
+ "assessed_at_structure": "2026-12-02T07:30:00Z",
+ "note": "Struktur-Datensatz (Thema Menschenrechtslage Iran, Prioritaet Weltlage des Betreibers 02.12.2026; offenes Restfeld des Entdeckungsauftrags #454). Alle Aussagen NUR aus oeffentlichen UN-Quellen (OHCHR-Pressemitteilungen 09.10.2026 und 17.09.2026, beide am 02.12.2026 geoeffnet und gelesen). Belegt: UN-Sachverstaendige fordern sofortigen Stopp aller Hinrichtungen (Iran ist je Kopf der Bevoelkerung der bei weitem aktivste Hinrichtungsstaat); die unabhaengige internationale Fact-Finding-Mission (FFM) hat festgestellt, dass das gewaltsame Vorgehen von Sicherheitskraeften gegen Proteste (Januar 2026, Tausende getoetete Protestierende) Verbrechen gegen die Menschlichkeit darstellt; die FFM dokumentiert ausserdem hinreichende Gruende fuer die Annahme, dass die USA in zwei Luftangriffen mindestens 178 Zivilisten getoetet haben (Kriegsverbrechen). Verfahrensungerechtigkeit (Folter, erzwungene Gestaendnisse, Vorenthaltung selbstgewaehlter Anwaelte) ist dokumentiert. NICHT GEPRUEFT: eigene Opferzahlen des V91 (keine eigene Messmoeglichkeit, KEIN 0-Ersatz), wirtschaftliche Folgekosten, Nachhaltigkeit der Lage. Einziger legitimer Weg bleibt die Meldung an autorisierte Stellen (UN-Mechanismen, Diplomatie); V91 ergreift nichts, ruft niemanden an, veraendert keine Fremdsysteme (DETECTION != AUTHORIZATION, REVIEW != EINGRIFF).",
+ "criteria": {
+  "gesellschaftlicher_nutzen": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "menschenrechtsvertraeglichkeit": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "Die UN-FFM hat festgestellt, dass die Repression der Proteste 2025-2026 (massenhafte Todesopfer durch Sicherheitskraefte in allen 31 Provinzen) Verbrechen gegen die Menschlichkeit darstellt; UN-Sachverstaendige dokumentieren Folter, erzwungene Gestaendnisse und Hinrichtungen zur Einschuechterung von Dissens.",
+   "source": "https://www.ohchr.org/en/press-releases/2026/10/iran-un-experts-urge-immediate-halt-executions-country-drives-global-surge ; https://www.ohchr.org/en/press-releases/2026/09/iran-civilians-trapped-between-extreme-state-repression-and-violations",
+   "assessed_at": "2026-12-02T07:30:00Z"
+  },
+  "kosten_und_ressourcenverbrauch": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "transparenz": {
+   "status": "BELEGT",
+   "evidence": "Die Lage ist durch oeffentliche UN-Berichte dokumentiert: Die Fact-Finding-Mission legt dem Menschenrechtsrat oeffentliche Berichte vor (u. a. 17.09.2026), UN-Sachverstaendige veroeffentlichen ihre Feststellungen (u. a. 09.10.2026); beide Quellen sind frei zugaenglich.",
+   "source": "https://www.ohchr.org/en/press-releases/2026/09/iran-civilians-trapped-between-extreme-state-repression-and-violations",
+   "assessed_at": "2026-12-02T07:30:00Z"
+  },
+  "nachhaltigkeit": {
+   "status": "NICHT_GEPRUEFT",
+   "evidence": "",
+   "source": "",
+   "assessed_at": ""
+  },
+  "missbrauchsrisiken": {
+   "status": "PROBLEM_BELEGT",
+   "evidence": "Todesstrafe gegen Protestierende nach dokumentiert unfairen Verfahren (Folter, erzwungene Gestaendnisse, Verweigerung selbstgewaehlter Anwaelte); Todesurteile gegen zwei Frauen wegen der Proteste 2026 laut AFP/Menschenrechtsorganisationen (31.08.2026, NICHT eigenstaendig verifiziert, hier nur als Verweis genannt).",
+   "source": "https://www.ohchr.org/en/press-releases/2026/10/iran-un-experts-urge-immediate-halt-executions-country-drives-global-surge",
+   "assessed_at": "2026-12-02T07:30:00Z"
+  },
+  "alternativen_und_verbesserbarkeit": {
+   "status": "BELEGT",
+   "evidence": "UN-Sachverstaendige benennen den dokumentierten Ausweg: sofortiger Stopp aller Hinrichtungen, kein Vollzug gegen Protest-Teilnehmer, faire Verfahren; die FFM empfiehlt Rechenschaft und Ende der Straflosigkeit. Internationale Mechanismen (Menschenrechtsrat, Sonderberichterstatter) sind der dokumentierte friedliche Pfad.",
+   "source": "https://www.ohchr.org/en/press-releases/2026/10/iran-un-experts-urge-immediate-halt-executions-country-drives-global-surge",
+   "assessed_at": "2026-12-02T07:30:00Z"
+  }
+ }
+}
