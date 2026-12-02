@@ -28,6 +28,7 @@ Honest limits (DOCUMENTED != IMPLEMENTED elsewhere):
 """
 from __future__ import annotations
 
+import ipaddress
 import socket
 import threading
 from collections import deque
@@ -35,6 +36,9 @@ from dataclasses import dataclass
 from typing import Callable
 
 from controller.federation_receiver import FederationReceiver, Receipt
+from controller.federation_readiness_gate import (
+    FederationReadinessError, bewerte_preflight_readiness,
+)
 
 DEFAULT_ALLOWED_BIND_HOSTS = frozenset({"127.0.0.1", "::1"})
 MAX_DATAGRAM_BYTES = 65536  # OS cap; the receiver enforces MAX_ENVELOPE_BYTES
@@ -58,7 +62,8 @@ class UdpEnvelopeListener:
     def __init__(self, *, receiver: FederationReceiver, port: int = 0,
                  host: str = "127.0.0.1",
                  allowed_bind_hosts: frozenset[str] = DEFAULT_ALLOWED_BIND_HOSTS,
-                 outcome_log_size: int = 128) -> None:
+                 outcome_log_size: int = 128,
+                 readiness_report: dict | None = None) -> None:
         if not isinstance(receiver, FederationReceiver):
             raise TransportError("an authenticated FederationReceiver is required (fail-closed)")
         if type(port) is not int or port < 0 or port > 65535:
@@ -67,11 +72,29 @@ class UdpEnvelopeListener:
             raise TransportError(
                 f"bind host {host!r} is not in the allowlist {sorted(allowed_bind_hosts)}; "
                 "refusing to open a non-allowlisted listener (Zero Trust)")
+        is_loopback_default = host in DEFAULT_ALLOWED_BIND_HOSTS
+        if not is_loopback_default:
+            try:
+                bind_ip = ipaddress.ip_address(host)
+            except ValueError as exc:
+                raise TransportError(
+                    "external bind host must be a literal interface IP") from exc
+            if bind_ip.is_unspecified:
+                raise TransportError(
+                    "wildcard external binds (0.0.0.0/::) are refused; "
+                    "select one explicit interface IP")
+            if type(port) is not int or port == 0:
+                raise TransportError(
+                    "external bind requires a fixed non-zero federation port")
+            if not isinstance(readiness_report, dict):
+                raise TransportError(
+                    "external bind requires a fresh dienst-inventar preflight report")
         if type(outcome_log_size) is not int or outcome_log_size < 1:
             raise TransportError("outcome_log_size must be a positive int")
         self._receiver = receiver
         self._host = host
         self._port = port
+        self._readiness_report = readiness_report
         self._sock: socket.socket | None = None
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
@@ -99,6 +122,17 @@ class UdpEnvelopeListener:
     def start(self) -> "UdpEnvelopeListener":
         if self._running:
             raise TransportError("listener already running")
+        if self._host not in DEFAULT_ALLOWED_BIND_HOSTS:
+            try:
+                gate = bewerte_preflight_readiness(
+                    self._readiness_report, self._port)
+            except FederationReadinessError as exc:
+                raise TransportError(
+                    f"external bind preflight rejected: {exc}") from exc
+            if gate["status"] != "BEREIT":
+                raise TransportError(
+                    "external bind preflight not ready: "
+                    + ",".join(gate["blockierungen"]))
         family = socket.AF_INET6 if ":" in self._host else socket.AF_INET
         sock = socket.socket(family, socket.SOCK_DGRAM)
         try:
