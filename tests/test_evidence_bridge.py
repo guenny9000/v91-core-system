@@ -153,9 +153,15 @@ class BuildSnapshotTest(unittest.TestCase):
                 tmp, runner=_ok_run(self._report(unknowns=[])), head_resolver=lambda _r: SHA1)
         self.assertEqual(snapshot["status"], "PASS")
         self.assertEqual(exit_code, eb.EXIT_OK)
+        # REALRUN-WIRKUNG-Pflicht seit 02.12. (PR #708): Bei
+        # realrun_status UNKNOWN ist EIN pruefbarer Operator-Schritt
+        # Pflicht (fail-closed); der GREEN-Pfad muss ihn mitgeben
+        # (SYNTHETIC_TEST_DATA, keine Messung).
         daily = dr.assemble_daily_report({
             "report_id": "r1", "date": "2026-11-23", "repo_head_sha": SHA1,
             "checks": [snapshot["check"]],
+            "wirkung_operator_schritt":
+                "Zisternenstand-Baseline Alsfeld: Liter-Wert + Datum messen",
         })
         self.assertEqual(daily["violations"], [])
         self.assertEqual(daily["teil_c_technical"]["ci_status"], "GREEN")
