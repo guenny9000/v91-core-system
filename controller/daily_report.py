@@ -31,7 +31,12 @@ Fail-closed rules (UNKNOWN != PASS, CLAIM != EVIDENCE):
    date AND ballast_abbau (WIRKUNG VOR AKTIVITAET, Wirk-Vertrag des
    REGIONAL-RESILIENCE-MONITORs, Abschnitt 7); wirk_id is an optional
    EvidenceReport reference, never a second data structure. An empty
-   Teil D is honest UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS).
+   Teil D is honest UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS) and
+   REQUIRES exactly one named checkable operator step (baseline or
+   measurement point, Betreiber-Auftrag 28.11.2026). Oberste Norm:
+   docs/V91-VERFASSUNG-RESSOURCENSCHUTZ.md V163.0.0 (Zero-Degradation,
+   PR #652) - Teil D is checked against this constitution;
+   NORM != IST (no global master daemon claims).
 """
 
 from __future__ import annotations
@@ -72,7 +77,32 @@ def _wirkung_ok(entry) -> bool:
     wirk_id = entry.get("wirk_id")
     if wirk_id is not None and (not isinstance(wirk_id, str) or not wirk_id.strip()):
         return False
+    zero_deg = entry.get("zero_degradation")
+    if zero_deg is not None and (not isinstance(zero_deg, str) or not zero_deg.strip()):
+        return False
     return True
+
+
+VERFASSUNG_NORM = {
+    "dokument": "docs/V91-VERFASSUNG-RESSOURCENSCHUTZ.md",
+    "version": "V163.0.0",
+    "mandat": "Zero-Degradation",
+    "rang": "OBERSTE NORM (PR #652)",
+    "geltung": "NORM != IST",
+}
+
+
+def _operator_schritt_ok(value) -> bool:
+    """Ein Operator-Schritt ist EIN konkreter pruefbarer Schritt.
+
+    Betreiber-Auftrag 28.11./02.12. (REALRUN-WIRKUNG): Wenn Teil D
+    keine belegbaren Wirkungen enthaelt, bleibt der Status ehrlich
+    UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS) UND der Bericht benennt
+    EINEN konkreten naechsten pruefbaren Operator-Schritt (Baseline
+    oder Messpunkt). Ein Bericht ohne Wirkung und ohne Schritt ist
+    unvollstaendig, kein ehrlicher Zustand (fail-closed).
+    """
+    return isinstance(value, str) and bool(value.strip())
 
 
 def _check_ok(check) -> bool:
@@ -157,12 +187,25 @@ def assemble_daily_report(data) -> dict:
             }
             if entry.get("wirk_id"):
                 rendered["wirk_id"] = entry["wirk_id"].strip()
+            if entry.get("zero_degradation"):
+                rendered["zero_degradation"] = entry["zero_degradation"].strip()
             teil_d_accepted.append(rendered)
         else:
             violations.append(
                 "teil_d:wirkung_rejected_no_claim_source_date_ballast:" + str(idx)
             )
     realrun_status = "BELEGT" if teil_d_accepted else "UNKNOWN"
+
+    # Betreiber-Auftrag REALRUN-WIRKUNG: bei UNKNOWN bleibt Teil D nur
+    # dann ein vollstaendiger Bericht, wenn EIN konkreter pruefbarer
+    # Operator-Schritt (Baseline/Messpunkt) benannt wird. Ein leerer
+    # oder fehlender Schritt ist ein fail-closed Verstoess, kein PASS.
+    operator_schritt = data.get("wirkung_operator_schritt")
+    if operator_schritt is not None and not _operator_schritt_ok(operator_schritt):
+        violations.append("teil_d:empty_operator_schritt_supplied")
+        operator_schritt = None
+    if realrun_status == "UNKNOWN" and operator_schritt is None:
+        violations.append("teil_d:operator_schritt_fehlt_bei_realrun_unknown")
 
     checks_rendered: list[dict] = []
     for idx, check in enumerate(data.get("checks", []) or []):
@@ -219,11 +262,20 @@ def assemble_daily_report(data) -> dict:
         "teil_d_wirkung": {
             "entries": teil_d_accepted,
             "realrun_status": realrun_status,
+            "operator_naechster_schritt": (
+                operator_schritt.strip()
+                if isinstance(operator_schritt, str) else None
+            ),
+            "verfassung": dict(VERFASSUNG_NORM),
             "hinweis": (
                 "WIRKUNG VOR AKTIVITAET: Eintraege nur mit claim, source, "
                 "date UND ballast_abbau; wirk_id referenziert optional einen "
                 "EvidenceReport (keine zweite Datenstruktur). Ohne Eintraege "
-                "bleibt der Status UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS)."
+                "bleibt der Status UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS) "
+                "und EIN pruefbarer Operator-Schritt (Baseline/Messpunkt) "
+                "ist Pflicht. Oberste Norm: Verfassung Ressourcenschutz "
+                "V163.0.0 (Zero-Degradation-Mandat, PR #652); NORM != IST, "
+                "kein globales Master-Daemon-Behaupten."
             ),
         },
         "teil_c_technical": {

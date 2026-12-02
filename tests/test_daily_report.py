@@ -39,6 +39,9 @@ def valid_data() -> dict:
             }
         ],
         "local_next_step": "Issue #101 Alsfeld Messpfad",
+        "wirkung_operator_schritt": (
+            "Zisternenstand-Baseline Alsfeld: Liter-Wert + Datum messen"
+        ),
         "checks": [
             {
                 "name": "audit-checks",
@@ -217,6 +220,85 @@ class TeilDWirkungTest(unittest.TestCase):
         self.assertTrue(any(
             v.startswith("teil_d:wirkung_rejected") for v in out["violations"]
         ))
+
+    def test_unknown_ohne_operator_schritt_fail_closed(self):
+        data = valid_data()
+        del data["wirkung_operator_schritt"]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "UNKNOWN")
+        self.assertIn("teil_d:operator_schritt_fehlt_bei_realrun_unknown",
+                      out["violations"])
+        self.assertIsNone(out["teil_d_wirkung"]["operator_naechster_schritt"])
+
+    def test_unknown_mit_operator_schritt_vollstaendig(self):
+        out = assemble_daily_report(valid_data())
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "UNKNOWN")
+        self.assertNotIn("teil_d:operator_schritt_fehlt_bei_realrun_unknown",
+                         out["violations"])
+        self.assertEqual(
+            out["teil_d_wirkung"]["operator_naechster_schritt"],
+            "Zisternenstand-Baseline Alsfeld: Liter-Wert + Datum messen",
+        )
+
+    def test_leerer_operator_schritt_rejected(self):
+        data = valid_data()
+        data["wirkung_operator_schritt"] = "   "
+        out = assemble_daily_report(data)
+        self.assertIn("teil_d:empty_operator_schritt_supplied", out["violations"])
+        self.assertIn("teil_d:operator_schritt_fehlt_bei_realrun_unknown",
+                      out["violations"])
+
+    def test_belegt_ohne_operator_schritt_ok(self):
+        data = valid_data()
+        del data["wirkung_operator_schritt"]
+        data["impact_entries"] = [{
+            "claim": "Zisternenstand erfasst",
+            "source": "Messprotokoll Alsfeld",
+            "date": "2026-11-28",
+            "ballast_abbau": "Wasserkauf-Dollar flossen regional",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["violations"], [])
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "BELEGT")
+        self.assertIsNone(out["teil_d_wirkung"]["operator_naechster_schritt"])
+
+    def test_verfassungs_referenz_v163_pinned(self):
+        out = assemble_daily_report(valid_data())
+        norm = out["teil_d_wirkung"]["verfassung"]
+        self.assertEqual(norm["dokument"],
+                         "docs/V91-VERFASSUNG-RESSOURCENSCHUTZ.md")
+        self.assertEqual(norm["version"], "V163.0.0")
+        self.assertEqual(norm["mandat"], "Zero-Degradation")
+        self.assertEqual(norm["geltung"], "NORM != IST")
+        self.assertIn("V163.0.0", out["teil_d_wirkung"]["hinweis"])
+        self.assertIn("NORM != IST", out["teil_d_wirkung"]["hinweis"])
+
+    def test_zero_degradation_feld_optional_und_gefiltert(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "Energieerzeugung gemessen",
+            "source": "Zaehler Alsfeld",
+            "date": "2026-12-02",
+            "ballast_abbau": "Netzbezug reduziert",
+            "zero_degradation": "Grundversorgung unberuehrt (Messreihe A/B)",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(
+            out["teil_d_wirkung"]["entries"][0]["zero_degradation"],
+            "Grundversorgung unberuehrt (Messreihe A/B)",
+        )
+
+    def test_leeres_zero_degradation_rejected(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "x", "source": "y", "date": "2026-12-02",
+            "ballast_abbau": "z", "zero_degradation": "  ",
+        }]
+        out = assemble_daily_report(data)
+        self.assertTrue(any(
+            v.startswith("teil_d:wirkung_rejected") for v in out["violations"]
+        ))
+        self.assertEqual(out["teil_d_wirkung"]["entries"], [])
 
 
 if __name__ == "__main__":
