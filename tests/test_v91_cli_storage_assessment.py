@@ -57,6 +57,30 @@ class StorageAssessmentCliTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("error:", errors.getvalue())
 
+    def test_header_only_csv_fails_closed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "empty.csv"
+            source.write_text(
+                export_csv([]), encoding="utf-8"
+            )
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                code = main(["storage-assess", "--csv", str(source)])
+
+        self.assertEqual(code, 1)
+        self.assertIn("no storage candidates", errors.getvalue())
+
+    def test_invalid_encoding_fails_closed_without_traceback(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "broken-encoding.csv"
+            source.write_bytes(b"\xff\xfe\x00\x00")
+            errors = io.StringIO()
+            with contextlib.redirect_stderr(errors):
+                code = main(["storage-assess", "--csv", str(source)])
+
+        self.assertEqual(code, 1)
+        self.assertIn("error:", errors.getvalue())
+
     def test_missing_file_fails_closed(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "missing.csv"

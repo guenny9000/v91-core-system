@@ -108,8 +108,12 @@ def main(argv: list[str] | None = None) -> int:
         try:
             candidates = import_csv(Path(args.csv).read_text(encoding="utf-8"))
             result = rank_candidates(candidates)
-        except (OSError, ValidationError) as exc:
+        except (OSError, UnicodeDecodeError, ValidationError) as exc:
             print(f"error: {exc}", file=sys.stderr)
+            return 1
+        if not candidates:
+            # An empty evaluation is not a successful candidate assessment.
+            print("error: CSV contains no storage candidates", file=sys.stderr)
             return 1
         print(json.dumps({
             "candidate_count": len(candidates),
