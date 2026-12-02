@@ -1,0 +1,65 @@
+{
+  "structure_id": "eu_batterieverordnung_recycling_kreislauf_2026",
+  "assessor": "vibe_session_2026-12-02_proaktive_weltverbesserung_schoepfungsschutz",
+  "assessed_at_structure": "2026-12-02T21:00:00Z",
+  "note": "Struktur-Einschaetzung fuer den Struktur-Review-Waechter (controller/structure_review.py, PR #170-Linie). Anlass: Betreiber-Auftrag 02.12.2026 'proaktive Weltverbesserung, Schutz von Planet, Ressourcen und Schoepfung, keine Toetung von Menschen' (offenes Restfeld #454, Feld Kreislaufwirtschaft/Ressourcenschutz). Bewertet wird die EU-Batterieverordnung VO (EU) 2023/1542 (in Kraft seit 17.08.2023, anwendbar seit 18.02.2024; ersetzt Richtlinie 2006/66/EG), geaendert durch VO (EU) 2025/1561 (Omnibus IV) bei den Sorgfaltspflichten. Bezug zu V91: Das Speicher-Assessment V1.5 (v91_storage_assessment, PR #712) verlangt fuer die Recyclinggutschrift eine SEPARAT BELEGTE Wiedergewinnung; dieser Datensatz liefert dafuer den normativen EU-Rahmen als FREMDQUELLE (REUSE des Validators, KEIN Zweitbewertungssystem). Alle Zahlen sind FREMDQUELLEN-Angaben aus amtlichen bzw. benannten Quellen, keine V91-Messung. Der uebermittelte Fremd-Masterplan enthielt ungemessene Totalwirkungs-Behauptungen und Regelverstoesse (technische Massnahmen gegen fremde Waffens- und Kommandosysteme = Sabotage fremder Systeme, dauerhaft abgelehnt); NICHTS davon ist hier uebernommen - nur pruefbare Regel-Inhalte der Verordnung. DATENBASIS != MESSUNG, BELEGT_EINSCHAETZUNG != VERIFIZIERT, REVIEW != ENTSCHEIDUNG, REGEL != ERFUELLUNG (die tatsaechliche Umsetzungspraxis der Mitgliedstaaten ist hier NICHT geprueft und bleibt UNKNOWN). Keine Handlungsempfehlung an Dritte.",
+  "criteria": {
+    "gesellschaftlicher_nutzen": {
+      "status": "BELEGT",
+      "evidence": "EU-weit verbindliche, direkt anwendbare Kreislauf- und Nachhaltigkeitsregeln fuer Batterien ueber den gesamten Lebenszyklus (EUR-Lex-Zusammenfassung): Sammelziele fuer tragbare Batterien 63 % Ende 2027 und 73 % Ende 2030; Sammelziele fuer LMT-Batterien 51 % Ende 2028 und 61 % Ende 2031; Rueckgewinnungsziele Lithium aus Altbatterien 50 % Ende 2027 und 80 % Ende 2031; Rueckgewinnungsziele Kobalt, Kupfer, Blei, Nickel 90 % Ende 2027 und 95 % Ende 2031; Batteriepass ab 18.02.2027 fuer LMT-, EV- und Industriebatterien ueber 2 kWh; tragbare Batterien in Geraeten muessen ab 2027 vom Endnutzer herausnehmbar/ersetzbar sein, LMT-Batterien durch unabhaengige Fachbetriebe ersetzbar. Der Beitrag zur Energie-Grundversorgung (Speicherausbau, Versorgungssicherheit) ist indirekt; Nettowirkung auf Verbraucher NICHT gemessen und bleibt UNKNOWN; keine V91-Zwischenrechnung.",
+      "source": "https://eur-lex.europa.eu/EN/legal-content/summary/sustainability-rules-for-batteries-and-waste-batteries.html ; https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32023R1542",
+      "assessed_at": "2026-12-02T21:00:00Z"
+    },
+    "menschenrechtsvertraeglichkeit": {
+      "status": "PROBLEM_BELEGT",
+      "evidence": "BELEGTES PROBLEM: Die Verordnung legt Sorgfaltspflichten (due diligence) fuer Wirtschaftsakteure beim Bezug von Kobalt, natuerlichem Grafit, Lithium und Nickel fest - gegen soziale und Umweltrisiken in Gewinnung, Verarbeitung und Handel; urspruenglich anwendbar ab 18.08.2025. Die VO (EU) 2025/1561 vom 18.07.2025 (Omnibus-IV-Paket) verschob die Anwendung dieser Pflichten um zwei Jahre auf den 18.08.2027; die Frist der Kommission fuer Leitlinien wurde auf den 26.07.2026 verlaengert (urspruenglich 18.02.2025). Damit besteht fuer die Lieferkette (z. B. Kobaltabbau) bis dahin keine verbindliche Drittpruefung nach dieser Verordnung - eine dokumentierte Schutzluecke im Zeitfenster 18.08.2025 bis 18.08.2027. Ob ausserhalb der VO anderweitige Kontrollen greifen, ist hier NICHT geprueft; keine V91-Bewertung der Einhaltungspraxis.",
+      "source": "https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32025R1561 ; https://rue.bmz.de/rue/veroeffentlichungen/309182-309182",
+      "assessed_at": "2026-12-02T21:00:00Z"
+    },
+    "kosten_und_ressourcenverbrauch": {
+      "status": "BELEGT",
+      "evidence": "Verbindliche Ressourcen-Ziele der Verordnung (EUR-Lex-Zusammenfassung, Art.-8-/Annex-XII-Darstellung der EU-Kommission auf UNECE-Plattform): Recyclingeffizienz nach mittlerem Gewicht ab Ende 2025 - 65 % fuer lithiumbasierte Batterien (70 % ab Ende 2030), 75 % fuer Bleisaeure-Batterien (80 % ab Ende 2030), 80 % fuer Nickel-Cadmium-Batterien, 50 % fuer sonstige Altbatterien. Mindest-Recyclinginhalt ab 18.08.2031: Kobalt 16 %, Blei 85 %, Lithium 6 %, Nickel 6 %; ab 18.08.2036: Kobalt 26 %, Lithium 12 %, Nickel 15 %, Blei 85 % (fuer Industrie-, SLI- und EV-Batterien; LMT erst ab 2036). Die Nettorressourceneinsparung durch diese Quoten ist in den Quellen NICHT beziffert und bleibt UNKNOWN; keine V91-Schaetzung.",
+      "source": "https://eur-lex.europa.eu/EN/legal-content/summary/sustainability-rules-for-batteries-and-waste-batteries.html ; https://wiki.unece.org/download/attachments/219316872/EU%20BatteryRegulation%20Recycling%20Article%208%20%26%20Annex%20XII%20Part%20B%20%26%20Part%20C.pdf?api=v2",
+      "assessed_at": "2026-12-02T21:00:00Z"
+    },
+    "transparenz": {
+      "status": "BELEGT",
+      "evidence": "Transparenz-Instrumente der Verordnung: Batteriepass ab 18.02.2027 fuer LMT-, EV- und Industriebatterien ueber 2 kWh (mit QR-Code), schrittweise Kohlenstoff-Fussabdruck-Deklaration fuer EV-Batterien ab 2025, Deklarationspflichten fuer den Recyclinginhalt (Disclosure-Phase ab spaetestens 18.08.2028 bzw. 24 Monate nach dem einschlaegigen Methoden-Durchfuehrungsrechtsakt, benannte Fachquelle), amtliche Texte inklusive Rechtsaenderungen oeffentlich auf EUR-Lex (32023R1542, 32025R1561). Wie wirksam Mitgliedstaaten und Marktaufsicht die Deklarationen pruefen, ist hier NICHT geprueft und bleibt UNKNOWN.",
+      "source": "https://eur-lex.europa.eu/EN/legal-content/summary/sustainability-rules-for-batteries-and-waste-batteries.html ; https://traceable.digital/resources/blog/eu-battery-regulation-recycled-content-requirements-targets-and-timelines/",
+      "assessed_at": "2026-12-02T21:00:00Z"
+    },
+    "nachhaltigkeit": {
+      "status": "BELEGT",
+      "evidence": "Die Verordnung verfolgt ausdruecklich Kreislaufwirtschaft und Verringerung der Umwelt- und Sozialwirkungen ueber alle Stufen des Batterielebenszyklus (Green-Deal-Zielsetzung); sie enthaelt Beschraenkungen gefaehrlicher Stoffe (Quecksilber, Cadmium, Blei), Leistungs-, Haltbarkeits- und Sicherheitsanforderungen sowie die Herausnehmbarkeit/Ersetzbarkeit tragbarer Batterien ab 2027. Die Nettoumweltwirkung (z. B. primaerenergetisch, Artenschutz, CO2-Bilanz) ist NICHT gemessen (WIRKUNG_NUR_AUS_MESSUNG) und bleibt UNKNOWN; insbesondere sind Total-Nullemissions-Behauptungen ungemessen, KEINE Aussage dieses Datensatzes.",
+      "source": "https://eur-lex.europa.eu/EN/legal-content/summary/sustainability-rules-for-batteries-and-waste-batteries.html",
+      "assessed_at": "2026-12-02T21:00:00Z"
+    },
+    "missbrauchsrisiken": {
+      "status": "NICHT_GEPRUEFT",
+      "evidence": "",
+      "source": "",
+      "assessed_at": ""
+    },
+    "alternativen_und_verbesserbarkeit": {
+      "status": "BELEGT",
+      "evidence": "Die Verordnung ist selbst korrekturfaehig angelegt: Das Lithium-Rueckgewinnungsziel (50 %) wird auf Markt- und Technologieentwicklung hin ueberprueft; alle Recyclingeffizienz- und Rueckgewinnungsziele werden bis 31.12.2028 ueberprueft; weitere Batteriechemien und Materialien koennen in die Ziele aufgenommen werden; delegierte Rechtsakte regeln Methodik (z. B. Recyclinginhalt-Dokumentation). V91-seitiger Verbesserungspfad (REUSE, KEIN Zweitbewertungssystem): Das Recycling-Gate des Speicher-Assessments v91_storage_assessment (V1.5, PR #712) kann die EU-Materialrueckgewinnungs- und Recyclinginhalt-Ziele als Fremdquellen-Rahmen fuer den BELEGT-Nachweis heranziehen; echte Speichermessdaten (#101/#103) und eine unabhaengige Recyclingpruefung bleiben Betreiber-/Fachaufgaben. Die Bewertung der Verordnung selbst bleibt politische Arbeit ausserhalb dieses Datensatzes.",
+      "source": "https://eur-lex.europa.eu/EN/legal-content/summary/sustainability-rules-for-batteries-and-waste-batteries.html ; https://wiki.unece.org/download/attachments/219316872/EU%20BatteryRegulation%20Recycling%20Article%208%20%26%20Annex%20XII%20Part%20B%20%26%20Part%20C.pdf?api=v2",
+      "assessed_at": "2026-12-02T21:00:00Z"
+    }
+  },
+  "review_result": {
+    "verdict": "NEGATIVE_FINDING_PROBLEMS_BELEGT",
+    "criteria_belegt": 5,
+    "criteria_problem_belegt": 1,
+    "criteria_ungeprueft": 1,
+    "problems": [
+      "menschenrechtsvertraeglichkeit"
+    ],
+    "ungeprueft": [
+      "missbrauchsrisiken"
+    ],
+    "tool": "controller/structure_review.py @ main fb72813f (PR #170-Linie)",
+    "run_at": "2026-12-02T21:00:00Z",
+    "reproduce": "python3 controller/structure_review.py --report-json docs/structure-reviews/eu-batterieverordnung-recycling-kreislauf-2026.json"
+  }
+}
