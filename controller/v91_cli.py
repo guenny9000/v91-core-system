@@ -12,6 +12,7 @@ V91 CLI.
   python controller/v91_cli.py evaluate TARGET --resource-util 0.8 --entropy 0.7 \
       --environment 0.6 --human-impact 0.1 [--ledger FILE]
   python controller/v91_cli.py verify [--ledger FILE]
+  python controller/v91_cli.py storage-assess --csv candidates.csv
 
 Exit codes: 0 ok / approved or idle, 1 invalid input or broken ledger, 2 rejected (human impact).
 """
@@ -19,9 +20,16 @@ Exit codes: 0 ok / approved or idle, 1 invalid input or broken ledger, 2 rejecte
 import argparse
 import json
 import sys
+from pathlib import Path
 
 from enforcement import StewardshipGate
 from ledger import verify_chain
+
+# The storage assessment package lives beside controller/, not inside it.
+# Append the repository root without changing controller-module precedence.
+_REPOSITORY_ROOT = str(Path(__file__).resolve().parents[1])
+if _REPOSITORY_ROOT not in sys.path:
+    sys.path.append(_REPOSITORY_ROOT)
 
 DEFAULT_LEDGER = "v91_stewardship_ledger.jsonl"
 DEFAULT_MEASUREMENT_STORE = "v91_measurements.jsonl"
@@ -84,7 +92,35 @@ def main(argv: list[str] | None = None) -> int:
     ij.add_argument("--tag", required=True, help="import provenance tag, e.g. lauterbach-2026-11-18")
     ij.add_argument("--store", default=DEFAULT_MEASUREMENT_STORE)
 
+    sa = sub.add_parser(
+        "storage-assess",
+        help="compare evidence-backed storage candidates (read-only)",
+    )
+    sa.add_argument("--csv", required=True, help="V91 storage assessment CSV")
+
     args = parser.parse_args(argv)
+
+    if args.cmd == "storage-assess":
+        from v91_storage_assessment.storage import (
+            ValidationError, import_csv, rank_candidates,
+        )
+
+        try:
+            candidates = import_csv(Path(args.csv).read_text(encoding="utf-8"))
+            result = rank_candidates(candidates)
+        except (OSError, ValidationError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(json.dumps({
+            "candidate_count": len(candidates),
+            "assessment": result,
+            "execution": "READ_ONLY",
+            "meaning": (
+                "Exit 0 means the input was valid and evaluated; "
+                "candidate groups are evidence classifications, not approval."
+            ),
+        }, ensure_ascii=False, indent=2, sort_keys=True))
+        return 0
 
     if args.cmd == "collect-local":
         from collector import collect
