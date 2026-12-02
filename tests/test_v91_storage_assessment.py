@@ -72,9 +72,9 @@ class StorageAssessmentTests(unittest.TestCase):
         item = eco_candidate(material_kg=123.5)
         restored = import_csv(export_csv([item]))
         self.assertEqual(len(restored), 1)
-        self.assertEqual(restored[0]["candidate_id"], "STORE-1")
-        self.assertEqual(restored[0]["recycling"]["recoverable_mass_fraction"], 0.82)
-        self.assertIsNone(restored[0]["water_initial_m3"])
+        self.assertEqual(restored[0].candidate_id, "STORE-1")
+        self.assertEqual(restored[0].recycling.recoverable_mass_fraction, 0.82)
+        self.assertIsNone(restored[0].water_initial_m3)
 
     def test_partial_sum_is_never_presented_as_complete(self):
         a = eco_candidate(candidate_id="A", material_kg=10.0)
