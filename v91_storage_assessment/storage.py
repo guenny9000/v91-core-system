@@ -181,6 +181,8 @@ class StorageCandidate:
                 raise ValidationError("Oekologische Einstufung benoetigt vier Pruefungen und Dokumentreferenz")
         if self.technical_status == "BELEGT" and self.technical_evidence is None:
             raise ValidationError("Technisch belegter Kandidat benoetigt einen Nachweis")
+        if self.costs.verified_recycling_credit_eur is not None and self.recycling.status != "BELEGT":
+            raise ValidationError("Recyclinggutschrift nur mit separat belegter Wiedergewinnung zulaessig")
 
     def lifetime_delivered_energy_kwh(self) -> float:
         """Geometrische Reihe; annual_delivered_kwh ist bereits Netto-Abgabe."""
