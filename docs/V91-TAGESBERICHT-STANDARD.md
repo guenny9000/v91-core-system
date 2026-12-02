@@ -55,6 +55,18 @@ Abschnitt 7, Beitrag SEQ:903):
   REALRUN_PASS) und nennt den konkreten naechsten pruefbaren
   Betreiber-Schritt (Baseline, Messpunkt, Zielgrose aus dem
   KPI-Katalog des Monitor-Docs).
+- Durchsetzung seit 02.12.2026 (fail-closed im Assembler): Fehlt bei
+  realrun_status UNKNOWN das Feld wirkung_operator_schritt, wird der
+  Verstoess teil_d:operator_schritt_fehlt_bei_realrun_unknown
+  gesammelt (leerer String: teil_d:empty_operator_schritt_supplied).
+  Bei BELEGT ist der Schritt optional.
+- Verfassungs-Abgleich (OBERSTE NORM seit 29.11.2026, PR #652):
+  Der Bericht traegt die Norm-Referenz
+  docs/V91-VERFASSUNG-RESSOURCENSCHUTZ.md V163.0.0
+  (Zero-Degradation-Mandat; NORM != IST, kein globaler
+  Master-Daemon-Behaupten). Wirkungseintraege koennen zusaetzlich ein
+  Feld zero_degradation tragen (NACHWEIS, dass die Grundversorgung
+  unberuehrt blieb); ein leeres Feld wird verworfen, KEIN 0-Ersatz.
 - Realisierung: controller/daily_report.py assemble_daily_report
   (impact_entries -> teil_d_wirkung), Tests in
   tests/test_daily_report.py (TeilDWirkungTest).
