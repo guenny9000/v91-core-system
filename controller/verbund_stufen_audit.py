@@ -58,7 +58,7 @@ import os
 import sys
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-VERSION = "v91.verbund_stufen_audit.v2"
+VERSION = "v91.verbund_stufen_audit.v3"
 
 EXTERN_EVIDENZ_DATEI = "docs/V91-VERBUND-EXTERN-EVIDENZ.json"
 EXTERN_EVIDENZ_SCHEMA = "v91.verbund_extern_evidenz.v1"
@@ -125,10 +125,23 @@ STUFEN: Tuple[Tuple[str, str, Tuple[Tuple[str, str], ...], Tuple[str, ...]], ...
     (
         "E",
         "kontrollierte Skalierung",
-        (),
         (
-            "Skalierung NICHT_GEFUNDEN (benötigt reproduzierbare Tests, "
-            "Sicherheitsreview, Wiederherstellungsübung, Nettonutzen)",
+            # Ehrlichkeitsfix (Richtung 2): reale Evidenz zaehlen statt
+            # untertreiben. controller/skalierung_gate.py ist der
+            # Core-seitige Antrags-Validator fuer alle vier Kanon-
+            # Voraussetzungen (reproduzierbare Tests, Sicherheitsreview,
+            # Wiederherstellungsuebung, Nettonutzen); es existiert auf
+            # main inklusive Tests. Ein NICHT_GEFUNDEN waere hier eine
+            # Untertribung des Bestands (CLAIM != EVIDENCE gilt in beide
+            # Richtungen: keine Phantom-Evidenz, keine Ignorierte-Evidenz).
+            ("controller/skalierung_gate.py", "tests/test_skalierung_gate.py"),
+        ),
+        (
+            "Gate ist ANTRAGS-VALIDATOR, kein Vollzug (GATE != VOLLZUG, "
+            "BEREIT != BERECHTIGUNG)",
+            "kein echter Skalierungs-Echtlauf belegt (SCRIPTED != RUNNING; "
+            "Wiederherstellungsuebung und Nettonutzen bleiben Operator-/"
+            "Laufzeit-Arbeit)",
         ),
     ),
 )
