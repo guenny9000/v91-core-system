@@ -383,3 +383,305 @@ def evaluate_ledger_reviews(
     payload["schema"] = "v91.review_receipt.v1"
     payload["authorization"] = "NONE (EVALUATION != AUTHORIZATION)"
     return payload
+
+
+# --- Strict, externally verified quorum path (additive; legacy API unchanged) ---
+from dataclasses import dataclass as _dataclass
+from typing import Callable as _Callable
+
+
+@_dataclass(frozen=True)
+class VerifiedIndependence:
+    """Result returned by a trusted, externally configured attestation verifier.
+
+    group_id is the verifier's canonical identity for one independent source.
+    verifier_key_fingerprint identifies the verifier key, not the claimant key.
+    attestation_ref points to the independently checkable attestation.
+    """
+    group_id: str
+    verifier_key_fingerprint: str
+    attestation_ref: str
+
+
+IndependenceVerifier = _Callable[[Mapping, bytes], VerifiedIndependence | None]
+EvidenceResolver = _Callable[[str, Mapping], bool]
+
+
+def evaluate_verified_ledger_reviews(
+        ledger_records: Sequence[Mapping],
+        receipts: Sequence[Mapping],
+        public_keys: Mapping[str, bytes],
+        *,
+        proposal_digest: str,
+        epoch: int,
+        now: int,
+        expected_policy_version: str,
+        min_sequence_by_agent: Mapping[str, int],
+        independence_verifier: IndependenceVerifier,
+        evidence_resolver: EvidenceResolver,
+        independent_sources_required: int = 2,
+        allowed_clock_skew_seconds: int = 60) -> Dict:
+    """Strict opt-in quorum evaluation using trusted injected verifiers.
+
+    The legacy evaluate_ledger_reviews API remains unchanged. This stricter
+    path does NOT infer independence from provider/model labels or evidence
+    strings. It requires:
+      * a valid Ed25519 vote + signed receipt binding;
+      * an independence proof from a trusted verifier, with a verifier key
+        fingerprint different from the claimant signing-key fingerprint;
+      * structurally valid evidence references, each resolved to exact True;
+      * whole-group evaluation: one failed evidence item voids that group;
+      * deterministic group selection and 2-of-N semantics from the existing
+        quorum evaluator. It authorises nothing and executes nothing.
+
+    The injected verifier implementations are trust boundaries. This module
+    does not itself prove physical host/model separation or fetch external
+    evidence. Missing or failing verifiers cannot produce PASS.
+    """
+    from v99.filter.source_quality import _is_valid_reference
+    from controller.quorum_ledger import verify_signed_vote
+    from controller.agent_consensus import Vote
+
+    if not callable(independence_verifier):
+        raise ReviewReceiptError("independence_verifier must be callable; fail closed")
+    if not callable(evidence_resolver):
+        raise ReviewReceiptError("evidence_resolver must be callable; fail closed")
+    if not isinstance(ledger_records, (list, tuple)):
+        raise ReviewReceiptError("ledger_records must be a list or tuple")
+    if not isinstance(receipts, (list, tuple)):
+        raise ReviewReceiptError("receipts must be a list or tuple")
+    if not isinstance(public_keys, Mapping) or not public_keys:
+        raise ReviewReceiptError("public_keys must be a non-empty mapping")
+    if not isinstance(min_sequence_by_agent, Mapping):
+        raise ReviewReceiptError("min_sequence_by_agent must be a mapping")
+    if type(independent_sources_required) is not int or independent_sources_required < 2:
+        raise ReviewReceiptError("independent_sources_required must be an int >= 2")
+    if type(epoch) is not int or epoch < 0 or type(now) is not int or now < 0:
+        raise ReviewReceiptError("epoch and now must be non-negative integers")
+    if type(allowed_clock_skew_seconds) is not int or allowed_clock_skew_seconds < 0:
+        raise ReviewReceiptError("allowed_clock_skew_seconds must be a non-negative integer")
+    if not isinstance(proposal_digest, str) or not proposal_digest.strip():
+        raise ReviewReceiptError("proposal_digest missing")
+    if not isinstance(expected_policy_version, str) or not expected_policy_version.strip():
+        raise ReviewReceiptError("expected_policy_version missing")
+
+    invalid = []
+    votes_by_key = {}
+    for record in ledger_records:
+        if not isinstance(record, Mapping) or not vote_fields_valid(dict(record)):
+            invalid.append("malformed ledger vote")
+            continue
+        agent_id = record["agent_id"]
+        public_key = public_keys.get(agent_id)
+        if not isinstance(public_key, bytes) or len(public_key) != 32:
+            invalid.append("%s: missing Ed25519 public key" % agent_id)
+            continue
+        if not verify_signed_vote(dict(record), public_key):
+            invalid.append("%s: ledger vote signature verification failed" % agent_id)
+            continue
+        key = (agent_id, record["sequence"])
+        if key in votes_by_key:
+            raise ReviewReceiptError("duplicate ledger vote key; fail closed")
+        votes_by_key[key] = dict(record)
+
+    grouped = {}
+    matched_vote_keys = set()
+    seen_receipt_keys = set()
+
+    for receipt in receipts:
+        if not receipt_fields_valid(receipt):
+            invalid.append("malformed receipt envelope")
+            continue
+        agent_id = receipt["agent_id"]
+        public_key = public_keys.get(agent_id)
+        if not isinstance(public_key, bytes) or len(public_key) != 32:
+            invalid.append("%s: missing receipt verification key" % agent_id)
+            continue
+        if not verify_review_receipt(receipt, public_key):
+            invalid.append("%s: receipt signature verification failed" % agent_id)
+            continue
+
+        key = (agent_id, receipt["sequence"])
+        if key in seen_receipt_keys:
+            invalid.append("%s: duplicate receipt" % agent_id)
+            continue
+        seen_receipt_keys.add(key)
+        vote_record = votes_by_key.get(key)
+        if vote_record is None or not receipt_binds_to_vote(receipt, vote_record):
+            invalid.append("%s: receipt has no matching bound ledger vote" % agent_id)
+            continue
+        matched_vote_keys.add(key)
+        if receipt["policy_version"] != expected_policy_version:
+            invalid.append("%s: policy version mismatch" % agent_id)
+            continue
+        if receipt["proposal_digest"] != proposal_digest or receipt["epoch"] != epoch:
+            invalid.append("%s: proposal digest or epoch mismatch" % agent_id)
+            continue
+
+        try:
+            proof = independence_verifier(dict(receipt), public_key)
+        except Exception:
+            proof = None
+            invalid.append("%s: independence verifier raised an exception" % agent_id)
+        if type(proof) is not VerifiedIndependence:
+            invalid.append("%s: independence is UNKNOWN" % agent_id)
+            continue
+        if (not isinstance(proof.group_id, str) or not proof.group_id.strip()
+                or not isinstance(proof.verifier_key_fingerprint, str)
+                or len(proof.verifier_key_fingerprint) != 64
+                or any(c not in "0123456789abcdef" for c in proof.verifier_key_fingerprint)
+                or not isinstance(proof.attestation_ref, str)
+                or not _is_valid_reference(proof.attestation_ref)):
+            invalid.append("%s: malformed independence proof" % agent_id)
+            continue
+        claimant_fingerprint = hashlib.sha256(public_key).hexdigest()
+        if proof.verifier_key_fingerprint == claimant_fingerprint:
+            invalid.append("%s: self-verification is forbidden" % agent_id)
+            continue
+        grouped.setdefault(proof.group_id.strip(), []).append((dict(receipt), proof))
+
+    for key in votes_by_key:
+        if key not in matched_vote_keys:
+            invalid.append("%s: vote without a matching signed receipt" % key[0])
+
+    # Resolve every evidence item before selecting a group representative.
+    # Any failed item voids the WHOLE verified group, regardless of input order.
+    verified_groups = {}
+    unknown_groups = set()
+    voided_groups = set()
+    for group_id, entries in sorted(grouped.items()):
+        group_ok = True
+        stances = set()
+        for receipt, _proof in entries:
+            stances.add(receipt["stance"])
+            evidence = receipt["evidence"]
+            if receipt["stance"] in ("APPROVE", "REJECT") and not evidence:
+                group_ok = False
+            for evidence_ref in evidence:
+                if not _is_valid_reference(evidence_ref):
+                    group_ok = False
+                    invalid.append("%s: structurally invalid evidence reference" % receipt["agent_id"])
+                    continue
+                try:
+                    resolved = evidence_resolver(evidence_ref, dict(receipt))
+                except Exception:
+                    resolved = None
+                if resolved is not True:
+                    group_ok = False
+                    invalid.append("%s: evidence resolver did not return exact True" % receipt["agent_id"])
+        if len(stances) > 1:
+            voided_groups.add(group_id)
+            invalid.append("%s: conflicting stances void the whole group" % group_id)
+            continue
+        if not group_ok:
+            unknown_groups.add(group_id)
+            continue
+        verified_groups[group_id] = entries
+
+    # Check all candidate votes against digest, epoch, replay floors and time
+    # before allowing any group to contribute. Duplicate agent votes invalidate
+    # that agent in the existing consensus validator.
+    candidate_reviews = []
+    for group_id, entries in sorted(verified_groups.items()):
+        for receipt, _proof in entries:
+            candidate_reviews.append(ReviewVote(
+                vote=Vote(
+                    agent_id=receipt["agent_id"],
+                    proposal_digest=receipt["proposal_digest"],
+                    epoch=receipt["epoch"],
+                    sequence=receipt["sequence"],
+                    issued_at=receipt["issued_at"],
+                    approve=receipt["approve"],
+                    signature=_PLACEHOLDER_SIGNATURE,
+                ),
+                provider=group_id,
+                model="verified",
+                stance=receipt["stance"],
+                rationale=receipt["rationale"],
+                evidence=tuple(receipt["evidence"]),
+            ))
+
+    valid_agent_ids = set()
+    if candidate_reviews:
+        precheck = _ledger_consensus_evaluator(
+            [review.vote for review in candidate_reviews],
+            member_keys=dict(public_keys),
+            proposal_digest=proposal_digest,
+            epoch=epoch,
+            now=now,
+            min_sequence_by_agent=min_sequence_by_agent,
+            quorum=1,
+            allowed_clock_skew_seconds=allowed_clock_skew_seconds,
+        )
+        valid_agent_ids = set(precheck.accepted_agents) | set(precheck.rejected_agents)
+        invalid.extend("consensus layer: " + reason for reason in precheck.invalid_votes)
+
+    # A group is eligible only when EVERY receipt in it passed the consensus
+    # precheck. Then choose one stable representative (not first-arrival wins).
+    final_reviews = []
+    for group_id, entries in sorted(verified_groups.items()):
+        if not all(receipt["agent_id"] in valid_agent_ids for receipt, _ in entries):
+            unknown_groups.add(group_id)
+            continue
+        receipt, _proof = min(
+            entries,
+            key=lambda item: (
+                item[0]["agent_id"], item[0]["sequence"],
+                item[0]["vote_binding_hash"],
+            ),
+        )
+        final_reviews.append(ReviewVote(
+            vote=Vote(
+                agent_id=receipt["agent_id"],
+                proposal_digest=receipt["proposal_digest"],
+                epoch=receipt["epoch"],
+                sequence=receipt["sequence"],
+                issued_at=receipt["issued_at"],
+                approve=receipt["approve"],
+                signature=_PLACEHOLDER_SIGNATURE,
+            ),
+            provider=group_id,
+            model="verified",
+            stance=receipt["stance"],
+            rationale=receipt["rationale"],
+            evidence=tuple(receipt["evidence"]),
+        ))
+
+    if final_reviews:
+        result = evaluate_independent_quorum(
+            final_reviews,
+            member_keys=dict(public_keys),
+            proposal_digest=proposal_digest,
+            epoch=epoch,
+            now=now,
+            min_sequence_by_agent=min_sequence_by_agent,
+            independent_sources_required=independent_sources_required,
+            allowed_clock_skew_seconds=allowed_clock_skew_seconds,
+            quorum_evaluator=_ledger_consensus_evaluator,
+        ).as_dict()
+    else:
+        result = {
+            "decision": ReviewDecision.NO_QUORUM.value,
+            "independent_sources_required": independent_sources_required,
+            "approved_sources": [],
+            "rejected_sources": [],
+            "abstained_sources": [],
+            "voided_sources": [],
+            "invalid_reasons": [],
+            "independence_note": "",
+            "authorization": "NONE (EVALUATION != AUTHORIZATION)",
+        }
+
+    result["invalid_reasons"] = sorted(set(invalid + result.get("invalid_reasons", [])))
+    result["verified_independence_groups"] = sorted(verified_groups)
+    result["unknown_independence_groups"] = sorted(unknown_groups)
+    result["voided_independence_groups"] = sorted(voided_groups)
+    result["independence_note"] = (
+        "Group IDs come only from the injected attestation verifier; its key "
+        "must differ from the claimant signing key. Physical isolation is "
+        "not proven by this function and remains within the verifier's trust "
+        "contract. Provider/model disclosure strings are not used for counting."
+    )
+    result["authorization"] = "NONE (EVALUATION != AUTHORIZATION)"
+    result["schema"] = "v91.verified_review_quorum.v1"
+    return result
