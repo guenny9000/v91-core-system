@@ -141,9 +141,9 @@ V91 kann keine fremden Staaten, Unternehmen, Stromnetze, Finanzsysteme oder Infr
 
 Der vollständige, repositoryübergreifende Betriebs- und Lernauftrag wird zentral im Lernblock-Repository gepflegt:
 
-- **Gesamtblock:** https://github.com/guenny9000/guenny9000-uni-lern-bloc/blob/docs/max-best-master-learning-block-2026-12-03/learning-blocks/V91_MAX_BEST_GESAMT-LERNBLOCK_2026-12-03.md
+- **Gesamtblock:** https://github.com/guenny9000/guenny9000-uni-lern-bloc/blob/main/learning-blocks/V91_MAX_BEST_GESAMT-LERNBLOCK_2026-12-03.md
 - **Prüf- und Integrations-PR:** https://github.com/guenny9000/guenny9000-uni-lern-bloc/pull/15
 
 Der Gesamtblock ergänzt diese Core-Bestandsdokumentation um Architekturdiagramme, Ausführungsstufen, Code-Ausführung, GitHub-Verfahren, Freigabematrix, Audit-/Nachweisschema, reale Wirkung und den fortlaufenden MAX-BEST-Zyklus.
 
-**Status am 2026-12-03:** Der Gesamtblock liegt auf einem eigenen Branch und in einem offenen Pull Request. Bis zur Übernahme in main ist er ein prüfbarer Vorschlag, nicht bereits die kanonische main-Version. Diese Datei bleibt die Core-spezifische Bestands- und Evidenzübersicht; Inhalte werden nicht doppelt gepflegt.
+**Status am 2026-12-03:** Der Gesamtblock wurde nach vollstaendiger Diff-Sichtung und validate-CI am 2026-12-03 in main des Lernblock-Repositorys uebernommen (PR #15, Squash-Merge 09304174) und ist dort die gepflegte kanonische Fassung. Diese Datei bleibt die Core-spezifische Bestands- und Evidenzübersicht; Inhalte werden nicht doppelt gepflegt.
