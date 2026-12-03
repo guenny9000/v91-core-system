@@ -1,8 +1,9 @@
-# IMPERIUM — DARTH VADER / MAX-BEST REALITY AUDIT
+# IMPERIUM - DARTH VADER / MAX-BEST REALITY AUDIT
 
 **Audit date:** 2026-12-03  
 **Scope:** Connected repositories visible to the authorized GitHub integration  
 **Mode:** Read-only evidence inspection; this report adds documentation only  
+**Inspection base:** main commit 38e8457c7a46f4907fdf2aac620b676f969a29cb (2026-12-03); main has moved since inspection - this report records the inspected state, not the latest head.
 **Overall status:** PARTIALLY IMPLEMENTED / NOT A DEPLOYED UNIFIED SYSTEM
 
 ## Executive finding
@@ -103,31 +104,31 @@ Decision invariants:
 
 ## 7. Prioritized implementation backlog
 
-### P0 — Evidence and release integrity
+### P0 - Evidence and release integrity
 - Generate one machine-readable audit manifest for every run: repository, commit SHA, workflow run IDs, test scope, environment, timestamp and artifact digests.
 - Ensure reports distinguish latest branch HEAD from the exact commit tested by CI.
 - Add a cross-repository compatibility matrix with pinned schema/protocol versions.
 - Preserve failed checks and UNKNOWN values; never convert missing evidence into a pass.
 
-### P1 — Local-first, no-regression runtime
+### P1 - Local-first, no-regression runtime
 - Verify the core observer and offline worker on an explicitly identified local host.
 - Capture baseline and post-change resource use with source, units, sample count and uncertainty.
 - Exercise bounded worker scaling only in the designated disposable/local environment, with explicit operator authorization and rollback evidence.
 - Keep network and external control disabled by default.
 
-### P2 — Interoperability before federation
+### P2 - Interoperability before federation
 - Add versioned capability-manifest and task-envelope schemas plus negative fixtures.
 - Add adapter conformance and regression tests.
 - Verify cancellation, expiry, replay protection, quotas and credential revocation.
 - Pilot two owner-authorized nodes only after authenticated transport, threat review and recovery are complete.
 
-### P3 — Real-world outcomes
+### P3 - Real-world outcomes
 - Establish a small number of measurable local indicators: water, soil, biodiversity, food waste, energy, accessibility and essential-service resilience.
 - Record baseline before interventions.
 - Run small, reversible pilots.
 - Publish measured results, adverse effects, uncertainty and independent review. Do not claim causal impact without a defensible method.
 
-### P4 — Production acceptance
+### P4 - Production acceptance
 - Complete route-by-route authentication and authorization review.
 - Complete secret/key lifecycle, backup/restore, incident response, monitoring, privacy and retention.
 - Conduct isolated fault-injection and recovery drills.

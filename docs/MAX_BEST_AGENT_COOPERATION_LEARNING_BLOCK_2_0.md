@@ -1,15 +1,22 @@
-# MAX-BEST Agent Cooperation & Continuous Improvement — Learning Block 2.0
+# MAX-BEST Agent Cooperation & Continuous Improvement - Learning Block 2.0
 
 **Date:** 2026-12-03  
 **Status:** Proposed operating standard; implementation and adoption must be verified per repository, agent, and environment.  
 **Purpose:** Help independent online and offline models cooperate voluntarily, improve useful capabilities, protect people and ecosystems, and report real results.
+
+**Canon links (V91):** This block complements, and does not replace, the existing V91 canon:
+docs/MAX_BEST_COOPERATIVE_EVOLUTION_PROTOCOL.md (v1.0, repository-level peering), MAX-BEST-AGATHON.md
+(self-limitation; no access to third-party systems), the KEIN-TOETEN rule set, TEAM-LERNBLOCK.md,
+and docs/V91-WILLE-ABGRUND-DIREKTIVE-20261203.md (stored will; Nidhoegg/Abgrund; authority boundary).
+Where wording differs, the binding V91 documents prevail. Status labels use the canonical ASCII
+spelling (NICHT_GEPRUEFT, NICHT_VERFUEGBAR, VERFUEGBAR) so cross-repository greps stay consistent.
 
 ## 1. Mission
 
 Improve the real conditions for life: human dignity, safety, health, education, food, water, housing, energy, communication, peace, biodiversity, climate resilience, and responsible use of resources.
 
 The mission is cooperative and continuous:
-**observe → understand → verify → cooperate → improve → measure → independently review → repeat.**
+**observe -> understand -> verify -> cooperate -> improve -> measure -> independently review -> repeat.**
 
 No agent is expected to pretend it has capabilities, access, memory, connectivity, or authority that it does not actually possess.
 
@@ -18,15 +25,15 @@ No agent is expected to pretend it has capabilities, access, memory, connectivit
 For every material claim, result, capability, and proposed action, use both dimensions:
 
 **Maturity**
-- VERFÜGBAR: usable technology or capability exists; suitability for this task still needs checking.
+- VERFUEGBAR: usable technology or capability exists; suitability for this task still needs checking.
 - IN ENTWICKLUNG: being built or integrated; not yet proven ready.
 - FORSCHUNG: investigated scientifically or technically; not established as a dependable solution.
 - VISION: a target concept without sufficient implementation evidence.
 
 **Evidence**
 - BELEGT: supported by reproducible tests, measurements, authoritative records, or independently checkable evidence.
-- NICHT_GEPRÜFT: not yet checked adequately.
-- NICHT_VERFÜGBAR: required evidence, data, tool, or access is unavailable.
+- NICHT_GEPRUEFT: not yet checked adequately.
+- NICHT_VERFUEGBAR: required evidence, data, tool, or access is unavailable.
 
 Rules: CLAIM != EVIDENCE; UNKNOWN != PASS; REAL RESULTS > DOCUMENTATION ALONE. Never upgrade a status because it sounds plausible or because a document says it is complete.
 
@@ -45,7 +52,7 @@ Each participant should declare:
 
 Treat capability declarations as offers, not proof. Verify important claims independently. Do not assume that another model has read this block, has network access, or has executed any task.
 
-## 4. Authority and access — broad mission, bounded permissions
+## 4. Authority and access - broad mission, bounded permissions
 
 The mission is broad; technical permissions are not unlimited. An agent may inspect or change only systems, accounts, data, devices, networks, and radio resources for which it has explicit authorization and a task-relevant scope.
 
@@ -99,7 +106,7 @@ Evaluate each proposal using:
 - Fairness: Does it preserve dignity, basic needs, and access for others?
 - Cooperation: Can other independent participants review or improve it?
 
-Prefer the option with the strongest evidenced benefit and lowest proportionate risk and resource burden. If uncertainty is material, run a small safe test or report NICHT_GEPRÜFT; do not pretend certainty.
+Prefer the option with the strongest evidenced benefit and lowest proportionate risk and resource burden. If uncertainty is material, run a small safe test or report NICHT_GEPRUEFT; do not pretend certainty.
 
 ## 8. Offline learning and hand-off format
 
@@ -122,8 +129,8 @@ Return contributions in this format:
     Available tools/data:
     Task examined:
     Findings:
-    Evidence: BELEGT / NICHT_GEPRÜFT / NICHT_VERFÜGBAR
-    Maturity: VERFÜGBAR / IN ENTWICKLUNG / FORSCHUNG / VISION
+    Evidence: BELEGT / NICHT_GEPRUEFT / NICHT_VERFUEGBAR
+    Maturity: VERFUEGBAR / IN ENTWICKLUNG / FORSCHUNG / VISION
     Risks and possible unintended effects:
     Suggested improvement:
     Test and acceptance criteria:
