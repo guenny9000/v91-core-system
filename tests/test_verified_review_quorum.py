@@ -98,14 +98,13 @@ def test_same_verified_group_counts_only_once():
 
 
 def test_one_bad_evidence_item_voids_the_entire_group():
-    _, records, receipts, keys = make_world(("a", "b", "c"))
-    receipts[1]["evidence"] = ["https://evidence.example/bad"]
+    agents, records, receipts, keys = make_world(("a", "b", "c"))
     # Re-sign the modified disclosure so the test isolates resolver behavior.
     from controller.review_receipt import build_review_receipt
     receipts[1] = build_review_receipt(
         records[1], provider="provider-b", model="model-b", stance="APPROVE",
         rationale="checked", evidence=["https://evidence.example/bad"],
-        private_key=_[0]["b"][0],
+        private_key=agents["b"][0],
     )
     result = run_strict(
         records, receipts, keys,
