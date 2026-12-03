@@ -114,9 +114,21 @@ class EchterBestandTest(unittest.TestCase):
         self.assertTrue(all(b["modul_vorhanden"] and b["test_funktionen"] > 0
                              for b in stufe["evidenz"]))
 
-    def test_stufe_e_nicht_gefunden(self):
-        self.assertEqual(self.nach_stufe["E"]["verdikt"],
-                         "NICHT_GEFUNDEN")
+    def test_stufe_e_teilweise_belegt(self):
+        # Ehrlichkeitsfix (Richtung 2): controller/skalierung_gate.py +
+        # tests/test_skalierung_gate.py existieren auf main; das Audit
+        # zaehlt reale Evidenz (NICHT_GEFUNDEN waere Untertribung des
+        # Bestands). TEILWEISE_BELEGT bleibt ehrlich: das Gate validiert
+        # Antraege, es ist KEIN Skalierungs-Lauf (GATE != VOLLZUG).
+        stufe = self.nach_stufe["E"]
+        self.assertEqual(stufe["verdikt"], "TEILWEISE_BELEGT")
+        module = [b["modul"] for b in stufe["evidenz"]]
+        self.assertIn("controller/skalierung_gate.py", module)
+        self.assertTrue(all(b["modul_vorhanden"] and b["test_funktionen"] > 0
+                            for b in stufe["evidenz"]))
+        joined = " ".join(stufe["offene_luecken"])
+        self.assertIn("GATE != VOLLZUG", joined)
+        self.assertIn("SCRIPTED != RUNNING", joined)
 
     def test_regeln_dokumentiert(self):
         for regel in ("AUDIT != LAUFZEIT", "BESTAND != BETRIEB",
@@ -141,8 +153,8 @@ class EchterBestandTest(unittest.TestCase):
         self.assertEqual(
             sorted({e["stufe"] for e in daten["evidenz"]}), ["C"])
 
-    def test_version_v2(self):
-        self.assertEqual(vsa.VERSION, "v91.verbund_stufen_audit.v2")
+    def test_version_v3(self):
+        self.assertEqual(vsa.VERSION, "v91.verbund_stufen_audit.v3")
 
 
 class ExternEvidenzVerhaltenTest(unittest.TestCase):
@@ -197,10 +209,15 @@ class ExternEvidenzVerhaltenTest(unittest.TestCase):
                 vsa.lade_extern_evidenz(tmp, "ev.json")
 
     def test_gueltige_datei_hebt_nicht_gefunden_auf(self):
+        # Extern-Hebung gilt fuer Stufen OHNE interne Bausteine (Stufe C,
+        # Rollenvertrag #592: Laufzeit-Steuerung liegt im Agathon-Block).
+        # Stufe E hat seit dem Ehrlichkeitsfix einen internen Baustein
+        # (skalierung_gate) und ignoriert Extern-Evidenz fuer das Verdikt
+        # (siehe test_intern_belegte_stufe_ignoriert_extern_fuer_verdikt).
         with tempfile.TemporaryDirectory() as tmp:
             pfad = os.path.join(tmp, "ev.json")
             eintrag = {
-                "stufe": "E", "repo": "R", "modul": "m",
+                "stufe": "C", "repo": "R", "modul": "m",
                 "testdatei": "t", "referenz": "r", "stand_sha": "s",
                 "geprueft_am": "2026-11-29", "geprueft_durch": "x",
             }
@@ -209,13 +226,15 @@ class ExternEvidenzVerhaltenTest(unittest.TestCase):
                            "evidenz": [eintrag]}, handle)
             ergebnis = vsa.audit(tmp, extern_pfad="ev.json")
             nach = {s["stufe"]: s for s in ergebnis["stufen"]}
-            self.assertEqual(nach["E"]["verdikt"], "EXTERN_BELEGT")
-            self.assertEqual(nach["C"]["verdikt"], "NICHT_GEFUNDEN")
+            self.assertEqual(nach["C"]["verdikt"], "EXTERN_BELEGT")
+            # Stufe E hat interne Bausteine; im Temp-Baum fehlen deren
+            # Dateien, Extern-Evidenz hebt das Verdikt NICHT an:
+            self.assertEqual(nach["E"]["verdikt"], "NICHT_GEFUNDEN")
             # Ohne die Datei bleibt alles ehrlich NICHT_GEFUNDEN:
             ergebnis_ohne = vsa.audit(tmp)
             self.assertEqual(
                 {s["stufe"]: s for s in ergebnis_ohne["stufen"]}
-                ["E"]["verdikt"], "NICHT_GEFUNDEN")
+                ["C"]["verdikt"], "NICHT_GEFUNDEN")
 
     def test_ohne_extern_flag_ignoriert_bestandsdatei(self):
         ergebnis = vsa.audit(str(ROOT), ohne_extern=True)
