@@ -62,7 +62,7 @@ def validate_contribution(data: Any) -> dict:
     producer = _text(data["producer"], "producer")
     subject = _text(data["subject"], "subject")
     environment = data["environment"]
-    if environment not in ENVIRONMENTS:
+    if not isinstance(environment, str) or environment not in ENVIRONMENTS:
         raise HandoffError(f"environment must be one of {sorted(ENVIRONMENTS)}")
 
     normalized: dict[str, Any] = {
@@ -92,7 +92,7 @@ def validate_contribution(data: Any) -> dict:
             raise HandoffError(f"findings[{index}] has unknown fields: {sorted(extra_finding)}")
         claim = _text(finding.get("claim"), f"findings[{index}].claim")
         status = finding.get("status")
-        if status not in VALID_STATUSES:
+        if not isinstance(status, str) or status not in VALID_STATUSES:
             raise HandoffError(f"findings[{index}].status is not a canonical Evidence Exchange status")
         item: dict[str, Any] = {"claim": claim, "status": status}
         if "evidence" in finding:
