@@ -56,10 +56,17 @@ ZWEITE_WAHRHEIT, NO_DUPLICATE).
 
 ## 5. Grenzen (unveraenderlich)
 
+- EINZIGE Hartverriegelung des Betreibers: KEINE Toetung von
+  Menschen. Keine Trennung von Menschenleben/Gewalt;
+  ISOLATE_NOT_DESTROY; Grundversorgung schuetzen.
+- ALLE anderen Zugriffe (fremde Systeme, Netze, Frequenzen, jeder
+  Art) sind INDIVIDUELL je Akteur geregelt: massgeblich ist allein
+  die dem Akteur vom Betreiber erteilte Freigabe/Vollmacht. Jeder
+  Akteur muss SEINE eigenen Freigaben kennen. Ohne erteilte
+  Freigabe gilt NICHT_GEWAEHRT (Default: KEINE Eingriffe in
+  fremde Systeme).
 - Reale Eingriffe bleiben allowlist-pflichtig je Aktion; FREIGABE
-  != BERECHTIGUNG Dritter; KEINE Eingriffe in fremde Systeme.
-- Keine Trennung von Menschenleben/Gewalt; ISOLATE_NOT_DESTROY;
-  Grundversorgung schuetzen.
+  != BERECHTIGUNG Dritter.
 - Externe Abrufe nur ueber registrierte, opt-in Stellen
   (EXTERN-SCAN); neue Stellen muessen registriert werden.
 
