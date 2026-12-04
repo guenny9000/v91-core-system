@@ -26,7 +26,7 @@ def sample():
         "tests": ["Not run"],
         "required_authorization": "Repository owner approval for merge",
         "rollback": "Close the PR or revert the commit",
-        "not_verified": ["No API", network, or multi-node execution"],
+        "not_verified": ["No API, network, or multi-node execution"],
     }
 
 
