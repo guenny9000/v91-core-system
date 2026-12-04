@@ -6,8 +6,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.v91_model_handoff import HandoffError, build_handoff_report, validate_contribution
 from controller.evidence_report import verify_report
+from scripts.v91_model_handoff import HandoffError, build_handoff_report, validate_contribution
 
 
 def sample():
