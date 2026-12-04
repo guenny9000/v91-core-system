@@ -6,8 +6,8 @@
 # laeuft auf windows-latest und uebt damit den ECHTEN msvcrt.locking-
 # Pfad aus (nicht nur die Mock-Sonden).
 # GRENZEN: CI-EVIDENZ != BETRIEBSNACHWEIS am SOLAR-DESKTOP-01; ein
-# grüner Lauf hier sagt NICHTS über Windows-10/11-Host-Eigenheiten
-# ausserhalb des Runners. KEINE Matrix-Uebergrosse (3 OS x 3 Python
+# gruener Lauf hier sagt NICHTS ueber Windows-10/11-Host-Eigenheiten
+# ausserhalb des Runners. KEINE Matrix-Uebergroesse (3 OS x 3 Python
 # abgelehnt: Runner-Kosten, kein Betreiber-Beschluss); KEIN
 # Coverage-Gate (keine etablierte Abdeckungsdisziplin, neue Regel
 # braeuchte Betreiber-Entscheid); KEIN Ruff/Black (neues Tooling
