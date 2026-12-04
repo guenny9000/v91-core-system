@@ -47,8 +47,8 @@ uebernommen und mit Quelle benannt.
   Freigabe/Vollmacht. Jeder Akteur muss SEINE eigenen Freigaben
   kennen. Ohne erteilte Freigabe gilt NICHT_GEWAEHRT (Default:
   KEINE Eingriffe in fremde Systeme). FREIGABE !=
-  BERECHTIGUNG Dritter. Reale Eingriffe bleiben je Aktion
-  allowlist-pflichtig beim Betreiber.
+  BERECHTIGUNG Dritter. Reale Eingriffe bleiben allowlist-pflichtig je
+  Aktion beim Betreiber.
 
 ## 3. Was die CI automatisch prueft (audit-checks)
 

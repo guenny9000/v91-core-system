@@ -68,12 +68,14 @@ class AgentsMdTests(unittest.TestCase):
         self.assertIn("ZIEL != MESSUNG", text)
 
     def test_grenzen_verriegelt(self):
-        text = _text()
-        self.assertIn("allowlist-pflichtig je Aktion", text)
-        self.assertIn("KEINE Eingriffe in fremde Systeme", text)
-        self.assertIn("KEINE Toetung von Menschen", text)
-        self.assertIn("INDIVIDUELL je Akteur", text)
-        self.assertIn("NICHT_GEWAEHRT", text)
+        # Umbruch-tolerant: Zeilenumbrueche im Dokument duerfen
+        # einen Pin nicht brechen (nur Whitespace normalisiert).
+        flat = " ".join(_text().split())
+        self.assertIn("allowlist-pflichtig je Aktion", flat)
+        self.assertIn("KEINE Eingriffe in fremde Systeme", flat)
+        self.assertIn("KEINE Toetung von Menschen", flat)
+        self.assertIn("INDIVIDUELL je Akteur", flat)
+        self.assertIn("NICHT_GEWAEHRT", flat)
 
 
 if __name__ == "__main__":

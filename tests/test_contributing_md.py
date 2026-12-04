@@ -76,13 +76,14 @@ class ContributingMdTests(unittest.TestCase):
         self.assertIn("Kein Merge auf rot", text)
 
     def test_grenzen_verriegelt(self):
-        text = _text()
-        self.assertIn("PRUEFUNG != WIRKUNG", text)
-        self.assertIn("FREIGABE != BERECHTIGUNG", text)
-        self.assertIn("KEINE Toetung von Menschen", text)
-        self.assertIn("individuell je Akteur", text)
-        self.assertIn("NICHT_GEWAEHRT", text)
-        self.assertIn("allowlist-pflichtig je Aktion", text)
+        # Umbruch-tolerant (siehe tests/test_agents_md.py).
+        flat = " ".join(_text().split())
+        self.assertIn("PRUEFUNG != WIRKUNG", flat)
+        self.assertIn("FREIGABE != BERECHTIGUNG", flat)
+        self.assertIn("KEINE Toetung von Menschen", flat)
+        self.assertIn("individuell je Akteur", flat)
+        self.assertIn("NICHT_GEWAEHRT", flat)
+        self.assertIn("allowlist-pflichtig je Aktion", flat)
 
     def test_keine_mehrdeutigen_pr_doppelreferenzen(self):
         # Kanon-Disziplin aus tests/test_agents_md.py (REUSE).
