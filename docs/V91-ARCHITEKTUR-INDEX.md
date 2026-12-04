@@ -14,7 +14,7 @@ Stand: 21. November 2026, main-Stand nach PR #327/#328; VIBE-XLIX-Reparatur #284
 - docs/V91-MAX-BEST-GELUEBNIS.md (PR #126-#129, #131) - Geluebnis und Arbeitsmassstab.
 - docs/V91-AUDIT-KERN.md (PR #120) - Audit-Kern, CLAIM != EVIDENCE, UNKNOWN != PASS, SCRIPTED != INSTALLED.
 - docs/V91-UNIVERSAL-LEARNING-BLOCK.md (PR #134) - Universeller Lernblock v1.0, wortgetreu, inkl. Kollisionsregel.
-- docs/V91-MANUELLER-LERNBLOCK.md (PR #133) - manueller Lernblock (Modell-Drill ohne Hardware).
+- docs/V91-MANUELLER-LERNBLOCK.md (PR #133) - manueller Lernblock (Modell-Drill ohne Hardware). Ergaenzt um offenen Modell-Handoff ohne API-/Gitter-Pflicht; Adapter: scripts/v91_model_handoff.py, Tests: tests/test_model_handoff.py.
 - docs/V91-EVIDENCE-EXCHANGE.md (PR #135) - Evidence-Exchange-Format Stufe B.
 - docs/V91-TAGESBERICHT-STANDARD.md (PR #130) - Tagesbericht-Standard.
 - docs/V91-ERKENNTNIS-UND-REVISIONSPROTOKOLL.md (neues Ergaenzungsprotokoll; Erkenntnisstatus, Nachweisfelder, Wirkungspruefung und jederzeitige Revision; DOKUMENTIERT != IMPLEMENTIERT).
