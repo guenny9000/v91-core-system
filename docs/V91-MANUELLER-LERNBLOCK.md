@@ -105,3 +105,64 @@ Dieses Dokument ist MODELL-Ebene im Sinne des Audit-Kerns (PR #120): es
 beschreibt Ziele und Prüfwege, erzeugt selbst keine Realität. Wer
 Produktivbetrieb, Mehr-Knoten-Evidenz oder echte Messwerte behaupten
 will, muss sie messen und im Ledger belegen, bevor er sie sagt.
+
+
+## 7. Offene Modellkooperation ohne gemeinsames Gitter, API oder Online-Zwang
+
+**Grundsatz: KEIN MODELLGITTER ERFORDERLICH. KEINE API-PFLICHT. KEIN ONLINE-ZWANG.**
+
+Jedes V91-konforme Modell und jeder menschliche Beitrag darf mit seinen tatsaechlich verfuegbaren Faehigkeiten beitragen. Das gilt fuer Ollama/lokale Modelle, Chat-Modelle, Offline-Modelle, spaeter angebundene API-Modelle sowie manuelle Lernbloecke. Fehlende gemeinsame Laufzeit, ein fehlendes Agenten-Framework oder eine fehlende API sind kein Ausschlussgrund.
+
+- **Sofort nutzbar:** manueller Textbeitrag oder JSON-Handoff per Kopieren/Einfügen bzw. Datei.
+- **Lokal:** Modelle koennen Code, Tests, Kritik und Messauswertungen lokal erstellen und als Handoff abgeben.
+- **Online/API spaeter:** API-Adapter duerfen additiv hinzukommen; sie sind optional und duerfen den manuellen/offline Weg nicht ersetzen.
+- **Weitere Transportwege spaeter:** vorhandene Evidence-Exchange- und Federation-Module wiederverwenden. Transport ist optional; Beitrag und Review muessen auch ohne Transport funktionieren.
+- **Gleichberechtigung:** Ein manueller Lernblock ist ein vollwertiger Vorschlag/Beitrag. Seine Herkunft wird sichtbar gehalten; er wird weder automatisch abgewertet noch als unabhaengig bestaetigt.
+- **Keine künstlichen Kapseln:** Modelle werden nicht wegen Anbieter, Architektur, fehlender API, fehlendem Gitter oder fehlender Internetverbindung ausgeschlossen. Teilnahme bleibt freiwillig; jedes Modell benennt seine realen Werkzeuge und Grenzen.
+
+### 7.1 Portable Handoff-Software
+
+Der Adapter `scripts/v91_model_handoff.py` nimmt einen einfachen JSON-Beitrag entgegen und ueberfuehrt ihn in das bereits verbindliche Evidence-Exchange-Format aus `controller/evidence_report.py`. Er baut kein zweites Ledger und fuehrt keinen eingereichten Code aus.
+
+Beispiel `contribution.json`:
+
+```json
+{
+  "schema_version": 1,
+  "producer": "Ollama / Modellname oder manuell",
+  "subject": "V91 Verbesserungsvorschlag",
+  "environment": "OFFLINE",
+  "tools": ["lokales Modell", "Python 3"],
+  "findings": [
+    {"claim": "Vorschlag zur Verbesserung von Modul X", "status": "VORSCHLAG"},
+    {"claim": "Produktivbetrieb auf weiteren Rechnern", "status": "UNKNOWN"}
+  ],
+  "risks": ["Noch nicht auf Zielsystem getestet"],
+  "suggested_improvement": "Kleinen Test in isoliertem Branch ergaenzen",
+  "tests": ["NICHT AUSGEFUEHRT"],
+  "required_authorization": "Freigabe fuer Merge/Deployment durch Betreiber",
+  "rollback": "PR schliessen oder Commit zuruecksetzen",
+  "not_verified": ["Kein Live-Zugriff", "Kein Mehrknoten-Test"]
+}
+```
+
+Erzeugen und anschliessend pruefen:
+
+```bash
+python scripts/v91_model_handoff.py build --input contribution.json --out handoff-report.json
+python scripts/v91_model_handoff.py verify --file handoff-report.json
+python -m pytest tests/test_model_handoff.py tests/test_evidence_report.py
+```
+
+Statuswerte bleiben die des kanonischen Evidence Exchange: `BELEGT`, `IN ARBEIT`, `VORSCHLAG`, `NICHT GEPRÜFT`, `UNKNOWN`. `BELEGT` ohne strukturell gueltige Evidenz wird abgelehnt. UNKNOWN wird nie automatisch zu PASS. Der Report-Hash schuetzt die Integritaet des Berichts, nicht die Wahrheit des Inhalts oder die Identitaet des Modells.
+
+### 7.2 Integrationsstufen
+
+1. **Jetzt:** manueller/offline Handoff und lokale Pruefung mit Standard-Python; kein API-Schluessel und kein Netzwerk erforderlich.
+2. **Danach:** Ollama lokal als optionaler Erzeuger/Reviewer anbinden, sofern ein lokaler Ollama-Endpunkt tatsaechlich erreichbar ist. Der Handoff-Adapter bleibt der gemeinsame Austauschpunkt.
+3. **Spaeter:** weitere Modelle ueber optionale API-Adapter anbinden. Kein Modell muss dieselbe API oder dasselbe Agenten-Framework verwenden.
+4. **Spaeter:** autorisierten Transport ueber vorhandene Federation-Module ergaenzen. Signatur, Peer-Berechtigung, Replay-Schutz und Betreiberfreigaben bleiben Aufgabe der vorhandenen Sicherheitsmodule.
+
+**Abnahme:** Ein Offline-Modell kann ohne Netzwerk einen Beitrag erstellen; ein Mensch kann denselben Beitrag manuell erfassen; beide koennen denselben Evidence-Exchange-Report erzeugen und pruefen. Online-/API-Integration ist eine spaetere Erweiterung, keine Voraussetzung fuer Kooperation.
+
+**Grenze:** Der Adapter ist ein lokales Handoff-Werkzeug. Er startet keine Modelle, verbindet keine fremden Konten und deployt keine Services. Solche Laufzeitverbindungen brauchen vorhandene, tatsaechlich konfigurierte lokale Endpunkte bzw. eigene Autorisierung.
