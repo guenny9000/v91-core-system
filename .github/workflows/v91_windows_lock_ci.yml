@@ -1,0 +1,63 @@
+# V91 Windows Ledger-Lock CI: ECHTER Windows-Runner fuer den
+# msvcrt-Lock-Pfad (controller/ledger_lock.py). Anlass: Die Tests
+# vermerken ehrlich "msvcrt-Pfad kann auf POSIX-Runnern NICHT
+# ausgeuebt werden und bleibt ehrlich ungetestet" (PR #541, Issue #23).
+# Dieser Job schliesst die CI-seitige Luecke: tests/test_ledger_lock.py
+# laeuft auf windows-latest und uebt damit den ECHTEN msvcrt.locking-
+# Pfad aus (nicht nur die Mock-Sonden).
+# GRENZEN: CI-EVIDENZ != BETRIEBSNACHWEIS am SOLAR-DESKTOP-01; ein
+# grüner Lauf hier sagt NICHTS über Windows-10/11-Host-Eigenheiten
+# ausserhalb des Runners. KEINE Matrix-Uebergrosse (3 OS x 3 Python
+# abgelehnt: Runner-Kosten, kein Betreiber-Beschluss); KEIN
+# Coverage-Gate (keine etablierte Abdeckungsdisziplin, neue Regel
+# braeuchte Betreiber-Entscheid); KEIN Ruff/Black (neues Tooling
+# ohne Auftrag). REUSE: ein Job, eine Testdatei, wie windows-local-
+# verify.yml strukturiert.
+name: V91 Windows Ledger-Lock CI
+on:
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "controller/ledger_lock.py"
+      - "controller/ledger.py"
+      - "tests/test_ledger_lock.py"
+      - ".github/workflows/v91_windows_lock_ci.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "controller/ledger_lock.py"
+      - "controller/ledger.py"
+      - "tests/test_ledger_lock.py"
+      - ".github/workflows/v91_windows_lock_ci.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v91-windows-lock-ci
+  cancel-in-progress: false
+
+jobs:
+  windows-lock-evidence:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v5
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install test dependencies (wie Audit-Pipeline, keine weiteren)
+        run: python -m pip install --no-cache-dir pytest cryptography
+
+      - name: Run ledger lock tests on real Windows (echter msvcrt-Pfad)
+        run: python -m pytest tests/test_ledger_lock.py -v
+
+      - name: Honest summary
+        if: always()
+        run: |
+          echo "V91 Windows Ledger-Lock CI beendet. Ein FEHL hier bedeutet: der msvcrt-Lock-Pfad schlaegt auf einem echten Windows-Runner fehl. Ein GRUENER Lauf ist CI-Evidenz NUR fuer Runner-Umgebung und NUR diesen Zeitpunkt (CI != PRODUCTION, UNKNOWN != PASS)."
