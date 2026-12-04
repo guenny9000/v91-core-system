@@ -26,6 +26,9 @@ ZWEITE_WAHRHEIT, NO_DUPLICATE).
 - docs/V91-MAX-BEST-GELUEBNIS.md (PR #126): Nachweis vor Behauptung.
 - docs/V91-EXTERN-INVENTAR.md (PR #752): STANDARD = OFFLINE, jede
   Netz-Rufstelle registriert (controller/extern_scan.py).
+- CONTRIBUTING.md (Root): Mitwirk-Regeln fuer alle Modelle und
+  Menschen (MITARBEIT = OFFEN, Pruefung != Ausschluss); gepinnt in
+  tests/test_contributing_md.py.
 
 ## 3. DAILY-REALITY-CHECK (vor jedem Bericht beantworten)
 
