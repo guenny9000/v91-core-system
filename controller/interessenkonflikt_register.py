@@ -28,9 +28,12 @@ Vertrag (fail-closed):
 - KEINE Bewertung, KEINE Score, KEINE automatische Massnahme.
   REGEL_EXISTENZ != REGEL_EINHALTUNG, REGISTRIERT !=
   GEPRUEFT_GEHALTEN.
-- seriennummer je Register strikt monoton steigend und
-  lueckenlos; Duplikate (gleicher akteur + quelle_url) werden
-  ABGELEHNT (NO_DUPLICATE_SYSTEMS).
+- Duplikate (gleicher akteur + quelle_url) werden ABGELEHNT, beim
+  Laden ueber den GESAMTEN Bestand, nicht nur benachbarte Zeilen
+  (Lade-Haertung 04.12.2026; NO_DUPLICATE_SYSTEMS).
+- --check PFAD laedt EINE Register-Datei NUR LESSEND und prueft
+  sie: fehlende Datei oder Regelverstoss = exit 1, kein Ersatzwert
+  (SCRIPTED != BETRIEB, keine Aenderung an der Datei).
 - Serialisierung ist JSON, verlustfrei, datum-stabil.
 
 REUSE statt Neubau (NO_DUPLICATE_SYSTEMS): structure_review.py
@@ -167,14 +170,15 @@ class InteressenkonfliktRegister:
         roh = daten.get("eintraege", [])
         if not isinstance(roh, list):
             raise InteressenkonfliktError("eintraege_keine_liste")
-        vorherige_url = None
+        gesehen: "set[tuple[str, str]]" = set()
         for eintrag in roh:
             fehler = eintrag_pruefen(eintrag)
             if fehler:
                 raise InteressenkonfliktError(";".join(fehler))
-            if vorherige_url is not None and eintrag.get("quelle_url") == vorherige_url:
-                raise InteressenkonfliktError("serienbruch")
-            vorherige_url = eintrag.get("quelle_url")
+            schluessel = (eintrag.get("akteur"), eintrag.get("quelle_url"))
+            if schluessel in gesehen:
+                raise InteressenkonfliktError("duplikat")
+            gesehen.add(schluessel)
         self.eintraege = roh
 
     def speichern(self) -> None:
@@ -236,9 +240,29 @@ def main(argv: "list[str] | None" = None) -> int:
 
     parser = argparse.ArgumentParser(description="Interessenkonflikt-Register (nur lesend)")
     parser.add_argument("--self-check", action="store_true", help="SYNTHETIC_TEST_DATA")
+    parser.add_argument(
+        "--check",
+        metavar="PFAD",
+        help="Register-Datei laden und pruefen (nur lesend, keine Aenderung)",
+    )
     args = parser.parse_args(argv)
     if args.self_check:
         return _self_check()
+    if args.check:
+        pfad = pathlib.Path(args.check)
+        if not pfad.is_file():
+            print("REGISTER_FEHLER: datei_fehlt")
+            return 1
+        try:
+            register = InteressenkonfliktRegister(pfad)
+        except (InteressenkonfliktError, OSError, ValueError) as fehler:
+            print("REGISTER_FEHLER: %s" % fehler)
+            return 1
+        print(
+            "REGISTER_OK eintraege=%d akteure=%d"
+            % (len(register.eintraege), len(register.zaehle_je_akteur()))
+        )
+        return 0
     parser.print_help()
     return 2
 
