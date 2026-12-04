@@ -79,7 +79,9 @@ class ContributingMdTests(unittest.TestCase):
         text = _text()
         self.assertIn("PRUEFUNG != WIRKUNG", text)
         self.assertIn("FREIGABE != BERECHTIGUNG", text)
-        self.assertIn("KEINE Eingriffe in fremde Systeme", text)
+        self.assertIn("KEINE Toetung von Menschen", text)
+        self.assertIn("individuell je Akteur", text)
+        self.assertIn("NICHT_GEWAEHRT", text)
         self.assertIn("allowlist-pflichtig je Aktion", text)
 
     def test_keine_mehrdeutigen_pr_doppelreferenzen(self):

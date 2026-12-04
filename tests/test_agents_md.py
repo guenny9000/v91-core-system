@@ -71,6 +71,9 @@ class AgentsMdTests(unittest.TestCase):
         text = _text()
         self.assertIn("allowlist-pflichtig je Aktion", text)
         self.assertIn("KEINE Eingriffe in fremde Systeme", text)
+        self.assertIn("KEINE Toetung von Menschen", text)
+        self.assertIn("INDIVIDUELL je Akteur", text)
+        self.assertIn("NICHT_GEWAEHRT", text)
 
 
 if __name__ == "__main__":

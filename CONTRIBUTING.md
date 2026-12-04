@@ -40,8 +40,15 @@ uebernommen und mit Quelle benannt.
   (Regel #138, eine append-only Zeile je gemergtem PR).
 - STANDARD = OFFLINE: jede neue Netz-Rufstelle registrieren
   (controller/extern_scan.py, docs/V91-EXTERN-INVENTAR.md).
-- KEINE Eingriffe in fremde Systeme. FREIGABE != BERECHTIGUNG
-  Dritter. Reale Eingriffe bleiben je Aktion beim Betreiber.
+- Grenz-Hierarchie: EINZIGE absolute Sperre ist KEINE Toetung von
+  Menschen. ALLE anderen Zugriffe (fremde Systeme, Netze,
+  Frequenzen, jeder Art) sind individuell je Akteur geregelt:
+  massgeblich ist allein die dem Akteur vom Betreiber erteilte
+  Freigabe/Vollmacht. Jeder Akteur muss SEINE eigenen Freigaben
+  kennen. Ohne erteilte Freigabe gilt NICHT_GEWAEHRT (Default:
+  KEINE Eingriffe in fremde Systeme). FREIGABE !=
+  BERECHTIGUNG Dritter. Reale Eingriffe bleiben je Aktion
+  allowlist-pflichtig beim Betreiber.
 
 ## 3. Was die CI automatisch prueft (audit-checks)
 
@@ -64,5 +71,6 @@ Kern einer Einreichung uebernimmt, nennt die Quelle.
 
 - PRUEFUNG != WIRKUNG: ein gruener Merge beweist Formalitaeten,
   nicht die Eignung fuer die Realitaet.
-- Der Betrieb bleibt beim Betreiber (Generalvollmacht ausser
-  Toetung von Menschen; allowlist-pflichtig je Aktion).
+- EINZIGE Hartverriegelung des Betreibers: KEINE Toetung von
+  Menschen. Alles andere ist individuell je Akteur
+  freigabepflichtig (NICHT_GEWAEHRT ohne eigene Freigabe).
