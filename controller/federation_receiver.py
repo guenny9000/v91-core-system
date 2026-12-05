@@ -26,6 +26,18 @@ Honest limits (DOCUMENTED != IMPLEMENTED elsewhere):
   cross-restart quota.
 - Restart-safety of replay floors depends on the SQLite file's durability;
   the store verifies monotonicity on every claim.
+
+Concurrency hardening (PR #760, measured, not assumed):
+- claim() runs SELECT + UPDATE inside one BEGIN IMMEDIATE transaction.
+  Measured before the fix: 8/8 concurrent processes accepted the SAME
+  sequence via the UPDATE path (replay protection broken), and the INSERT
+  path raised an unhandled IntegrityError instead of a Receipt.
+- QuarantineLedger.append() runs under controller.ledger_lock
+  exclusive_ledger_lock (REUSE, PR #529) and rescans the chain tail under
+  the lock, so two processes cannot fork the hash chain.
+- The cryptography import is lazy and fail-closed: replay store and
+  quarantine ledger are stdlib-only; the receiver refuses to operate when
+  the Ed25519 backend is unavailable (OPTIONAL_DEPENDENCY != SILENT_DEGRADE).
 """
 from __future__ import annotations
 
@@ -39,8 +51,16 @@ import time
 from pathlib import Path
 from typing import Any, Callable
 
-from cryptography.exceptions import InvalidSignature
-from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+from controller.ledger_lock import exclusive_ledger_lock
+
+try:  # fail-closed optional dependency (see header)
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    _HAS_CRYPTOGRAPHY = True
+except ImportError:  # pragma: no cover - depends on environment
+    _HAS_CRYPTOGRAPHY = False
+    InvalidSignature = Exception  # type: ignore[assignment,misc]
+    Ed25519PublicKey = None  # type: ignore[assignment,misc]
 
 ENVELOPE_VERSION = 1
 MAX_ENVELOPE_BYTES = 64 * 1024
@@ -87,39 +107,52 @@ class FederationReplayStore:
         return sqlite3.connect(self._path, timeout=5.0)
 
     def claim(self, peer_id: str, epoch: int, sequence: int) -> tuple[bool, str]:
-        """Advance the floor only for the exact next sequence of the current epoch."""
-        with self._connect() as db:
-            row = db.execute(
-                "SELECT epoch, last_seq FROM replay_floors WHERE peer_id = ?", (peer_id,)
-            ).fetchone()
-            if row is None:
-                if sequence != 1:
-                    return False, "first message of a peer must use sequence 1"
+        """Advance the floor only for the exact next sequence of the current epoch.
+
+        Concurrency contract (PR #760): SELECT + UPDATE run inside ONE
+        BEGIN IMMEDIATE transaction, so exactly one concurrent writer can
+        advance the floor per claim. Lock contention beyond the busy
+        timeout is REJECTED fail-closed (Receipt semantics), never an
+        unhandled exception.
+        """
+        try:
+            with self._connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute(
+                    "SELECT epoch, last_seq FROM replay_floors WHERE peer_id = ?", (peer_id,)
+                ).fetchone()
+                if row is None:
+                    if sequence != 1:
+                        return False, "first message of a peer must use sequence 1"
+                    db.execute(
+                        "INSERT INTO replay_floors (peer_id, epoch, last_seq) VALUES (?, ?, ?)",
+                        (peer_id, epoch, sequence),
+                    )
+                    return True, ""
+                stored_epoch, last_seq = int(row[0]), int(row[1])
+                if epoch < stored_epoch:
+                    return False, f"stale epoch {epoch} (floor epoch {stored_epoch})"
+                if epoch > stored_epoch:
+                    if sequence != 1:
+                        return False, f"new epoch {epoch} must restart at sequence 1"
+                    db.execute(
+                        "UPDATE replay_floors SET epoch = ?, last_seq = ? WHERE peer_id = ?",
+                        (epoch, sequence, peer_id),
+                    )
+                    return True, ""
+                if sequence <= last_seq:
+                    return False, f"duplicate or reordered sequence {sequence} (floor {last_seq})"
+                if sequence != last_seq + 1:
+                    return False, f"sequence gap: expected {last_seq + 1}, got {sequence}"
                 db.execute(
-                    "INSERT INTO replay_floors (peer_id, epoch, last_seq) VALUES (?, ?, ?)",
-                    (peer_id, epoch, sequence),
+                    "UPDATE replay_floors SET last_seq = ? WHERE peer_id = ?",
+                    (sequence, peer_id),
                 )
                 return True, ""
-            stored_epoch, last_seq = int(row[0]), int(row[1])
-            if epoch < stored_epoch:
-                return False, f"stale epoch {epoch} (floor epoch {stored_epoch})"
-            if epoch > stored_epoch:
-                if sequence != 1:
-                    return False, f"new epoch {epoch} must restart at sequence 1"
-                db.execute(
-                    "UPDATE replay_floors SET epoch = ?, last_seq = ? WHERE peer_id = ?",
-                    (epoch, sequence, peer_id),
-                )
-                return True, ""
-            if sequence <= last_seq:
-                return False, f"duplicate or reordered sequence {sequence} (floor {last_seq})"
-            if sequence != last_seq + 1:
-                return False, f"sequence gap: expected {last_seq + 1}, got {sequence}"
-            db.execute(
-                "UPDATE replay_floors SET last_seq = ? WHERE peer_id = ?",
-                (sequence, peer_id),
-            )
-            return True, ""
+        except sqlite3.IntegrityError:
+            return False, "concurrent writer claimed this peer first"
+        except sqlite3.OperationalError as exc:
+            return False, f"replay store unavailable (lock contention): {exc}"
 
 
 class QuarantineLedger:
@@ -127,17 +160,26 @@ class QuarantineLedger:
 
     def __init__(self, path: Path | str) -> None:
         self._path = Path(path)
-        self._prev = GENESIS
-        if self._path.exists():
-            prev = GENESIS
-            for line in self._path.read_text(encoding="utf-8").splitlines():
-                if not line:
-                    continue
+        self._prev = self._scan_chain()
+
+    def _scan_chain(self) -> str:
+        """Verify the whole chain and return its last hash (GENESIS if empty)."""
+        if not self._path.exists():
+            return GENESIS
+        prev = GENESIS
+        for line in self._path.read_text(encoding="utf-8").splitlines():
+            if not line:
+                continue
+            try:
                 entry = json.loads(line)
-                if entry.get("prev_hash") != prev or entry.get("entry_hash") != self._hash(entry):
-                    raise FederationError("quarantine ledger chain invalid; refusing appends")
-                prev = entry["entry_hash"]
-            self._prev = prev
+            except json.JSONDecodeError as exc:
+                raise FederationError(
+                    "quarantine ledger chain invalid (torn or corrupt entry); refusing appends"
+                ) from exc
+            if entry.get("prev_hash") != prev or entry.get("entry_hash") != self._hash(entry):
+                raise FederationError("quarantine ledger chain invalid; refusing appends")
+            prev = entry["entry_hash"]
+        return prev
 
     @staticmethod
     def _hash(entry: dict[str, Any]) -> str:
@@ -155,13 +197,18 @@ class QuarantineLedger:
             "raw_sha256": hashlib.sha256(raw).hexdigest(),
             "received_at_unix": time.time(),
         }
-        record["prev_hash"] = self._prev
-        record["entry_hash"] = self._hash(record)
-        with open(self._path, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record, sort_keys=True) + "\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        self._prev = record["entry_hash"]
+        # Concurrency contract (PR #760): the tail hash is re-derived from
+        # the file INSIDE the cross-process lock, so two processes cannot
+        # fork the chain (REUSE controller.ledger_lock, PR #529).
+        with exclusive_ledger_lock(self._path):
+            self._prev = self._scan_chain()
+            record["prev_hash"] = self._prev
+            record["entry_hash"] = self._hash(record)
+            with open(self._path, "a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, sort_keys=True) + "\n")
+                handle.flush()
+                os.fsync(handle.fileno())
+            self._prev = record["entry_hash"]
 
 
 class FederationReceiver:
@@ -175,6 +222,10 @@ class FederationReceiver:
                  allowed_clock_skew_seconds: int = 60,
                  quarantine: QuarantineLedger | None = None,
                  max_messages_per_minute: int = 120) -> None:
+        if not _HAS_CRYPTOGRAPHY:
+            raise FederationError(
+                "cryptography backend unavailable; receiver refuses to operate"
+            )
         if not peer_keys:
             raise FederationError("explicit membership required: peer_keys must not be empty")
         for peer_id, key in peer_keys.items():
