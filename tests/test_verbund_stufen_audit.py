@@ -65,13 +65,22 @@ class EchterBestandTest(unittest.TestCase):
         stufe = self.nach_stufe["B"]
         # PR #600 schloss die Luecken (getrennte Instanzen + E2E):
         # alle 5 Primitive vorhanden, Restluecke dokumentiert offen.
+        # Ehrlichkeitsfix (Abendlauf 06.12.): der Ein-Knoten-Drill
+        # (#762) ist ECHTER Bestand und wird als Baustein GEZAELT
+        # (PROZESS-Trennung belegt); die echte RECHNER-Trennung
+        # bleibt ehrlich offen Luecke.
         self.assertEqual(stufe["verdikt"], "TEILWEISE_BELEGT")
         self.assertGreater(len(stufe["evidenz"]), 1)
         self.assertTrue(all(
             b["modul_vorhanden"] and b["test_funktionen"] > 0
             for b in stufe["evidenz"]))
+        module = [b["modul"] for b in stufe["evidenz"]]
+        self.assertIn("controller/ein_knoten_foederations_drill.py",
+                      module)
         joined = " ".join(stufe["offene_luecken"])
         self.assertIn("Kriterium 1 von #592", joined)
+        self.assertIn("PROZESS_TRENNUNG != RECHNER_TRENNUNG", joined)
+        self.assertIn("#103", joined)
         self.assertNotIn("getrennte lokale Testinstanzen", joined)
 
     def test_stufe_c_extern_belegt(self):
@@ -153,8 +162,8 @@ class EchterBestandTest(unittest.TestCase):
         self.assertEqual(
             sorted({e["stufe"] for e in daten["evidenz"]}), ["C"])
 
-    def test_version_v3(self):
-        self.assertEqual(vsa.VERSION, "v91.verbund_stufen_audit.v3")
+    def test_version_v4(self):
+        self.assertEqual(vsa.VERSION, "v91.verbund_stufen_audit.v4")
 
 
 class ExternEvidenzVerhaltenTest(unittest.TestCase):
