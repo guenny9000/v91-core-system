@@ -22,6 +22,7 @@ KANON_DATEIEN = (
     "docs/V91-MAX-BEST-DAUERPROTOKOLL.md",
     "docs/V91-MAX-BEST-GELUEBNIS.md",
     "docs/V91-EXTERN-INVENTAR.md",
+    "docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md",
 )
 
 
@@ -58,8 +59,6 @@ class AgentsMdTests(unittest.TestCase):
             self.assertIn(rel, _text())
 
     def test_keine_mehrdeutigen_pr_doppelreferenzen(self):
-        # Uebernommener Kern aus dem Fremd-Entwurf (ChatGPT-Befund):
-        # Muster "PR #733 / #743" sind mehrdeutig und verboten.
         self.assertIsNone(re.search(r"PR\s*#\d+\s*/\s*#\d+", _text()))
 
     def test_zweitformel_bewusst_nicht_verbindlich(self):
@@ -68,13 +67,14 @@ class AgentsMdTests(unittest.TestCase):
         self.assertIn("ZIEL != MESSUNG", text)
 
     def test_grenzen_verriegelt(self):
-        # Umbruch-tolerant: Zeilenumbrueche im Dokument duerfen
-        # einen Pin nicht brechen (nur Whitespace normalisiert).
         flat = " ".join(_text().split())
         self.assertIn("allowlist-pflichtig je Aktion", flat)
         self.assertIn("KEINE Eingriffe in fremde Systeme", flat)
-        self.assertIn("KEINE Toetung von Menschen", flat)
-        self.assertIn("INDIVIDUELL je Akteur", flat)
+        self.assertIn("Vergroesserung menschlichen Leids", flat)
+        self.assertIn("gezielte Verletzung oder Toetung", flat)
+        self.assertIn("rechtmaessig", flat)
+        self.assertIn("verhaeltnismaessig", flat)
+        self.assertIn("kleinsten sicheren Wirkbereich", flat)
         self.assertIn("NICHT_GEWAEHRT", flat)
 
 
