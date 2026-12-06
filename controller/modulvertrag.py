@@ -27,6 +27,11 @@ Prinzipien (fail-closed):
   BETREIBER_AUTORISIERT und getrennt vom Mess-/Bewertungsmodul
   (KLASSIFIKATION != EINGRIFF, Allowlist-Pflicht je Aktion).
 - Der CLI-Pfad ist NUR LESSEND (--check), veraendert keine Dateien.
+- Register-Haertung (Vorbild IKR #743): pruefe_register erzwingt
+  vertrag_id-Eindeutigkeit ueber ALLE Vertragsdateien eines
+  Verzeichnisses (fail-closed) und meldet die Modul-Abdeckung
+  (ENERGIE/DIGITAL/KREISLAUF) ehrlich; fehlende Module sind
+  NICHT_GEFUNDEN, kein Fehler, keine Erfindung.
 """
 from __future__ import annotations
 
@@ -237,12 +242,92 @@ def lade_vertrag(path: pathlib.Path) -> Tuple[bool, List[str]]:
     return validate_vertrag(data)
 
 
+def pruefe_register(pfad: Any) -> Tuple[bool, List[str], Dict[str, Any]]:
+    """Register-Pruefung (NUR LESSEND, Haertung nach Vorbild IKR #743).
+
+    Laedt alle '*.json'-Dateien in einem Verzeichnis und erzwingt
+    fail-closed:
+    - jede Datei muss ein gueltiger Modulvertrag sein,
+    - vertrag_id muss GLOBAL EINDEUTIG sein (Duplikate auch in
+      nicht benachbarten Dateien werden verweigert, nicht still
+      akzeptiert: KEINE_STUMME_KORREKTUR).
+
+    Modul-Abdeckung wird EHRLICH gemeldet (Register-Haertung fuer
+    Issue #526: Energie / Digital / Kreislauf): fehlende Module
+    stehen in 'module_fehlend' und sind KEIN Fehler (NICHT_GEFUNDEN
+    != FEHLER, NICHT_GEPRUEFT != PASS); Module werden nicht
+    erfunden (KEINE_FIKTIVEN_NACHWEISE).
+    """
+    errors: List[str] = []
+    abdeckung: Dict[str, Any] = {
+        "dateien": {},
+        "module_gefunden": [],
+        "module_fehlend": list(ALLOWED_MODULE),
+    }
+    basis = pathlib.Path(pfad)
+    if not basis.is_dir():
+        return False, ["Register-Pfad ist kein Verzeichnis: " + str(pfad)], abdeckung
+    dateien = sorted(basis.glob("*.json"))
+    if not dateien:
+        errors.append(
+            "Register-Verzeichnis enthaelt keine Vertragsdateien (*.json)"
+        )
+    vertrag_ids: Dict[str, str] = {}
+    for datei in dateien:
+        ok, fehler_liste = lade_vertrag(datei)
+        abdeckung["dateien"][datei.name] = ok
+        if not ok:
+            errors.extend(datei.name + ": " + f for f in fehler_liste)
+            continue
+        try:
+            data = json.loads(datei.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            errors.append(datei.name + ": nicht lesbar: " + str(exc))
+            continue
+        vertrag_id = data.get("vertrag_id")
+        if vertrag_id in vertrag_ids:
+            errors.append(
+                "vertrag_id-Duplikat fail-closed: '"
+                + str(vertrag_id)
+                + "' in "
+                + vertrag_ids[vertrag_id]
+                + " und "
+                + datei.name
+                + " (KEINE_STUMME_KORREKTUR, globale Eindeutigkeit)"
+            )
+        elif isinstance(vertrag_id, str) and vertrag_id.strip():
+            vertrag_ids[vertrag_id] = datei.name
+        modul = data.get("modul")
+        if modul in ALLOWED_MODULE and modul not in abdeckung["module_gefunden"]:
+            abdeckung["module_gefunden"].append(modul)
+    abdeckung["module_fehlend"] = sorted(
+        set(ALLOWED_MODULE) - set(abdeckung["module_gefunden"])
+    )
+    abdeckung["module_gefunden"] = sorted(abdeckung["module_gefunden"])
+    return (not errors), errors, abdeckung
+
+
 def _cli(argv: List[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if len(args) != 2 or args[0] != "--check":
-        print("Aufruf: python -m controller.modulvertrag --check PFAD")
+        print("Aufruf: python -m controller.modulvertrag --check PFAD (Datei oder Verzeichnis)")
         return 2
-    ok, errors = lade_vertrag(pathlib.Path(args[1]))
+    pfad = pathlib.Path(args[1])
+    if pfad.is_dir():
+        ok, errors, abdeckung = pruefe_register(pfad)
+        print("MODULVERTRAG_REGISTER " + ("GUELTIG" if ok else "UNGUELTIG"))
+        for modul in abdeckung.get("module_gefunden", []):
+            print("  MODUL_GEFUNDEN " + modul)
+        for modul in abdeckung.get("module_fehlend", []):
+            print(
+                "  MODUL_NICHT_GEFUNDEN "
+                + modul
+                + " (ehrlich, NICHT_GEPRUEFT, kein Vertrag erfunden)"
+            )
+        for fehler in errors:
+            print("MODULVERTRAG_FEHLER " + fehler)
+        return 0 if ok else 1
+    ok, errors = lade_vertrag(pfad)
     if ok:
         print("MODULVERTRAG_GUELTIG " + str(args[1]))
         return 0
