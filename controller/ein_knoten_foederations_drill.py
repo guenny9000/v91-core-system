@@ -321,6 +321,10 @@ def run_drill(workdir: Path) -> dict:
         # Restart KNOTEN B with the SAME durable state, then replay
         # sequence 1 again: the floor must survive the restart.
         _stop_child(child)
+        # The child binds a NEW ephemeral port on restart; the old
+        # port file must go first so the parent cannot race ahead and
+        # send into the dead socket (measured, not assumed).
+        (workdir / "knoten_b_port.json").unlink(missing_ok=True)
         child = _start_child(workdir, receipts)
         _wait_for_file(workdir / "knoten_b_port.json")
         expect("4_replay_nach_neustart_abgelehnt", envelope1.wire,
