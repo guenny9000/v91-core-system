@@ -218,6 +218,15 @@ Grundsaetze (fail-closed, REUSE statt Neubau):
 - Pruefung: `python -m controller.modulvertrag --check docs/V91-MODULVERTRAEGE-20261205.json`
   (sobald ein Vertrag als eigene JSON-Datei abgelegt wird; die Bloecke
   oben sind die Vertragstexte).
+- Register-Pruefung (Haertung 06.12.2026, Vorbild IKR #743): wenn
+  Vertraege als JSON-Dateien in EINEM Verzeichnis liegen, prueft
+  `python -m controller.modulvertrag --check VERZEICHNIS` alle
+  `*.json` und erzwingt fail-closed: globale `vertrag_id`-Eindeutigkeit
+  (Duplikate auch in nicht benachbarten Dateien werden verweigert,
+  KEINE_STUMME_KORREKTUR), jede Datei muss ein gueltiger Vertrag sein.
+  Die Modul-Abdeckung (ENERGIE/DIGITAL/KREISLAUF, Issue #526) wird
+  ehrlich gemeldet: fehlende Module sind NICHT_GEFUNDEN, KEIN Fehler,
+  und werden nicht erfunden (KEINE_FIKTIVEN_NACHWEISE).
 - Neue Vertragsversion = neue `vertrag_id` mit Datum, alte Vertraege
   bleiben nachvollziehbar (append-only-Denkweise, ISOLATE_NOT_DESTROY).
 - Keine zweiten Ledger, keine zweite Statusschnittstelle
