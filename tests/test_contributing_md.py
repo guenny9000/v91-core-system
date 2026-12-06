@@ -84,7 +84,7 @@ class ContributingMdTests(unittest.TestCase):
         self.assertIn("gezielte Verletzung oder Toetung", flat)
         self.assertIn("rechtmaessig", flat)
         self.assertIn("verhaeltnismaessig", flat)
-        self.assertIn("kleinsten sicheren Wirkbereich", flat)
+        self.assertIn("kleinster sicherer Wirkbereich", flat)
         self.assertIn("NICHT_GEWAEHRT", flat)
         self.assertIn("allowlist-pflichtig je Aktion", flat)
 
