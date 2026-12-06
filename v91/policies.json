@@ -1,0 +1,5 @@
+{"version": "1.0", "rules": [
+  {"id": "ledger_broken", "condition": "ledger_valid < 1", "action": "alert", "priority": 10},
+  {"id": "disk_high", "condition": "disk_used_ratio > 0.9", "action": "alert", "priority": 5},
+  {"id": "load_and_disk", "condition": "load_1m > 8 and disk_used_ratio > 0.8", "action": "rebalance_nodes", "priority": 3}
+]}

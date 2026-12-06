@@ -1,0 +1,18 @@
+﻿{
+    "record":  {
+                   "id":  "smoke-audit-20261206015942",
+                   "timestamp_utc":  "2026-12-06T00:59:42.3542393Z",
+                   "validation":  "COMBINED_VERIFIED",
+                   "drift_score":  0,
+                   "_v91_substance":  {
+                                          "ausgangswert":  "10 kWh",
+                                          "brutto_gewinn":  "2 kWh saved",
+                                          "gegenrechnung":  "0.3 kWh overhead",
+                                          "netto_bilanz":  "1.7 kWh saved",
+                                          "unsicherheit":  "+-0.2 kWh",
+                                          "klassifizierung":  "messwert"
+                                      }
+               },
+    "hash":  "demo",
+    "hmac":  "demo"
+}

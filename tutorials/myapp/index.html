@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MyApp</title>
+<!-- The page app.py serves. Two kinds of address:
+       relative  ("nudge")           → this app (app.py), because nginx shows the app at /myapp/
+       absolute  ("/states?…")       → the robot's Web API, on the same origin
+     The MY APP panel is 4:3 — keep the page one screen, no scrolling. -->
+<style>
+  html,body{margin:0;height:100%;background:#0d0d10;color:#ddd;font-family:system-ui,sans-serif}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vmin;text-align:center}
+  h1{margin:0;font-size:4.5vmin;color:#b388ff}
+  .row{display:flex;gap:8vmin}
+  .stat b{display:block;font-size:11vmin;line-height:1;font-variant-numeric:tabular-nums;min-width:5ch;text-align:right}
+  .stat small{color:#8a8aa0;font-size:3.2vmin}
+  button{font-size:4vmin;padding:2vmin 6vmin;border:0;border-radius:2vmin;background:#7e57c2;color:#fff;cursor:pointer}
+  button:active{background:#6a46ad}
+  #msg{min-height:3.5vmin;color:#8a8aa0;font-size:3vmin;margin:0}
+</style>
+</head>
+<body>
+<h1>My first robot app</h1>
+<div class="row">
+  <div class="stat"><b id="speed">–</b><small>m/s</small></div>
+  <div class="stat"><b id="batt">–</b><small>% battery</small></div>
+</div>
+<button id="go">Nudge forward</button>
+<p id="msg"></p>
+<script>
+// 1) the robot, live: one server-sent stream from the robot's Web API — no polling
+var es = new EventSource("/states?stream=true&include=odom,battery");
+es.onmessage = function (e) {
+  var d = JSON.parse(e.data);
+  if (d.odom) { var v = d.odom.velocity.linear; document.getElementById("speed").textContent = (Math.abs(v) < 0.005 ? 0 : v).toFixed(2); }
+  if (d.battery && d.battery.percentage !== null) { document.getElementById("batt").textContent = Math.round(d.battery.percentage); }
+};
+// 2) a command: ask THIS app (app.py), which asks the robot
+document.getElementById("go").onclick = async function () {
+  var msg = document.getElementById("msg");
+  msg.textContent = "…";
+  var r = await fetch("nudge", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ speed: 0.3 }) });
+  var j = await r.json();
+  msg.textContent = j.ok ? "moved at " + j.speed + " m/s for half a second" : "the robot did not answer";
+};
+</script>
+</body>
+</html>

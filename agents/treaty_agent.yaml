@@ -1,0 +1,24 @@
+id: treaty-agent-001
+name: Treaty-Agent
+version: 0.1.0
+description: |
+  Verantwortlich für das Sammeln, Analysieren und Verifizieren von internationalen Abrüstungsverträgen
+  sowie deren Verpflichtungen und Einhaltungsstatus.
+responsibilities:
+  - Monitor international treaties (e.g., NPT, CTBT, BWC)
+  - Track ratifications and withdrawals
+  - Detect inconsistencies in public statements vs. treaty obligations
+data_sources:
+  - name: United Nations Treaty Collection
+    url: https://treaties.un.org
+    type: api
+  - name: SIPRI Arms Transfers Database
+    url: https://www.sipri.org/databases/armstransfers
+    type: csv
+  - name: International Law Commission publications
+    url: https://legal.un.org/ilc
+    type: pdf
+metadata:
+  created_at: 2026-11-09T06:02:34+01:00
+  owner: V91-Disarmament Team
+  confidentiality: public

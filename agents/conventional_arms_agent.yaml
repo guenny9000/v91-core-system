@@ -1,0 +1,27 @@
+id: conventional-arms-agent-001
+name: Conventional-Arms-Agent
+version: 0.1.0
+description: |
+  Verantwortlich für das Sammeln, Analysieren und Verifizieren von konventionellen Waffenbeständen,
+  Exporten, Transfers und deren Übereinstimmung mit internationalen Regimen.
+responsibilities:
+  - Monitor global conventional arms inventories (tanks, artillery, aircraft, small arms)
+  - Track arms export licences and end‑use verification
+  - Detect illicit transfers and sanction breaches
+  - Produce statistical overviews for policy makers
+
+data_sources:
+  - name: SIPRI Arms Transfers Database
+    url: https://www.sipri.org/databases/armstransfers
+    type: csv
+  - name: UN Register of Conventional Arms
+    url: https://www.un.org/disarmament/conventionalarms
+    type: api
+  - name: Arms Control Association Reports
+    url: https://www.armscontrol.org/reports
+    type: pdf
+
+metadata:
+  created_at: 2026-11-09T06:05:45+01:00
+  owner: V91-Disarmament Team
+  confidentiality: public

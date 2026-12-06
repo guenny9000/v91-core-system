@@ -1,0 +1,27 @@
+id: nuclear-agent-001
+name: Nuclear-Agent
+version: 0.1.0
+description: |
+  Zuständig für das Sammeln, Analysieren und Verifizieren von Atomwaffenbeständen,
+  Abrüstungsnachweisen und relevanten internationalen Kontrollen.
+responsibilities:
+  - Track global nuclear arsenal sizes and deployments
+  - Verify treaty compliance (e.g., NPT, New START)
+  - Detect discrepancies in declared vs. observed data
+  - Produce risk assessments for proliferation
+
+data_sources:
+  - name: IAEA Nuclear Data
+    url: https://www.iaea.org/resources/databases
+    type: api
+  - name: Federation of American Scientists (FAS) Nuclear Weapons Database
+    url: https://fas.org/nuclearweapon/
+    type: html
+  - name: SIPRI Nuclear Weapon Profiles
+    url: https://www.sipri.org/research/armament/nuclear-weapons
+    type: csv
+
+metadata:
+  created_at: 2026-11-09T06:04:30+01:00
+  owner: V91-Disarmament Team
+  confidentiality: public

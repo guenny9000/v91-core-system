@@ -11,6 +11,8 @@ Main service that:
 """
 
 import json
+from core.audit_logger import audit_log
+from core.telemetry_server import DRIFT_INDEX, HARMONY_SCORE, WORM_SEQ, LAST_ACTION
 import time
 import os
 from collections import deque
@@ -80,6 +82,8 @@ class ControlPlane:
             print("[CONTROL] System healthy, conserving resources.")
 
         self.last_action = action
+            # Log action to audit
+            audit_log('control_action', {'action': action})
         self.feedback_loop.record_action(action)
 
     def run(self):
@@ -97,6 +101,11 @@ class ControlPlane:
             events = random.randint(5, 100)
 
             self.ingest_metric(latency, errors, events)
+            # Update telemetry gauges
+            DRIFT_INDEX.set(len(self.metrics_history))
+            HARMONY_SCORE.set(1.0)
+            WORM_SEQ.set(self.last_action if self.last_action is not None else 0)
+            LAST_ACTION.set(time.time())
 
             # Evaluate and execute
             action = self.evaluate_rules()

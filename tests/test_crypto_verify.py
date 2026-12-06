@@ -102,6 +102,15 @@ class Ed25519PeerOfferTests(unittest.TestCase):
         self.assertFalse(decision.allowed)
         self.assertTrue(any(reason.startswith("UNKNOWN_CAPABILITIES_REQUESTED") for reason in decision.reasons))
 
+    def test_non_mapping_offers_fail_closed(self):
+        for offer in (None, [], "invalid", 42, True):
+            with self.subTest(offer=offer):
+                decision = cooperation.evaluate_signed_peer_offer(
+                    offer, public_key_bytes=b"invalid", signature_bytes=b"invalid", now_epoch=1000
+                )
+                self.assertFalse(decision.allowed)
+                self.assertIn("INVALID_OFFER", decision.reasons)
+
     def test_unserializable_offer_fails_closed(self):
         offer = valid_offer(untrusted_extra=object())
         decision = cooperation.evaluate_signed_peer_offer(

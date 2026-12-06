@@ -1,0 +1,49 @@
+﻿{
+    "generated_utc":  "2026-12-06T08:45:17.4039100Z",
+    "status":  "REAL_LOCAL_MONITOR_RUN",
+    "policy":  "CLAIM_NEQ_EVIDENCE;UNKNOWN_NEQ_PASS;SCRIPTED_NEQ_INSTALLED",
+    "inputs":  {
+                   "audit_ledger":  "C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\audit_ledger.jsonl",
+                   "liberation_ledger":  "C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\v91_liberation_audit.jsonl",
+                   "sector_ledger":  "C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\v91_sector_ledger.jsonl",
+                   "verifier":  "C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\scripts\\v91_uapo_verify.ps1",
+                   "substance_checker":  "C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\scripts\\v91_substance_gate.ps1"
+               },
+    "metrics":  {
+                    "validation_score":  100,
+                    "drift_score":  100,
+                    "freshness_score":  80,
+                    "resilience_score":  66.67,
+                    "substance_score":  0,
+                    "global_score":  77.00,
+                    "grade":  "YELLOW"
+                },
+    "evidence":  {
+                     "validation_ok":  2,
+                     "validation_total":  2,
+                     "audit_rows":  41,
+                     "liberation_rows":  44,
+                     "sector_rows":  400,
+                     "last_audit_validation":  "COMBINED_VERIFIED",
+                     "last_liberation_validation":  "VERIFIED_ABSOLUTE",
+                     "verifier_ok_count":  2,
+                     "verifier_total":  3,
+                     "substance_ok_count":  0,
+                     "substance_total":  3,
+                     "notes":  [
+                                   "Audit age(min)=54.5",
+                                   "Liberation age(h)=13.8",
+                                   "Verifier[audit]=VERIFY=FAIL MODE=SIGNED_SNAPSHOT_FORMAT PATH=C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\audit_ledger.jsonl ROWS=59 ERRORS=18",
+                                   "Verifier[liberation]=VERIFY=PASS MODE=SIGNED_SNAPSHOT_FORMAT PATH=C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\v91_liberation_audit.jsonl ROWS=44 NOTE=NO_PREV_POINTER",
+                                   "Verifier[sector]=VERIFY=PASS MODE=LEGACY_LINKED_CHAIN PATH=C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\v91_sector_ledger.jsonl ROWS=400",
+                                   "Substance[audit]=SUBSTANCE_GATE=WARN MODE=validate_ledger PATH=C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\audit_ledger.jsonl ROWS=59 OK=1 FAIL=58 EXAMPLES=line1:MISSING_SUBSTANCE_OBJECT|line2:MISSING_SUBSTANCE_OBJECT|line3:MISSING_SUBSTANCE_OBJECT|line4:MISSING_SUBSTANCE_OBJECT|line5:MISSING_SUBSTANCE_OBJECT",
+                                   "Substance[liberation]=SUBSTANCE_GATE=WARN MODE=validate_ledger PATH=C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\v91_liberation_audit.jsonl ROWS=44 OK=0 FAIL=44 EXAMPLES=line1:MISSING_SUBSTANCE_OBJECT|line2:MISSING_SUBSTANCE_OBJECT|line3:MISSING_SUBSTANCE_OBJECT|line4:MISSING_SUBSTANCE_OBJECT|line5:MISSING_SUBSTANCE_OBJECT",
+                                   "Substance[sector]=SUBSTANCE_GATE=WARN MODE=validate_ledger PATH=C:\\Users\\AN.DER.ARBEIT\\Downloads\\v91_system\\v91_sector_ledger.jsonl ROWS=400 OK=0 FAIL=400 EXAMPLES=line1:MISSING_SUBSTANCE_OBJECT|line2:MISSING_SUBSTANCE_OBJECT|line3:MISSING_SUBSTANCE_OBJECT|line4:MISSING_SUBSTANCE_OBJECT|line5:MISSING_SUBSTANCE_OBJECT"
+                               ]
+                 },
+    "hard_limits":  {
+                        "external_actions_executed":  false,
+                        "network_write_executed":  false,
+                        "destructive_actions_executed":  false
+                    }
+}

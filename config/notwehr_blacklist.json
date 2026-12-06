@@ -1,0 +1,8 @@
+{
+  "blacklist": [
+    "192.0.2.10",   // Example malicious IP (placeholder)
+    "203.0.113.45", // Example lobbying server
+    "198.51.100.22" // Example weapons‑trade endpoint
+  ]
+}
+

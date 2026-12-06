@@ -1,0 +1,27 @@
+{
+    "system_version": "V3.9.7-FINAL-HARDENED",
+    "status": "AKTIV",
+    "mode": "READ_ONLY_AUDIT_MODE",
+    "drift_index": "0.00000000/3",
+    "cryptographic_seal_299": "fbde168c583fbbaa6d52bd7a26d4adc5151d0bebd9881a5a33835e2da3576835",
+    "neural_damping_parameters": {
+        "sigmoid_slope_factor": 0.485,
+        "stabilization_threshold": 1e-05,
+        "settling_time_optimized_ratio": 0.5
+    },
+    "final_adaptive_weights": {
+        "W_Lokal": 0.394472,
+        "W_Blueprint": 0.605528
+    },
+    "sector_allocation_mio_t_co2e": {
+        "V91-CORE-01": 328.04,
+        "V91-CORE-02": 1211.97,
+        "V91-CORE-03": 664.1,
+        "V91-CORE-04": 410.0
+    },
+    "subsystem_protocols": {
+        "give_interface_status": "READ_ONLY_AUDIT_MODE",
+        "key_management_protocol": "SECURE_KEY_HOLDER_VERIFIED",
+        "backup_gating_protocol": "SYNCHRONIZED"
+    }
+}

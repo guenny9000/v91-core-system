@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../V91_Agathon"
+		},
+		{
+			"path": "../v91_system.worktrees"
+		},
+		{
+			"path": "../pr"
+		}
+	]
+}

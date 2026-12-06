@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest pytest-cov flake8 mypy
+      - name: Run unit tests
+        run: |
+          pytest --cov=core --cov-report=xml
+      - name: Lint with flake8
+        run: |
+          flake8 core tests
+      - name: Type check with mypy
+        run: |
+          mypy core
+      - name: Dependency audit
+        run: |
+          python -m pip_audit -r requirements.txt || true
+      - name: Health endpoint sanity check
+        run: |
+          python - <<'PY'
+import subprocess, time, requests, os
+# Start telemetry server in background
+proc = subprocess.Popen(['python', '-m', 'core.telemetry_server'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(3)
+try:
+    resp = requests.get('http://127.0.0.1:8091/healthz')
+    print('Health check status:', resp.status_code)
+    assert resp.status_code == 200
+finally:
+    proc.terminate()
+PY

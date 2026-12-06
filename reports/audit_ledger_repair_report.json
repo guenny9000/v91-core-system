@@ -1,0 +1,13 @@
+﻿{
+    "generated_utc":  "2026-12-06T08:44:25.9704415Z",
+    "input_path":  "./audit_ledger.jsonl",
+    "output_path":  "./audit_ledger_repaired.jsonl",
+    "total_input_lines":  59,
+    "parsed_records":  42,
+    "kept_records":  41,
+    "dropped_records":  1,
+    "invalid_fragment_count":  0,
+    "invalid_fragment_examples":  {
+
+                                  }
+}

@@ -1,0 +1,14 @@
+[Unit]
+Description=V91 Telemetry Service
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=python -m core.telemetry_server
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

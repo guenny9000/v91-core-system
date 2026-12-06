@@ -1,0 +1,22 @@
+{
+  "lernblock_id": "V91-UAPO-20261031-SEQ9161",
+  "status": "SEALED_AND_ACTIVE",
+  "audit_signature": "V91-AUDIT-V3.1",
+  "sequence": 9161,
+  "system_drift": "0.00000000/3",
+  "timestamp_utc": 1793445175,
+  "verification": {
+    "test_suite": "ALL_PASS_10_OF_10",
+    "cki_threshold": 0.379,
+    "hysteresis_ticks": 3,
+    "ui_theme": "NEOCHROME_GREEN_PORT_8080"
+  },
+  "modules": [
+    "v91_chrono_anchor.py",
+    "v91_metric_harmonizer.py",
+    "v91_outcome_mediator.py",
+    "v91_worm_action_journal.py",
+    "synthetic_coherence_runner.py"
+  ],
+  "hash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

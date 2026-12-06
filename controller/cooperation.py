@@ -151,6 +151,8 @@ def evaluate_signed_peer_offer(
     the offer. A key supplied by the peer proves only possession of that key;
     it does not authenticate the claimed peer_id or establish key trust.
     """
+    if not isinstance(offer, Mapping):
+        return Decision("DENY", (), ("INVALID_OFFER",))
     message = canonical_offer_bytes(offer)
     verified = message is not None and verify_ed25519_signature(
         public_key_bytes, message, signature_bytes

@@ -1,0 +1,12 @@
+{
+ "ctx": true,
+ "chat": {
+  "model": "gemini-flash-lite",
+  "effort": "low",
+  "ttsOn": true
+ },
+ "realtime": {
+  "model": "",
+  "voice": ""
+ }
+}

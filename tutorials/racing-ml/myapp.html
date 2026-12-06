@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inference</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d0d10;
+               font-family: system-ui, sans-serif; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
+           pointer-events: none; }
+  #probs { position: absolute; inset: 0; display: flex; gap: 8%; padding: 6px 12% 0; }
+  .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  /* the label sits ON TOP of its own bar (the space above the arcs),
+     like the rule-based status line: "left 32%" */
+  .lbl { font-weight: 600; font-size: clamp(9px, 3.2vw, 13.5px); color: #b9b9cc;
+         white-space: nowrap; font-variant-numeric: tabular-nums;
+         text-shadow: 0 1px 3px rgba(0,0,0,.9); }
+  .lbl.sel { color: #cfc0f5; }
+  .wrap { width: 100%; flex: 1; display: flex; align-items: flex-end; }
+  .bar { width: 100%; height: 0%; background: rgba(182,167,216,.35);
+         border-radius: 10px 10px 0 0; }
+  .bar.sel { background: rgba(167,139,250,.5); }
+</style>
+</head>
+<body>
+  <div id="probs"></div>
+  <canvas id="cv"></canvas>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var ctx = $("cv").getContext("2d");
+  var labels = [], bars = [], lbls = [], target = null, disp = null;
+
+  // action names ride on the event stream — one column per action
+  function build(nm) {
+    if (nm.length === labels.length) { return; }
+    labels = nm.slice(); bars = []; lbls = [];
+    $("probs").innerHTML = "";
+    nm.forEach(function (n) {
+      var col = document.createElement("div"); col.className = "col";
+      var lbl = document.createElement("span"); lbl.className = "lbl"; lbl.textContent = n;
+      var wrap = document.createElement("div"); wrap.className = "wrap";
+      var bar = document.createElement("div"); bar.className = "bar";
+      wrap.appendChild(bar);
+      col.appendChild(lbl); col.appendChild(wrap);
+      $("probs").appendChild(col);
+      lbls.push(lbl); bars.push(bar);
+    });
+    draw(null);
+  }
+
+  // dashed guide arcs + the steering arrow (one path, one stroke), then bars
+  function draw(d) {
+    var cv = $("cv"), r = cv.getBoundingClientRect();
+    var w = Math.round(r.width), h = Math.round(r.height);
+    if (w < 10 || h < 10) { return; }
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    var cx = w / 2, cy = h - 2, R = Math.min(w / 2 - 2, h - 8);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = "rgba(255,255,255,.4)"; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.arc(cx, cy, R, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, R / 2, Math.PI, 0); ctx.stroke();
+    ctx.setLineDash([]);
+    if (d) {
+      var a = -Math.PI / 2 - d.steering * 2 * Math.PI / 180;
+      var ex = cx + Math.cos(a) * R * 0.92, ey = cy + Math.sin(a) * R * 0.92;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy); ctx.lineTo(ex, ey);
+      ctx.moveTo(ex, ey); ctx.lineTo(ex - 15 * Math.cos(a - 0.45), ey - 15 * Math.sin(a - 0.45));
+      ctx.moveTo(ex, ey); ctx.lineTo(ex - 15 * Math.cos(a + 0.45), ey - 15 * Math.sin(a + 0.45));
+      ctx.strokeStyle = "rgba(239,68,68,.55)"; ctx.lineWidth = 6; ctx.lineCap = "round";
+      ctx.stroke();
+    }
+    bars.forEach(function (bar, i) {
+      var p = d && d.probs ? d.probs[i] || 0 : 0;
+      bar.style.height = p * 100 + "%";
+      bar.className = "bar" + (d && i === d.action ? " sel" : "");
+      lbls[i].textContent = labels[i] + (d ? " " + (p * 100).toFixed(0) + "%" : "");
+      lbls[i].className = "lbl" + (d && i === d.action ? " sel" : "");
+    });
+  }
+
+  // snapshots arrive ~15 Hz; the view eases toward the latest at display rate
+  (function tick() {
+    if (target && target.probs) {
+      if (!disp) {
+        disp = { probs: target.probs.slice(), steering: target.steering, action: target.action };
+      } else {
+        disp.probs = disp.probs.map(function (v, i) { return v + ((target.probs[i] || 0) - v) * 0.3; });
+        disp.steering += (target.steering - disp.steering) * 0.3;
+        disp.action = target.action;
+      }
+      draw(disp);
+    } else if (disp) { disp = null; draw(null); }
+    requestAnimationFrame(tick);
+  }());
+
+  var es = new EventSource("events");   // served by this same script
+  es.onmessage = function (ev) {
+    var m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (m.labels && m.labels.length) { build(m.labels); }
+    target = m.probs && m.probs.length ? m : null;
+  };
+  es.onerror = function () { target = null; };
+}());
+</script>
+</body>
+</html>
