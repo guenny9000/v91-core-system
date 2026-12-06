@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from controller import daily_report
 from controller.daily_report import (
     DailyReportError,
     assemble_daily_report,
@@ -220,6 +221,70 @@ class TeilDWirkungTest(unittest.TestCase):
         self.assertTrue(any(
             v.startswith("teil_d:wirkung_rejected") for v in out["violations"]
         ))
+
+    def test_wirk_id_falsches_format_rejected(self):
+        # Kanon docs/V91-GLOBAL-LOKAL-MANDAT.md: Wirkung bucht nur mit
+        # wirk_id (V91-WIRK-NNNN). "BELEGT!!!" ist KEINE Referenz,
+        # sondern eine Behauptung -> fail-closed abgelehnt.
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "x", "source": "y", "date": "2026-11-28",
+            "ballast_abbau": "z", "wirk_id": "BELEGT!!!",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["entries"], [])
+        self.assertTrue(any(
+            v.startswith("teil_d:wirk_id_format_invalid")
+            for v in out["violations"]
+        ))
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "UNKNOWN")
+
+    def test_wirk_id_ohne_ziffern_rejected(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "x", "source": "y", "date": "2026-11-28",
+            "ballast_abbau": "z", "wirk_id": "V91-WIRK-",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["entries"], [])
+        self.assertTrue(any(
+            v.startswith("teil_d:wirk_id_format_invalid")
+            for v in out["violations"]
+        ))
+
+    def test_wirk_id_kleinbuchstaben_rejected(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "x", "source": "y", "date": "2026-11-28",
+            "ballast_abbau": "z", "wirk_id": "v91-wirk-0001",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["entries"], [])
+        self.assertTrue(any(
+            v.startswith("teil_d:wirk_id_format_invalid")
+            for v in out["violations"]
+        ))
+
+    def test_wirk_id_mit_randzeilen_getrimmt_akzeptiert(self):
+        data = valid_data()
+        data["impact_entries"] = [{
+            "claim": "x", "source": "y", "date": "2026-11-28",
+            "ballast_abbau": "z", "wirk_id": "  V91-WIRK-0007  ",
+        }]
+        out = assemble_daily_report(data)
+        self.assertEqual(out["teil_d_wirkung"]["entries"][0]["wirk_id"],
+                         "V91-WIRK-0007")
+        self.assertEqual(out["teil_d_wirkung"]["realrun_status"], "BELEGT")
+
+    def test_wirk_id_muster_grenzen(self):
+        # Direkte Sonde des Formatvertrags (ASCII-Ziffern exakt).
+        self.assertTrue(daily_report._wirk_id_ok("V91-WIRK-0"))
+        self.assertTrue(daily_report._wirk_id_ok("V91-WIRK-0001"))
+        self.assertFalse(daily_report._wirk_id_ok("V91-WIRK-000a"))
+        self.assertFalse(daily_report._wirk_id_ok("V91-WIRK- 001"))
+        self.assertFalse(daily_report._wirk_id_ok("V91-WIRK-0001x"))
+        self.assertFalse(daily_report._wirk_id_ok(None))
+        self.assertFalse(daily_report._wirk_id_ok(123))
 
     def test_unknown_ohne_operator_schritt_fail_closed(self):
         data = valid_data()
