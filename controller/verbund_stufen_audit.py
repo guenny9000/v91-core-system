@@ -58,7 +58,7 @@ import os
 import sys
 from typing import Any, Dict, List, Mapping, Optional, Tuple
 
-VERSION = "v91.verbund_stufen_audit.v3"
+VERSION = "v91.verbund_stufen_audit.v4"
 
 EXTERN_EVIDENZ_DATEI = "docs/V91-VERBUND-EXTERN-EVIDENZ.json"
 EXTERN_EVIDENZ_SCHEMA = "v91.verbund_extern_evidenz.v1"
@@ -88,9 +88,27 @@ STUFEN: Tuple[Tuple[str, str, Tuple[Tuple[str, str], ...], Tuple[str, ...]], ...
             ("controller/peer_sync.py", "tests/test_peer_sync.py"),
             ("controller/verbund_peer_eingang.py",
              "tests/test_verbund_peer_eingang.py"),
+            # Ehrlichkeitsfix (Richtung 2, Vorbild Stufe E): der
+            # Ein-Knoten-Foederations-Drill (#762, Betreiber-Freigabe
+            # 05.12.2026 'ein Rechner reicht') ist ECHTER Bestand auf
+            # main inklusive Tests: zwei als PROZESSE getrennte Knoten
+            # auf EINEM Rechner mit Replay-, Manipulations- und
+            # Neustart-Nachweis. Ihn NICHT zu zaehlen waere Unter-
+            # treibung des Bestands (CLAIM != EVIDENCE gilt in beide
+            # Richtungen: keine Phantom-Evidenz, keine ignorierte
+            # Evidenz).
+            ("controller/ein_knoten_foederations_drill.py",
+             "tests/test_ein_knoten_foederations_drill.py"),
         ),
         (
-            "echte zwei-Node-Wirkung bleibt Laufzeit-Arbeit (Kriterium 1 von #592)",
+            # Der Drill belegt PROZESS-Trennung auf EINEM Rechner; die
+            # echte RECHNER-Trennung bleibt Laufzeit-Arbeit (#103).
+            "Prozess-Trennung auf EINEM Rechner durch Ein-Knoten-Drill "
+            "#762 belegt; PROZESS_TRENNUNG != RECHNER_TRENNUNG, echte "
+            "zwei-Rechner-Wirkung bleibt Laufzeit-Arbeit (Kriterium 1 "
+            "von #592, Issue #103)",
+            "abgelaufene Identitaet und Widerruf bleiben im Drill "
+            "NICHT GEPRUEFT (Kriterium 1 von #592)",
         ),
     ),
     (
