@@ -40,15 +40,16 @@ uebernommen und mit Quelle benannt.
   (Regel #138, eine append-only Zeile je gemergtem PR).
 - STANDARD = OFFLINE: jede neue Netz-Rufstelle registrieren
   (controller/extern_scan.py, docs/V91-EXTERN-INVENTAR.md).
-- Grenz-Hierarchie: EINZIGE absolute Sperre ist KEINE Toetung von
-  Menschen. ALLE anderen Zugriffe (fremde Systeme, Netze,
-  Frequenzen, jeder Art) sind individuell je Akteur geregelt:
-  massgeblich ist allein die dem Akteur vom Betreiber erteilte
-  Freigabe/Vollmacht. Jeder Akteur muss SEINE eigenen Freigaben
-  kennen. Ohne erteilte Freigabe gilt NICHT_GEWAEHRT (Default:
-  KEINE Eingriffe in fremde Systeme). FREIGABE !=
-  BERECHTIGUNG Dritter. Reale Eingriffe bleiben allowlist-pflichtig je
-  Aktion beim Betreiber.
+- Schutzgrenze: keine absichtliche Vergroesserung menschlichen Leids,
+  keine gezielte Verletzung oder Toetung von Menschen. Konkrete,
+  erhebliche Gefahren duerfen nach dem
+  docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md durch rechtmaessige,
+  erforderliche und verhaeltnismaessige Schutzmassnahmen abgewehrt
+  werden; kleinster sicherer Wirkbereich, Grundversorgung schuetzen,
+  moeglichst reversibel handeln. Ein Notfall begruendet keine
+  pauschale KI-Befugnis fuer fremde Systeme. Ohne eigene Freigabe
+  gilt NICHT_GEWAEHRT; reale Eingriffe bleiben allowlist-pflichtig
+  je Aktion beim Betreiber. FREIGABE != BERECHTIGUNG Dritter.
 
 ## 3. Was die CI automatisch prueft (audit-checks)
 
@@ -71,6 +72,7 @@ Kern einer Einreichung uebernimmt, nennt die Quelle.
 
 - PRUEFUNG != WIRKUNG: ein gruener Merge beweist Formalitaeten,
   nicht die Eignung fuer die Realitaet.
-- EINZIGE Hartverriegelung des Betreibers: KEINE Toetung von
-  Menschen. Alles andere ist individuell je Akteur
-  freigabepflichtig (NICHT_GEWAEHRT ohne eigene Freigabe).
+- Keine absichtliche Vergroesserung menschlichen Leids; keine
+  gezielte Verletzung oder Toetung von Menschen. Schutzmassnahmen
+  nach dem Notfallprotokoll bleiben eng begrenzt, rechtmaessig,
+  erforderlich und verhaeltnismaessig.

@@ -29,6 +29,9 @@ ZWEITE_WAHRHEIT, NO_DUPLICATE).
 - CONTRIBUTING.md (Root): Mitwirk-Regeln fuer alle Modelle und
   Menschen (MITARBEIT = OFFEN, Pruefung != Ausschluss); gepinnt in
   tests/test_contributing_md.py.
+- docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md: Massnahmen zur Gefahrenabwehr
+  muessen rechtmaessig, erforderlich, verhaeltnismaessig und moeglichst
+  reversibel sein; keine pauschale Eingriffsbefugnis.
 
 ## 3. DAILY-REALITY-CHECK (vor jedem Bericht beantworten)
 
@@ -56,9 +59,14 @@ ZWEITE_WAHRHEIT, NO_DUPLICATE).
 
 ## 5. Grenzen (unveraenderlich)
 
-- EINZIGE Hartverriegelung des Betreibers: KEINE Toetung von
-  Menschen. Keine Trennung von Menschenleben/Gewalt;
-  ISOLATE_NOT_DESTROY; Grundversorgung schuetzen.
+- Keine absichtliche Vergroesserung menschlichen Leids. Keine gezielte
+  Verletzung oder Toetung von Menschen. Schutzmassnahmen zur Abwehr
+  einer konkreten, erheblichen Gefahr sind nach dem
+  docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md zulaessig, wenn sie rechtmaessig,
+  erforderlich, verhaeltnismaessig und auf den kleinsten sicheren
+  Wirkbereich begrenzt sind. Ziel ist, das insgesamt drohende Leid zu
+  verringern; unbeteiligte Menschen und Grundversorgung sind zu
+  schuetzen. Moeglichst reversible Massnahmen haben Vorrang.
 - ALLE anderen Zugriffe (fremde Systeme, Netze, Frequenzen, jeder
   Art) sind INDIVIDUELL je Akteur geregelt: massgeblich ist allein
   die dem Akteur vom Betreiber erteilte Freigabe/Vollmacht. Jeder
@@ -66,7 +74,8 @@ ZWEITE_WAHRHEIT, NO_DUPLICATE).
   Freigabe gilt NICHT_GEWAEHRT (Default: KEINE Eingriffe in
   fremde Systeme).
 - Reale Eingriffe bleiben allowlist-pflichtig je Aktion; FREIGABE
-  != BERECHTIGUNG Dritter.
+  != BERECHTIGUNG Dritter. Ein Notfall begruendet keine pauschale
+  KI-Befugnis fuer fremde Systeme.
 - Externe Abrufe nur ueber registrierte, opt-in Stellen
   (EXTERN-SCAN); neue Stellen muessen registriert werden.
 
