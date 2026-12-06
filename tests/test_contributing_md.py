@@ -4,9 +4,9 @@
 Pins: CONTRIBUTING.md ist VERWEISDATEI (keine zweiten Regeln),
 erklaert MITARBEIT = OFFEN (Pruefung != Ausschluss), verweist nur auf
 im echten Baum existierende Dateien (AGENTS.md, Intake, Review-Journal,
-Extern-Inventar), ist ASCII-pure, verriegelt REUSE_BEFORE_BUILD /
-NO_DUPLICATE gegen zweite Prueflogik und die Grenzen
-(PRUEFUNG != WIRKUNG, FREIGABE != BERECHTIGUNG, Betreiber-Allowlist).
+Extern-Inventar, Notfallprotokoll), ist ASCII-pure, verriegelt
+REUSE_BEFORE_BUILD / NO_DUPLICATE und die Grenzen gegen absichtliche
+Leidvergroesserung sowie unautorisierte Eingriffe.
 """
 import pathlib
 import re
@@ -23,6 +23,7 @@ VERWEIS_ZIELE = (
     "controller/ledger_lock.py",
     "controller/extern_scan.py",
     "docs/V91-EXTERN-INVENTAR.md",
+    "docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md",
 )
 
 
@@ -76,17 +77,18 @@ class ContributingMdTests(unittest.TestCase):
         self.assertIn("Kein Merge auf rot", text)
 
     def test_grenzen_verriegelt(self):
-        # Umbruch-tolerant (siehe tests/test_agents_md.py).
         flat = " ".join(_text().split())
         self.assertIn("PRUEFUNG != WIRKUNG", flat)
         self.assertIn("FREIGABE != BERECHTIGUNG", flat)
-        self.assertIn("KEINE Toetung von Menschen", flat)
-        self.assertIn("individuell je Akteur", flat)
+        self.assertIn("Vergroesserung menschlichen Leids", flat)
+        self.assertIn("gezielte Verletzung oder Toetung", flat)
+        self.assertIn("rechtmaessig", flat)
+        self.assertIn("verhaeltnismaessig", flat)
+        self.assertIn("kleinsten sicheren Wirkbereich", flat)
         self.assertIn("NICHT_GEWAEHRT", flat)
         self.assertIn("allowlist-pflichtig je Aktion", flat)
 
     def test_keine_mehrdeutigen_pr_doppelreferenzen(self):
-        # Kanon-Disziplin aus tests/test_agents_md.py (REUSE).
         self.assertIsNone(re.search(r"PR\s*#\d+\s*/\s*#\d+", _text()))
 
 
