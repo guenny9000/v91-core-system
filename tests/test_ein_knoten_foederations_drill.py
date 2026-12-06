@@ -174,19 +174,3 @@ class EinKnotenDrillDocs(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
-
-class CiDiagnostic(unittest.TestCase):
-    """TEMPORARY diagnostic: surfaces the last stderr line of the
-    drill subprocess as a pytest annotation (removed after the CI
-    import failure is understood; DIAGNOSE != TEST)."""
-
-    def test_diagnostic_subprocess_stderr_tail(self):
-        proc = subprocess.run(
-            [sys.executable, str(DRILL_FILE), "--self-check"],
-            capture_output=True, text=True, timeout=120, cwd=str(REPO_ROOT))
-        out = (proc.stdout or "").strip().splitlines()
-        err = (proc.stderr or "").strip().splitlines()
-        self.fail(f"DIAG rc={proc.returncode} "
-                  f"out={out[-1] if out else '-'} "
-                  f"err={err[-1] if err else '-'}")

@@ -60,6 +60,14 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+# This module lives IN controller/, so when it is executed as a script,
+# Python puts controller/ itself at sys.path[0]. That would make
+# `import controller` resolve to the legacy module
+# controller/controller.py instead of the package (see
+# tests/conftest.py: "controller/controller.py can shadow the package
+# name"). Remove the script directory so the repository package wins.
+_script_dir = str(Path(__file__).resolve().parent)
+sys.path[:] = [p for p in sys.path if p != _script_dir and p != ""]
 
 from controller.federation_receiver import (  # noqa: E402
     FederationReceiver,
