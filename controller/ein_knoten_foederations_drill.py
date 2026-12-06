@@ -106,11 +106,13 @@ def _now() -> int:
 # Child node (KNOTEN B): real process, own durable state, loopback listener
 # ---------------------------------------------------------------------------
 
-class _ReceiptRecorder:
+class _ReceiptRecorder(FederationReceiver):
     """Pass-through receiver wrapper that appends every receipt to a file.
 
-    Adds observability only; every byte still flows through the real
-    FederationReceiver (pattern: examples/two_node_status_demo.py).
+    Subclasses FederationReceiver so the transport's fail-closed
+    isinstance gate accepts it (pattern: examples/
+    two_node_status_demo.py CapturingReceiver). Adds observability
+    only; every byte still flows through the real receiver.
     """
 
     def __init__(self, inner: FederationReceiver, receipts_path: Path) -> None:
@@ -326,7 +328,7 @@ def run_drill(workdir: Path) -> dict:
         # send into the dead socket (measured, not assumed).
         (workdir / "knoten_b_port.json").unlink(missing_ok=True)
         child = _start_child(workdir, receipts)
-        _wait_for_file(workdir / "knoten_b_port.json")
+        port = int(_wait_for_file(workdir / "knoten_b_port.json")["port"])
         expect("4_replay_nach_neustart_abgelehnt", envelope1.wire,
                "REJECTED", "duplicate", 3)
 
