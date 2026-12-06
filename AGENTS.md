@@ -59,7 +59,7 @@ ZWEITE_WAHRHEIT, NO_DUPLICATE).
 
 ## 5. Grenzen (unveraenderlich)
 
-- Keine absichtliche Vergrößerung menschlichen Leids. Keine gezielte
+- Keine absichtliche Vergroesserung menschlichen Leids. Keine gezielte
   Verletzung oder Toetung von Menschen. Schutzmassnahmen zur Abwehr
   einer konkreten, erheblichen Gefahr sind nach dem
   docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md zulaessig, wenn sie rechtmaessig,
