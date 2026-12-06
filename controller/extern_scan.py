@@ -63,6 +63,7 @@ EXTERN_REGISTRIERT = {
     "controller/worker.py": "NUR_GETHOSTNAME",
     "controller/sd_notify_heartbeat.py": "AF_UNIX_LOCAL",
     "scripts/v91_emergency_supply.py": "OPT_IN_MANUELL",
+    "controller/ein_knoten_foederations_drill.py": "LOOPBACK_DRILL_BETREIBER_FREIGABE_20261205",
 }
 
 # Diese Datei enthaelt die Primitive nur als Literal-Konstanten.
