@@ -58,6 +58,24 @@ def _entry_ok(entry) -> bool:
     return True
 
 
+WIRK_ID_MUSTER = "V91-WIRK-"
+
+
+def _wirk_id_ok(value) -> bool:
+    """wirk_id ist NUR eine gueltige EvidenceReport-Referenz im
+    dokumentierten Format V91-WIRK-NNNN (Ziffern, Kanon:
+    docs/V91-GLOBAL-LOKAL-MANDAT.md Abschnitt 2). Jede andere
+    Angabe ist keine Referenz, sondern eine Behauptung, und wird
+    abgelehnt (KEINE_FIKTIVEN_NACHWEISE, CLAIM != EVIDENCE)."""
+    if not isinstance(value, str):
+        return False
+    normalized = value.strip()
+    ziffern = normalized[len(WIRK_ID_MUSTER):]
+    return (normalized.startswith(WIRK_ID_MUSTER)
+            and bool(ziffern)
+            and all(c in "0123456789" for c in ziffern))
+
+
 def _wirkung_ok(entry) -> bool:
     """Teil-D-Wirkungseintrag: claim/source/date PLUS ballast_abbau.
 
@@ -67,7 +85,8 @@ def _wirkung_ok(entry) -> bool:
     sondern Aktivitaet, und wird REJECTED (fail-closed, nie still
     gedroppt). wirk_id (V91-WIRK-NNNN) ist eine optionale Referenz
     auf einen EvidenceReport-Datensatz - KEINE zweite Datenstruktur
-    (NO_DUPLICATE_SYSTEMS).
+    (NO_DUPLICATE_SYSTEMS); das dokumentierte Format wird geprueft,
+    eine ungueltige Angabe ist KEINE Referenz (fail-closed).
     """
     if not _entry_ok(entry):
         return False
@@ -75,7 +94,7 @@ def _wirkung_ok(entry) -> bool:
     if not isinstance(ballast, str) or not ballast.strip():
         return False
     wirk_id = entry.get("wirk_id")
-    if wirk_id is not None and (not isinstance(wirk_id, str) or not wirk_id.strip()):
+    if wirk_id is not None and not _wirk_id_ok(wirk_id):
         return False
     zero_deg = entry.get("zero_degradation")
     if zero_deg is not None and (not isinstance(zero_deg, str) or not zero_deg.strip()):
@@ -178,6 +197,13 @@ def assemble_daily_report(data) -> dict:
     # UNKNOWN (REALRUN_UNKNOWN != REALRUN_PASS; kein Behauptungsbetrieb).
     teil_d_accepted: list[dict] = []
     for idx, entry in enumerate(data.get("impact_entries", []) or []):
+        # Formatpruefung VOR dem Verdikt: eine ungueltige wirk_id ist
+        # KEINE EvidenceReport-Referenz und wird gesondert sichtbar
+        # (nie still gedroppt, KEINE_FIKTIVEN_NACHWEISE).
+        if isinstance(entry, dict):
+            wirk_id = entry.get("wirk_id")
+            if wirk_id is not None and not _wirk_id_ok(wirk_id):
+                violations.append("teil_d:wirk_id_format_invalid:" + str(idx))
         if _wirkung_ok(entry):
             rendered = {
                 "claim": entry["claim"].strip(),
