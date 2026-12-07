@@ -148,6 +148,58 @@ class SteueraktionTest(unittest.TestCase):
         self.assertTrue(e["erlaubt"])
         self.assertEqual(e["semantik"], "ISOLIEREN_NICHT_ZERSTOEREN")
 
+    def test_ersetzen_ohne_eskalationsleiter_abgelehnt(self):
+        # Kanon #738: Isolieren vor Entsorgen. ERSETZEN (Entsorgen-
+        # Stufe) mit Betreiber-Freigabe, aber OHNE belegte Vorstufen
+        # wird ABGELEHNT (keine blinde Entsorgung).
+        e = pruefe_steueraktion(registry(), **antrag(aktion="ERSETZEN"))
+        self.assertFalse(e["erlaubt"])
+        self.assertIn("Eskalationsleiter", e["grund"])
+        self.assertFalse(e["eskalation_belegt"])
+
+    def test_ersetzen_mit_unvollstaendiger_eskalation_abgelehnt(self):
+        eskalation = {
+            "reparieren": "Reparatur geprueft: Ersatzteil vergriffen",
+            "heilen": "Konfiguration bereinigt, Wirkung unzureichend",
+        }
+        e = pruefe_steueraktion(
+            registry(), eskalation=eskalation, **antrag(aktion="ERSETZEN"))
+        self.assertFalse(e["erlaubt"])
+        self.assertIn("Eskalationsleiter", e["grund"])
+
+    def test_ersetzen_mit_belegter_eskalation_erlaubt(self):
+        eskalation = {
+            "reparieren": "Reparatur geprueft: Ersatzteil vergriffen",
+            "heilen": "Konfiguration bereinigt, Wirkung unzureichend",
+            "isolieren": "Isolierung 14 Tage erprobt, Last bleibt",
+        }
+        e = pruefe_steueraktion(
+            registry(), eskalation=eskalation, **antrag(aktion="ERSETZEN"))
+        self.assertTrue(e["erlaubt"])
+        self.assertTrue(e["eskalation_belegt"])
+
+    def test_abschalten_braucht_keinen_eskalationsleiter(self):
+        # ABSCHALTEN traegt die Semantik ISOLIEREN_NICHT_ZERSTOEREN
+        # (Stufe UNTERHALB von Entsorgen): Betreiber-Freigabe genuegt,
+        # das Eskalations-Gate gilt NUR der Entsorgen-Stufe ERSETZEN.
+        e = pruefe_steueraktion(registry(), **antrag(aktion="ABSCHALTEN"))
+        self.assertTrue(e["erlaubt"])
+        self.assertNotIn("eskalation_belegt", e)
+
+    def test_eskalation_unbelegte_stufe_fail_closed(self):
+        from controller.verbund_arbeitszyklus import eskalation_belegt
+        self.assertFalse(eskalation_belegt(None))
+        self.assertFalse(eskalation_belegt("repariert"))
+        self.assertFalse(eskalation_belegt({}))
+        self.assertFalse(eskalation_belegt({"reparieren": " ",
+                                           "heilen": "x",
+                                           "isolieren": "y"}))
+        self.assertFalse(eskalation_belegt({"reparieren": 1,
+                                            "heilen": "x",
+                                            "isolieren": "y"}))
+        self.assertTrue(eskalation_belegt({
+            "reparieren": "x", "heilen": "y", "isolieren": "z"}))
+
     def test_unbekannter_peer_abgelehnt(self):
         e = pruefe_steueraktion(registry(), **antrag(peer_id="fremd"))
         self.assertFalse(e["erlaubt"])
