@@ -1,0 +1,57 @@
+{
+  "schema_version": "v91.modulvertrag.v1",
+  "vertrag_id": "modul-vertrag-kreislauf-20261205",
+  "modul": "KREISLAUF",
+  "ziel": "Kreislauffaehige Ressourcennutzung (Wasser, Material, Elektroschrott)",
+  "messgroessen": [
+    {
+      "name": "zisternenstand_l",
+      "einheit": "l",
+      "quelle": "NICHT_VERFUEGBAR",
+      "status": "NICHT_GEPRUEFT",
+      "messgrenze": "Basisablesung Alsfeld (Operator-Schritt Teil D, Betreiber)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    },
+    {
+      "name": "material_wiederverwendung_kg",
+      "einheit": "kg",
+      "quelle": "NICHT_VERFUEGBAR",
+      "status": "NICHT_GEPRUEFT",
+      "messgrenze": "keine Waage/Buchung vor Ort",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    },
+    {
+      "name": "e_schrott_recyclingquote",
+      "einheit": "anteil [0,1]",
+      "quelle": "VERFUEGBAR",
+      "status": "VERFUEGBAR",
+      "messgrenze": "EU-Batterieverordnung-Lagebild (Strukturdaten-Set auf main, keine Eigenmessung)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    }
+  ],
+  "kennzahl": {
+    "name": "kreislaufquote",
+    "formel": "wiederverwendete Menge / Gesamtmenge",
+    "vergleichsregel": "nur bei gleicher Stoffgruppe und gleichem Erfassungszeitraum"
+  },
+  "aktionen": "BETREIBER_AUTORISIERT",
+  "uas_record": {
+    "schema_version": "113.0.0",
+    "action_ref": "uas://modulvertrag/kreislauf-20261205"
+  },
+  "items": [
+    {
+      "claim": "Zisternenstand ist messbar, sobald der Betreiber die Basisablesung liefert",
+      "status": "VORSCHLAG",
+      "evidence": [],
+      "note": "Operator-Schritt Teil D, WIRKUNG VOR AKTIVITAET"
+    },
+    {
+      "claim": "Recyclingquote nach EU-Batterieverordnung wurde als Lagebild eingecheckt",
+      "status": "BELEGT",
+      "evidence": ["/docs/structure-reviews/eu-batterieverordnung-recycling-kreislauf-2026.json"],
+      "note": "LAGEBILD != MESSUNG"
+    }
+  ],
+  "bekannte_grenzen": "Lagebilder sind Strukturdaten, keine Betreiber-Messreihen"
+}

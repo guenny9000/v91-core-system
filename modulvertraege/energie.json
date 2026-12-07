@@ -1,0 +1,57 @@
+{
+  "schema_version": "v91.modulvertrag.v1",
+  "vertrag_id": "modul-vertrag-energie-20261205",
+  "modul": "ENERGIE",
+  "ziel": "Versorgungssicherheit und Wirkungsgrad",
+  "messgroessen": [
+    {
+      "name": "e_gesamt_kwh",
+      "einheit": "kWh",
+      "quelle": "NICHT_VERFUEGBAR",
+      "status": "NICHT_GEPRUEFT",
+      "messgrenze": "Zaehler vor Ort (Issue #101 Alsfeld)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    },
+    {
+      "name": "e_nutz_kwh",
+      "einheit": "kWh",
+      "quelle": "NICHT_VERFUEGBAR",
+      "status": "NICHT_GEPRUEFT",
+      "messgrenze": "Zaehler vor Ort (Issue #101 Alsfeld)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    },
+    {
+      "name": "erneuerbar_anteil_erzeugung",
+      "einheit": "anteil [0,1]",
+      "quelle": "VERFUEGBAR",
+      "status": "VERFUEGBAR",
+      "messgrenze": "ANBIETERWERT != EIGENE MESSUNG (Energy-Charts/ENTSO-E, RESOURCE_DAILY)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    }
+  ],
+  "kennzahl": {
+    "name": "eta",
+    "formel": "E_nutz / E_gesamt",
+    "vergleichsregel": "nur bei gleicher Systemgrenze und vergleichbaren Zeit-/Lastbedingungen"
+  },
+  "aktionen": "BETREIBER_AUTORISIERT",
+  "uas_record": {
+    "schema_version": "113.0.0",
+    "action_ref": "uas://modulvertrag/energie-20261205"
+  },
+  "items": [
+    {
+      "claim": "Erneuerbar-Anteil der Erzeugung wird taeglich ueber RESOURCE_DAILY abgerufen und ins Ledger gestellt",
+      "status": "BELEGT",
+      "evidence": ["ledger::energy-charts-seq-12"],
+      "note": "ANBIETERWERT != EIGENE MESSUNG"
+    },
+    {
+      "claim": "eta ist mit lokalen Zaehlern messbar",
+      "status": "NICHT GEPRÜFT",
+      "evidence": [],
+      "note": "Zaehlerdaten fehlen bis Betreiber-Messpfad #101"
+    }
+  ],
+  "bekannte_grenzen": "KATALOG != SENSOR; Systemgrenze muss je Vergleich dokumentiert werden"
+}
