@@ -15,6 +15,11 @@ Disziplin (fail-closed):
 - STEUERAKTION NUR MIT EXPLIZITER CAPABILITY: unbekannte Peers,
   unbekannte Aktionen, abgelaufene oder widerrufene Identitaeten
   werden ABGELEHNT, nie stillschweigend erweitert.
+- ERSETZEN NUR NACH ESKALATIONSLEITER: die Entsorgen-Stufe des
+  Vertrags verlangt ZUSAETZLICH zur Betreiber-Freigabe belegte
+  Vorstufen (reparieren/heilen/isolieren, Kanon #738: Reparieren
+  vor Abschalten, Heilen vor Isolieren, Isolieren vor Entsorgen);
+  fehlen sie, wird ABGELEHNT (keine blinde Entsorgung).
 - ABSCHALTEN == ISOLIEREN: keine Zerstoerung; Vollzug realer
   Eingriffe bleibt Betreiber-/Adapter-Aktion, dieses Modul
   entscheidet nur (ENTSCHEIDUNG != VOLLZUG).
@@ -51,6 +56,16 @@ STEUERAKTIONEN: Tuple[str, ...] = (
 # Aktionen, die zusaetzlich eine dokumentierte Betreiber-Freigabe
 # im Registry-Eintrag verlangen (keine Automation der Abschaltung).
 BETREIBER_FREIGABE_PFLICHT: Tuple[str, ...] = ("ABSCHALTEN", "ERSETZEN")
+
+# Eskalationsleiter (Kanon: docs/V91-WILLE-ABGRUND-DIREKTIVE-20261203.md,
+# zugeordnet auf KEIN-TOETEN Art. 5 + BASIC-NEEDS-ANHANG): Reparieren
+# vor Abschalten, Heilen vor Isolieren, Isolieren vor Entsorgen.
+# ERSETZEN ist die Entsorgen-Stufe dieses Vertrags (ABSCHALTEN traegt
+# die Semantik ISOLIEREN_NICHT_ZERSTOEREN und bleibt die Stufe
+# darunter); ERSETZEN verlangt deshalb ZUSAETZLICH zur Betreiber-
+# Freigabe JEDE belegte Vorstufe. KEINE blinde Entsorgung
+# (ESKALATIONSLEITER == ANTRAGS-PFLICHT != VOLLZUG).
+ESKALATIONS_VORSTUFEN: Tuple[str, ...] = ("reparieren", "heilen", "isolieren")
 
 UNBEKANNT = "UNKNOWN"
 
@@ -155,6 +170,21 @@ def wirksamkeit(datensatz: Mapping[str, Any]) -> str:
 # ------------------------------------------------- Steueraktion (Adapter)
 
 
+def eskalation_belegt(eskalation) -> bool:
+    """Eskalationsleiter-Beleg: JEDE Vorstufe (reparieren/heilen/
+    isolieren) braucht ein dokumentiertes Ergebnis. Fehlt eine
+    Stufe, ist sie leer oder kein Text, ist die Leiter NICHT
+    begangen und ERSETZEN wird abgelehnt (fail-closed; BELEGT ==
+    dokumentierte Pruefung, NICHT_GEPRUEFT != ERLEDIGT)."""
+    if not isinstance(eskalation, Mapping):
+        return False
+    for stufe in ESKALATIONS_VORSTUFEN:
+        eintrag = eskalation.get(stufe)
+        if not isinstance(eintrag, str) or not eintrag.strip():
+            return False
+    return True
+
+
 def pruefe_steueraktion(
     registry: Mapping[str, Any],
     *,
@@ -165,6 +195,7 @@ def pruefe_steueraktion(
     wirkungsradius: str,
     rollback: str,
     jetzt: float,
+    eskalation: Optional[Mapping[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Autorisierungs-Entscheidung fuer eine Steueraktion. Fail-closed.
 
@@ -200,6 +231,10 @@ def pruefe_steueraktion(
             grund = "Rollback-Plan fehlt"
         elif aktion in BETREIBER_FREIGABE_PFLICHT and peer.get("freigabe_betreiber") is not True:
             grund = f"Betreiber-Freigabe fehlt fuer {aktion}"
+        elif (aktion == "ERSETZEN"
+              and not eskalation_belegt(eskalation)):
+            grund = ("Eskalationsleiter nicht belegt fuer ERSETZEN "
+                     "(reparieren/heilen/isolieren vor Entsorgen, Kanon #738)")
         else:
             erlaubt = True
 
@@ -212,6 +247,8 @@ def pruefe_steueraktion(
     }
     if aktion == "ABSCHALTEN" and erlaubt:
         entscheidung["semantik"] = "ISOLIEREN_NICHT_ZERSTOEREN"
+    if aktion == "ERSETZEN":
+        entscheidung["eskalation_belegt"] = eskalation_belegt(eskalation)
     return audit_eintrag(entscheidung)
 
 
