@@ -27,6 +27,15 @@ deterministischen, NUR LESENDEN Code mit Tests.
   UNVERAENDERT mit Begruendung. Der Guard schreibt NIE (NUR_LESER);
   der Append bleibt Alleinverbindlichkeit der Adapter plus
   `controller/ledger.py`.
+- SEQUENZ IN EINEM BATCH (Haertung 07.12.2026): Betreiber-Regel 4
+  gilt VOR JEDEM Append, also auch zwischen den Kandidaten EINES
+  Aufrufs. Ein mit ANHAENGEN entschiedener Kandidat wird intern zum
+  prospektiven letzten Record seiner (metrik, region); ein spaeterer
+  Kandidat desselben Batches mit EXAKT identischem wert UND quelle_ts
+  wird UNVERAENDERT entschieden. Vor der Haertung erhielten zwei
+  identische Kandidaten im selben Batch BEIDE ANHAENGEN (gemessene
+  In-Batch-Luecke). Die Pflege betrifft NUR die interne Vergleichsmappe
+  des Aufrufs; NUR_LESER bleibt unberuehrt (Ledger-Datei unveraendert).
 - CLI: `--self-check` (kein Netz, kein Ledger), `--check JSON --ledger
   PFAD` (Entscheidung, exit 0 auch bei UNVERAENDERT; 1 Eingabefehler,
   3 Ledgerfehler).
@@ -37,6 +46,8 @@ deterministischen, NUR LESENDEN Code mit Tests.
   Jeder (fehlgeschlagene) ABRUF ist ein eigenes Ereignis und bleibt
   dokumentiert (Adapter-Vertrag: EIN ABRUF -> EIN Record);
   wert null ist kein Beweis fuer 'unveraendert' (UNKNOWN != PASS).
+  Das gilt auch INNERHALB eines Batches: zwei UNKNOWN-Kandidaten
+  bleiben beide ANHAENGEN (UNCHANGED).
 - Ein VALID-Kandidat nach UNKNOWN-Vorrecord ist immer ANHAENGEN.
 - Nur (metrik, region)-Paare im SELBEN Ledger zaehlen als Vorrecord.
 - GUARD != MESSUNG: der Guard produziert keine Werte
@@ -45,7 +56,8 @@ deterministischen, NUR LESENDEN Code mit Tests.
 ## Grenzen
 
 - NUR LESER: kein Schreiben, kein Sperren, kein Loeschen
-  (ISOLATE_NOT_DESTROY).
+  (ISOLATE_NOT_DESTROY). Die In-Batch-Sequenzpflege ist NUR eine
+  interne Vergleichsmappe, KEIN Schreiben.
 - Vergleicht nur die LETZTEN Records je (metrik, region); Aenderungen
   mitten in der Historie sind kein Anhaenge-Kriterium (Kette bleibt
   Massstab).
