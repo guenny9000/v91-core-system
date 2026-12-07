@@ -154,6 +154,63 @@ class ResourceDailyGuardTests(unittest.TestCase):
         aktionen = [e["aktion"] for e in ergebnisse]
         self.assertEqual(aktionen, ["UNVERAENDERT", "ANHAENGEN"])
 
+    # -- In-Batch-Sequenz (Haertung 07.12.2026) --------------------------
+
+    def test_in_batch_duplikat_wird_unveraendert(self):
+        """Regel 4 gilt VOR JEDEM Append: Zwei EXAKT identische
+        VALID-Kandidaten im SELBEN Batch -> [ANHAENGEN, UNVERAENDERT]
+        (vor der Haertung: beide ANHAENGEN = gemessene Luecke)."""
+        ergebnisse = guard.entscheide(
+            self.ledger_pfad, [_valid_payload(), _valid_payload()])
+        aktionen = [e["aktion"] for e in ergebnisse]
+        self.assertEqual(aktionen, ["ANHAENGEN", "UNVERAENDERT"])
+
+    def test_in_batch_dreifach_nur_ein_anhaengen(self):
+        """Drei EXAKT identische Kandidaten -> genau EIN ANHAENGEN."""
+        ergebnisse = guard.entscheide(
+            self.ledger_pfad,
+            [_valid_payload(), _valid_payload(), _valid_payload()])
+        aktionen = [e["aktion"] for e in ergebnisse]
+        self.assertEqual(aktionen,
+                         ["ANHAENGEN", "UNVERAENDERT", "UNVERAENDERT"])
+
+    def test_in_batch_wertwechsel_dann_gleich(self):
+        """Aenderung zwischendurch: [w1, w2, w2] ->
+        [ANHAENGEN, ANHAENGEN, UNVERAENDERT] (Sequenz zaehlt)."""
+        ergebnisse = guard.entscheide(self.ledger_pfad, [
+            _valid_payload(wert=50000.1),
+            _valid_payload(wert=50100.2),
+            _valid_payload(wert=50100.2),
+        ])
+        aktionen = [e["aktion"] for e in ergebnisse]
+        self.assertEqual(aktionen,
+                         ["ANHAENGEN", "ANHAENGEN", "UNVERAENDERT"])
+
+    def test_in_batch_unknown_bleibt_angefuegt(self):
+        """UNKNOWN-Kandidaten werden auch im selben Batch NICHT
+        unterdrueckt: jeder Abruf bleibt dokumentiert (UNCHANGED)."""
+        ergebnisse = guard.entscheide(
+            self.ledger_pfad, [_unknown_payload(), _unknown_payload()])
+        aktionen = [e["aktion"] for e in ergebnisse]
+        self.assertEqual(aktionen, ["ANHAENGEN", "ANHAENGEN"])
+
+    def test_in_batch_sequenz_schreibt_nie(self):
+        """NUR_LESER trotz Sequenzpflege: Ledger-Datei unveraendert,
+        auch wenn interne Mappe weitergefuehrt wird."""
+        self._anhaengen(_valid_payload(wert=50000.1))
+        vor = os.path.getsize(self.ledger_pfad)
+        guard.entscheide(self.ledger_pfad, [
+            _valid_payload(wert=50100.2),
+            _valid_payload(wert=50100.2),
+        ])
+        self.assertEqual(os.path.getsize(self.ledger_pfad), vor)
+
+    def test_self_check_meldet_in_batch_sequenz(self):
+        """self_check dokumentiert die Batch-Sequenz ehrlich."""
+        antwort = guard.self_check()
+        self.assertTrue(antwort["in_batch_sequenz"])
+        self.assertIn("je Append", antwort["regel"])
+
     def test_cli_self_check(self):
         """CLI --self-check: kein Ledger, kein Netz, exit 0."""
         import subprocess
