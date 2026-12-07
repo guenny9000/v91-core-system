@@ -15,7 +15,7 @@ nur Kurzmeldung 'unveraendert').
 
 Bisher war diese Regel nur Lauf-Doktrin (vom ausfuehrenden Agenten
 per Hand befolgt), nirgends gepruefter Code. Dieser Baustein
-verriegelt sie als deterministische, NUR LESENDE Entscheidungsfunktion.
+verriegelt sie als deterministische, NUR LESENDEN Entscheidungsfunktion.
 
 REUSE-Abgrenzung (NO_DUPLICATE_SYSTEMS):
 - controller/ledger.py bleibt ALLEINVERBINDLICH fuer Kette und Append;
@@ -33,19 +33,28 @@ Verbindliche Regeln:
 - EXAKTER Vergleich: wert und quelle_ts muessen EXAKT identisch sein
   (KEINE Toleranz, KEINE Rundung, KEINE_STUMME_KORREKTUR).
 - Nur (metrik, region)-Paare im SELBEN Ledger zaehlen als Vorrecord.
+- SEQUENZ IN EINEM BATCH (Haertung 07.12.2026): Die Regel gilt VOR
+  JEDEM Append, also auch zwischen den Kandidaten EINES Aufrufs. Ein
+  mit ANHAENGEN entschiedener Kandidat wird intern zum prospektiven
+  letzten Record seiner (metrik, region); ein spaeterer Kandidat
+  desselben Batches mit EXAKT identischem wert UND quelle_ts wird
+  UNVERAENDERT entschieden (vorher wurden beide angehaengt, das war
+  eine gemessene In-Batch-Luecke). Die interne Mappe ist KEIN
+  Schreiben; NUR_LESER bleibt unberuehrt.
 - UNKNOWN-Records (status NICHT_GEPRUEFT, wert null) werden NIE als
   Duplikat unterdrueckt: jeder (fehlgeschlagene) ABRUF ist ein
   eigenes Ereignis und bleibt zu dokumentieren (Adapter-Vertrag:
   EIN ABRUF -> EIN Record). wert null + quelle_ts null sind kein
   Beweis fuer 'unveraendert' (UNKNOWN != PASS).
 - Ein Kandidat mit status NICHT_GEPRUEFT wird daher IMMER als
-  ANHAENGEN entschieden.
+  ANHAENGEN entschieden (auch mehrfach im selben Batch).
 - Fail-closed: ist die Kette INVALID, wirft der Guard (KEIN
   Entscheid auf kaputtem Fundament, kein Stillschweigen).
 
 Ehrliche Grenzen (bindend):
 - NUR LESER: dieses Modul schreibt nie, sperrt nie, loescht nie
-  (ISOLATE_NOT_DESTROY).
+  (ISOLATE_NOT_DESTROY). Die Batch-Sequenzpflege geschieht NUR in der
+  internen Vergleichsmappe des jeweiligen Aufrufs.
 - Vergleicht NUR die letzten Records; aeltere Veraenderungen in der
   Mitte der Historie zaehlen nicht (die Kette bleibt Massstab).
 - KEIN Daemon, kein Scheduler, kein Netz (SCRIPTED != RUNNING);
@@ -78,8 +87,8 @@ AKTION_UNVERAENDERT = "UNVERAENDERT"
 
 HONESTY_LIMITS = (
     "NUR_LESER, EXAKTER_VERGLEICH (KEINE Toleranz), UNKNOWN != PASS, "
-    "KEIN Daemon, GUARD != MESSUNG, Kette bleibt Massstab "
-    "(verify_chain fail-closed)"
+    "BATCH_SEQUENZ (Regel gilt vor JEDEM Append), KEIN Daemon, "
+    "GUARD != MESSUNG, Kette bleibt Massstab (verify_chain fail-closed)"
 )
 
 # Pflichtfelder eines Kandidaten (Adapter-Vertrag energy_charts/who_gho).
@@ -151,7 +160,17 @@ def ist_duplikat(letzter: Optional[dict[str, Any]], kandidat: dict[str, Any]) ->
 
 
 def entscheide(ledger_path: str, kandidaten: list) -> list[dict[str, Any]]:
-    """Je Kandidat: ANHAENGEN oder UNVERAENDERT (KEIN Schreiben)."""
+    """Je Kandidat: ANHAENGEN oder UNVERAENDERT (KEIN Schreiben).
+
+    SEQUENZ IN EINEM BATCH (Haertung 07.12.2026): Betreiber-Regel 4
+    gilt VOR JEDEM Append. Ein mit ANHAENGEN entschiedener Kandidat
+    wird daher intern zum prospektiven letzten Record seiner
+    (metrik, region), damit ein spaeterer, EXAKT identischer Kandidat
+    im SELBEN Batch UNVERAENDERT wird (vorher: beide ANHAENGEN =
+    gemessene In-Batch-Luecke). Die Pflege betrifft NUR die interne
+    Vergleichsmappe dieses Aufrufs; die Ledger-Datei wird nicht
+    beruehrt (NUR_LESER bleibt verriegelt).
+    """
     if not isinstance(kandidaten, list):
         raise ValueError("kandidaten muss eine JSON-Liste sein")
     letzte = letzter_record_je_metrik(ledger_path)
@@ -161,6 +180,8 @@ def entscheide(ledger_path: str, kandidaten: list) -> list[dict[str, Any]]:
         schluessel = (kandidat["metrik"], kandidat["region"])
         vorrecord = letzte.get(schluessel)
         duplikat = ist_duplikat(vorrecord, kandidat)
+        if not duplikat:
+            letzte[schluessel] = kandidat
         entscheidungen.append({
             "metrik": kandidat["metrik"],
             "region": kandidat["region"],
@@ -180,8 +201,10 @@ def self_check() -> dict[str, Any]:
     return {
         "schema": "v91.resource_daily_guard.selfcheck.v1",
         "aktionen": sorted([AKTION_ANHAENGEN, AKTION_UNVERAENDERT]),
-        "regel": "wert UND quelle_ts exakt identisch -> UNVERAENDERT",
+        "regel": ("wert UND quelle_ts exakt identisch -> UNVERAENDERT, "
+                  "je Append auch innerhalb eines Batches"),
         "unknown_wird_duplikat": False,
+        "in_batch_sequenz": True,
         "schreibt": False,
         "betrieb": NICHT_GEPRUEFT,
     }
