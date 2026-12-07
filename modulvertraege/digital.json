@@ -1,0 +1,57 @@
+{
+  "schema_version": "v91.modulvertrag.v1",
+  "vertrag_id": "modul-vertrag-digital-20261205",
+  "modul": "DIGITAL",
+  "ziel": "Verfuegbarkeit, Integritaet und Wiederherstellbarkeit",
+  "messgroessen": [
+    {
+      "name": "dienst_verfuegbarkeit_zeitfenster",
+      "einheit": "verfuegbar/gesamt im genannten Zeitfenster",
+      "quelle": "VERFUEGBAR",
+      "status": "VERFUEGBAR",
+      "messgrenze": "Zeitfenster muss explizit genannt werden (KEIN pauschaler Dauerbetriebs-Claim)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    },
+    {
+      "name": "fehlerquote_mit_nenner",
+      "einheit": "fehler/gesamt",
+      "quelle": "VERFUEGBAR",
+      "status": "VERFUEGBAR",
+      "messgrenze": "Nenner muss genannt werden (Workload-Nenner-Regel)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    },
+    {
+      "name": "gemessene_recovery_zeit",
+      "einheit": "s",
+      "quelle": "NICHT_VERFUEGBAR",
+      "status": "NICHT_GEPRUEFT",
+      "messgrenze": "Restore-Test auf echtem Host steht aus (Betreiber)",
+      "kalibrierstatus": "NICHT_GEPRUEFT"
+    }
+  ],
+  "kennzahl": {
+    "name": "verfuegbarkeit",
+    "formel": "verfuegbar / gesamt (im Zeitfenster)",
+    "vergleichsregel": "nur bei identischem Zeitfenster und identischem Dienstumfang"
+  },
+  "aktionen": "BETREIBER_AUTORISIERT",
+  "uas_record": {
+    "schema_version": "113.0.0",
+    "action_ref": "uas://modulvertrag/digital-20261205"
+  },
+  "items": [
+    {
+      "claim": "CI-Stand wird je Head am exakten Commit geprueft",
+      "status": "BELEGT",
+      "evidence": ["https://github.com/guenny9000/v91-core-system/actions"],
+      "note": "CI_PASS != PRODUCTION"
+    },
+    {
+      "claim": "Recovery-Zeit wurde gemessen",
+      "status": "NICHT GEPRÜFT",
+      "evidence": [],
+      "note": "Restore-Drill auf echtem Host offen (DESIGN != DEPLOYED)"
+    }
+  ],
+  "bekannte_grenzen": "CI-Evidenz ist Runner-Evidenz; WINDOWS != POSIX bleibt separat zu pruefen"
+}
