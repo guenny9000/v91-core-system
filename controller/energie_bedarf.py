@@ -2,7 +2,7 @@
 V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
 ---------------------------------------------------------------------
 STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
-AXIOM: Schoepfung dient dem Erhalt, der Regeneration und der Zukunft.
+AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
 ---------------------------------------------------------------------
 MAX-BEST Energie-Bedarfsrechnung (ENERGIE_BEDARF_V1): ausfuehrbare
 Form von docs/V91-ENERGIE-BEDARF-V1.md. Fachkontext: Garten Edendorf
@@ -107,7 +107,12 @@ def gleichzeitige_last_kw(bedarf_kwh_tag_wert, gleichzeitigkeit):
     b = _zahl(bedarf_kwh_tag_wert, "bedarf_kwh_tag", minimum=0)
     gf = _zahl(gleichzeitigkeit, "gleichzeitigkeit", minimum=0, maximum=1, strikt_min=True)
     if b is None or gf is None:
-        return {"wert": NICHT_GEPRUEFT, "status": "NICHT_GEPRUEFT, "einheit": "kW", "methode": "ANSATZ_FLACHMITTEL_G_FAKTOR"}
+        return {
+            "wert": NICHT_GEPRUEFT,
+            "status": "NICHT_GEPRUEFT",
+            "einheit": "kW",
+            "methode": "ANSATZ_FLACHMITTEL_G_FAKTOR",
+        }
     return {"wert": b / 24.0 * gf, "status": "VALID", "einheit": "kW", "methode": "ANSATZ_FLACHMITTEL_G_FAKTOR"}
 
 
