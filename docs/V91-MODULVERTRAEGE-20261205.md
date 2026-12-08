@@ -213,6 +213,35 @@ Grundsaetze (fail-closed, REUSE statt Neubau):
 }
 ```
 
+## Evidenz-Aufloesung (08.12.2026, Abendlauf)
+
+`ledger::`-Referenzen in BELEGT-Items sind ab sofort maschinell
+aufloesbar (Issue #526: PUEFBARE Modulvertraege):
+
+```
+python -m controller.modulvertrag --evidenz VERTRAG_JSON [LEDGER_VERZ]
+```
+
+- NUR LESSEND, fail-closed, kein Netz, keine Provider-Dienste.
+- Referenzform: `ledger::<ledger-name>-seq-<n>`; aufgeloest wird gegen
+  die EINE Datei `<name>*.jsonl` im Ledger-Verzeichnis (Standard
+  `docs/ledgers`). Kein Treffer, mehrere Treffer, kaputte Kette
+  (verify_chain aus controller/ledger.py, REUSE) oder fehlende seq
+  sind BELEG_LUECKE => Exit 1 (UNKNOWN != PASS, KEINE_STUMME_KORREKTUR).
+- Erfolg: BELEGT_VERIFIZIERT. Das bedeutet ausschliesslich
+  REFERENZ_VERIFIZIERT != CLAIM_WAHR: der Record existiert in einer
+  verifizierten Kette; der inhaltliche Wahrheitsgehalt des Claims
+  wird dadurch NICHT geprueft.
+- URL-, Pfad-, SHA-256- und andere Referenzformate bleiben durch
+  diesen Baustein NICHT_GEPRUEFT (KEIN_NETZ_IM_MODULKERN, kein
+  zweiter Pfad-Kanon); sie sind keine Luecke, aber auch kein Nachweis.
+- Items ohne Status BELEGT bleiben UNBERUEHRT (Bewertungssache des
+  Kanons, nicht dieses Bausteins).
+- Beispiel Bestand: `modulvertraege/energie.json` Referenz
+  `ledger::energy-charts-seq-12` loest gegen
+  `docs/ledgers/energy-charts-pilot-2026-11-29.jsonl` auf
+  (erneuerbar_anteil_erzeugung, ANBIETERWERT != EIGENE MESSUNG).
+
 ## Betrieb
 
 - Pruefung: `python -m controller.modulvertrag --check docs/V91-MODULVERTRAEGE-20261205.json`
