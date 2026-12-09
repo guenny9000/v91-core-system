@@ -260,3 +260,25 @@ python -m controller.modulvertrag --evidenz VERTRAG_JSON [LEDGER_VERZ]
   bleiben nachvollziehbar (append-only-Denkweise, ISOLATE_NOT_DESTROY).
 - Keine zweiten Ledger, keine zweite Statusschnittstelle
   (NO_DUPLICATE_SYSTEMS).
+
+## Register-Evidenz-Gesamtpruefung (09.12.2026, Abendlauf)
+
+- Ein Aufruf prueft das GESAMTE Register in einem NUR-LESENDEN Lauf:
+  `python -m controller.modulvertrag --evidenz-register modulvertraege [LEDGER_VERZ]`
+  (Standard LEDGER_VERZ=docs/ledgers; Exit 0 gueltig / 1 Luecke oder
+  ungueltig / 2 Aufruffehler).
+- Reihenfolge fail-closed: ZUERST Struktur, vertrag_id-Eindeutigkeit
+  und Modul-Abdeckung (pruefe_register) - ist das Register ungueltig,
+  wird KEINE Evidenz ausgewertet (kein halber Erfolg). Erst ein
+  strukturell gueltiges Register wird je Datei auf Evidenz geprueft
+  (pruefe_evidenz); jede BELEG_LUECKE macht den Gesamtaufruf False
+  (fail-closed dominiert, KEINE_STUMME_KORREKTUR).
+- REUSE statt Zweitbau: die Funktion ruft NUR pruefe_register und
+  pruefe_evidenz auf; keine zweite Vertrags-, Ledger- oder
+  Pfad-Schnittstelle (NO_DUPLICATE_SYSTEMS).
+- Bericht: je Vertragsdatei vertrag_id, modul, ok und die vier
+  Zaehlergebnisse (BELEGT_VERIFIZIERT / BELEG_LUECKE /
+  NICHT_GEPRUEFT / UNBERUEHRT) plus Gesamtsummen und die
+  Modul-Abdeckung. REFERENZ_VERIFIZIERT != CLAIM_WAHR und
+  GESAMTLAUF != ENTSCHEIDUNG bleiben unveraendert: der Bericht
+  zaehlt und prueft, er bewertet nicht und greift nie ein.
