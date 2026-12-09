@@ -40,6 +40,14 @@ Prinzipien (fail-closed):
   (fail-closed, KEINE_STUMME_KORREKTUR). URL-/Pfad-Referenzen
   bleiben durch diesen Baustein NICHT_GEPRUEFT
   (KEIN_NETZ_IM_MODULKERN, kein zweiter Pfad-Kanon).
+- Register-Evidenz-Gesamtpruefung (09.12.2026, Abendlauf):
+  pruefe_register_evidenz prueft ein GESAMTES Register in einem
+  NUR-LESENDEN Lauf: zuerst Struktur/Eindeutigkeit/Abdeckung
+  (pruefe_register), dann je Vertrag die Evidenz-Aufloesung
+  (pruefe_evidenz). Ein ungueltiges Register wird nie halb
+  ausgewertet; jede BELEG_LUECKE macht den Gesamtaufruf False
+  (fail-closed dominiert). REUSE beider Bestandsbausteine, keine
+  zweite Schnittstelle (NO_DUPLICATE).
 """
 from __future__ import annotations
 
@@ -482,6 +490,71 @@ def pruefe_evidenz(vertrag: Any, ledger_verz: Any) -> Tuple[bool, List[str], Dic
     return (not fehler_liste), fehler_liste, bericht
 
 
+def pruefe_register_evidenz(pfad: Any, ledger_verz: Any) -> Tuple[bool, List[str], Dict[str, Any]]:
+    """Register-Evidenz-Gesamtpruefung (NUR LESSEND, Issue #526).
+
+    Prueft ein GESAMTES Register in einem Lauf: ZUERST Struktur,
+    vertrag_id-Eindeutigkeit und Modul-Abdeckung (pruefe_register),
+    dann je Vertragsdatei die Evidenz-Aufloesung (pruefe_evidenz).
+
+    REUSE statt Zweitbau: diese Funktion ruft NUR die Bestandsbausteine
+    auf und legt KEINE zweite Vertrags-, Ledger- oder Pfad-Schnittstelle
+    an (NO_DUPLICATE).
+
+    Fail-closed Reihenfolge:
+    - Ist das Register strukturell ungueltig (ungueltige Datei,
+      doppelte vertrag_id, leeres Verzeichnis), wird KEINE Evidenz
+      ausgewertet: kein halber Erfolg (UNKNOWN != PASS,
+      KEINE_STUMME_KORREKTUR).
+    - Erst ein strukturell gueltiges Register wird je Datei auf
+      Evidenz geprueft; jede BELEG_LUECKE macht den Gesamtaufruf
+      False (fail-closed dominiert).
+
+    Rueckgabe: (ok, fehler_liste, bericht). bericht enthaelt
+    'register' (Abdeckung aus pruefe_register), 'dateien' (je
+    Vertragsdatei: vertrag_id, modul, ok, Zaehlergebnisse) und
+    'summen' (ueber alle Dateien). REFERENZ_VERIFIZIERT !=
+    CLAIM_WAHR bleibt unveraendert; der Bericht zaehlt und prueft,
+    er bewertet nicht und greift nie ein (GESAMTLAUF !=
+    ENTSCHEIDUNG, KLASSIFIKATION != EINGRIFF).
+    """
+    bericht: Dict[str, Any] = {
+        "register": {},
+        "dateien": {},
+        "summen": {
+            EV_BELEGT_VERIFIZIERT: 0,
+            EV_BELEG_LUECKE: 0,
+            EV_NICHT_GEPRUEFT: 0,
+            EV_UNBERUEHRT: 0,
+        },
+    }
+    reg_ok, reg_fehler, abdeckung = pruefe_register(pfad)
+    bericht["register"] = abdeckung
+    fehler_liste: List[str] = list(reg_fehler)
+    if not reg_ok:
+        return False, fehler_liste, bericht
+    basis = pathlib.Path(pfad)
+    for datei in sorted(basis.glob("*.json")):
+        try:
+            vertrag = json.loads(datei.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            fehler_liste.append(datei.name + ": nicht lesbar: " + str(exc))
+            continue
+        ev_ok, ev_fehler, ev_bericht = pruefe_evidenz(vertrag, ledger_verz)
+        bericht["dateien"][datei.name] = {
+            "vertrag_id": vertrag.get("vertrag_id") if isinstance(vertrag, dict) else None,
+            "modul": vertrag.get("modul") if isinstance(vertrag, dict) else None,
+            "ok": ev_ok,
+            EV_BELEGT_VERIFIZIERT: ev_bericht[EV_BELEGT_VERIFIZIERT],
+            EV_BELEG_LUECKE: ev_bericht[EV_BELEG_LUECKE],
+            EV_NICHT_GEPRUEFT: ev_bericht[EV_NICHT_GEPRUEFT],
+            EV_UNBERUEHRT: ev_bericht[EV_UNBERUEHRT],
+        }
+        for key in bericht["summen"]:
+            bericht["summen"][key] += ev_bericht[key]
+        fehler_liste.extend(datei.name + ": " + f for f in ev_fehler)
+    return (not fehler_liste), fehler_liste, bericht
+
 def _cli(argv: List[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args and args[0] == "--evidenz":
@@ -516,9 +589,42 @@ def _cli(argv: List[str] | None = None) -> int:
         for fehler_text in fehler:
             print("MODULVERTRAG_FEHLER " + fehler_text)
         return 0 if ok else 1
+    if args and args[0] == "--evidenz-register":
+        rest = args[1:]
+        if len(rest) not in (1, 2):
+            print(
+                "Aufruf: python -m controller.modulvertrag --evidenz-register VERZEICHNIS"
+                " [LEDGER_VERZ] (NUR LESSEND, Standard LEDGER_VERZ=docs/ledgers)"
+            )
+            return 2
+        register_pfad = pathlib.Path(rest[0])
+        ledger_verz = pathlib.Path(rest[1]) if len(rest) == 2 else pathlib.Path("docs/ledgers")
+        ok, fehler, bericht = pruefe_register_evidenz(register_pfad, ledger_verz)
+        abdeckung = bericht.get("register", {})
+        print("MODULVERTRAG_REGISTER_EVIDENZ " + ("GUELTIG" if ok else "UNGUELTIG"))
+        for modul in abdeckung.get("module_gefunden", []):
+            print("  MODUL_GEFUNDEN " + modul)
+        for modul in abdeckung.get("module_fehlend", []):
+            print("  MODUL_NICHT_GEFUNDEN " + modul + " (ehrlich, kein Vertrag erfunden)")
+        summen = bericht.get("summen", {})
+        print("  BELEGT_VERIFIZIERT " + str(summen.get(EV_BELEGT_VERIFIZIERT, 0)))
+        print("  BELEG_LUECKE " + str(summen.get(EV_BELEG_LUECKE, 0)))
+        print("  NICHT_GEPRUEFT " + str(summen.get(EV_NICHT_GEPRUEFT, 0)))
+        print("  UNBERUEHRT " + str(summen.get(EV_UNBERUEHRT, 0)))
+        for name in sorted(bericht.get("dateien", {})):
+            eintrag = bericht["dateien"][name]
+            print(
+                "  DATEI " + name + " vertrag_id=" + str(eintrag.get("vertrag_id"))
+                + " modul=" + str(eintrag.get("modul"))
+                + " ok=" + str(eintrag.get("ok"))
+            )
+        for fehler_text in fehler:
+            print("MODULVERTRAG_FEHLER " + fehler_text)
+        return 0 if ok else 1
     if len(args) != 2 or args[0] != "--check":
         print("Aufruf: python -m controller.modulvertrag --check PFAD (Datei oder Verzeichnis)")
         print("       python -m controller.modulvertrag --evidenz VERTRAG_JSON [LEDGER_VERZ]")
+        print("       python -m controller.modulvertrag --evidenz-register VERZEICHNIS [LEDGER_VERZ]")
         return 2
     pfad = pathlib.Path(args[1])
     if pfad.is_dir():
