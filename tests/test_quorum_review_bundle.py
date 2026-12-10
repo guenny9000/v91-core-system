@@ -1,10 +1,13 @@
 """Tests fuer controller/quorum_review_bundle.py (Issue #167, Stufe 1).
 
 Alle Daten sind SYNTHETIC_TEST_DATA; KEIN Netz, KEIN Provider.
-Lauffaehlig als unittest und unter pytest (CI)."""
+Lauffaehig als unittest und unter pytest (CI).
+"""
 from __future__ import annotations
 
 import copy
+import hashlib
+import json
 import pathlib
 import sys
 import unittest
@@ -22,6 +25,7 @@ from controller.quorum_review_bundle import (  # noqa: E402
     VERWORFEN_BUNDLE_ID,
     VERWORFEN_BUNDLE_MANIPULIERT,
     VERWORFEN_FORM,
+    VERWORFEN_ZEITFENSTER,
     bundle_expired,
     build_review_bundle,
     collect_votes,
@@ -43,7 +47,6 @@ def _bundle():
         deadline=_DEADLINE,
         created_at="2026-12-10T07:00:00Z",
     )
-
 
 class BuildTests(unittest.TestCase):
     def test_roundtrip_valid(self):
@@ -91,7 +94,6 @@ class BuildTests(unittest.TestCase):
             build_review_bundle(proposal="x", evidence_refs=["a"],
                                 policy_version="p", deadline=_DEADLINE,
                                 created_at="2026-12-11T07:00:00Z")
-
 
 class VerifyTests(unittest.TestCase):
     def test_payload_mutation_manipuliert(self):
@@ -194,6 +196,91 @@ class VoteTests(unittest.TestCase):
     def test_kein_objekt_verworfen(self):
         status, _ = validate_vote(_bundle(), "kein-dict", now=_JETZT)
         self.assertEqual(status, VERWORFEN_FORM)
+
+
+class ZeitfensterTests(unittest.TestCase):
+    """Stufe-2-Haertung: cast_at muss im Zeitfenster [created_at, Deadline] liegen.
+
+    now bleibt Deadline-Uhr, NICHT Stimm-Uhr (Bestands-Vertrag:
+    test_gueltige_stimme hat cast_at NACH now und ist ANGENOMMEN).
+    """
+
+    def _stimme(self, **ueber):
+        v = {"reviewer_id": "agent-a", "stance": "APPROVE",
+             "bundle_id": _bundle()["bundle_id"],
+             "cast_at": "2026-12-10T07:31:00Z"}
+        v.update(ueber)
+        return v
+
+    def test_cast_at_vor_created_at_verworfen(self):
+        status, grund = validate_vote(
+            _bundle(), self._stimme(cast_at="2026-12-09T00:00:00Z"),
+            now=_JETZT)
+        self.assertEqual(status, VERWORFEN_ZEITFENSTER)
+        self.assertIn("vor Bundle-Erstellung", grund)
+
+    def test_cast_at_nach_deadline_verworfen(self):
+        status, grund = validate_vote(
+            _bundle(), self._stimme(cast_at="2026-12-10T13:00:00Z"),
+            now=_JETZT)
+        self.assertEqual(status, VERWORFEN_ZEITFENSTER)
+        self.assertIn("nach Deadline", grund)
+
+    def test_cast_at_nach_deadline_auch_nach_ablauf_verworfen(self):
+        status, _ = validate_vote(
+            _bundle(), self._stimme(cast_at="2026-12-10T13:00:00Z"),
+            now="2026-12-10T12:00:01Z")
+        self.assertEqual(status, VERWORFEN_ABGELAUFEN)
+
+    def test_cast_at_genau_created_at_erlaubt(self):
+        status, _ = validate_vote(
+            _bundle(), self._stimme(cast_at="2026-12-10T07:00:00Z"),
+            now=_JETZT)
+        self.assertEqual(status, ANGENOMMEN)
+
+    def test_cast_at_genau_deadline_erlaubt(self):
+        status, _ = validate_vote(
+            _bundle(), self._stimme(cast_at=_DEADLINE), now=_JETZT)
+        self.assertEqual(status, ANGENOMMEN)
+
+    def test_cast_at_nach_now_vor_deadline_erlaubt(self):
+        status, _ = validate_vote(
+            _bundle(), self._stimme(cast_at="2026-12-10T09:00:00Z"),
+            now=_JETZT)
+        self.assertEqual(status, ANGENOMMEN)
+
+    def test_zeitfenster_stimme_nicht_gezaehlt(self):
+        b = _bundle()
+        stimmen = [
+            {"reviewer_id": "a", "stance": "APPROVE",
+             "bundle_id": b["bundle_id"],
+             "cast_at": "2026-12-10T13:00:00Z"},
+            {"reviewer_id": "b", "stance": "APPROVE",
+             "bundle_id": b["bundle_id"],
+             "cast_at": "2026-12-10T07:31:00Z"},
+        ]
+        e = collect_votes(b, stimmen, now=_JETZT)
+        self.assertEqual(e["zaehler"]["APPROVE"], 1)
+        self.assertEqual(e["instanzen_angenommen"], ["b"])
+        self.assertEqual(e["verworfen"][0]["status"], VERWORFEN_ZEITFENSTER)
+
+    def test_handgebauter_bundle_created_at_unlesbar_fail_closed(self):
+        b = _bundle()
+        kaputt = dict(b)
+        kaputt["created_at"] = "not-a-date"
+        payload = {feld: kaputt[feld] for feld in
+                   ("proposal", "evidence_refs", "policy_version",
+                    "deadline", "created_at", "schema")}
+        kanon = json.dumps(payload, sort_keys=True,
+                           separators=(",", ":"), ensure_ascii=True)
+        kaputt["bundle_id"] = hashlib.sha256(
+            kanon.encode("utf-8")).hexdigest()
+        self.assertEqual(verify_review_bundle(kaputt), VALID)
+        status, _ = validate_vote(kaputt, {
+            "reviewer_id": "a", "stance": "APPROVE",
+            "bundle_id": kaputt["bundle_id"],
+            "cast_at": "2026-12-10T07:31:00Z"}, now=_JETZT)
+        self.assertEqual(status, VERWORFEN_BUNDLE_MANIPULIERT)
 
 
 class CollectTests(unittest.TestCase):
