@@ -23,6 +23,11 @@ Regeln (fail-closed):
 - FORMFEHLER => ValueError, niemals stiller Default.
 - Manipulation am Bundle => MANIPULIERT; Stimmen werden verworfen.
 - Deadline abgelaufen => ABGELAUFEN; Stimmen werden verworfen.
+- Stimmen ausserhalb des belegbaren Zeitfensters [created_at,
+  Deadline] (cast_at vor der Bundle-Erstellung oder nach der
+  Deadline) => VERWORFEN_ZEITFENSTER (CLAIM != EVIDENCE gilt in
+  beide Richtungen: eine unmoegliche Abgabezeit ist kein Beleg).
+  now bleibt Deadline-Uhr, NICHT Stimm-Uhr (Bestands-Vertrag).
 - Widerspruechliche gueltige Stimmen einer Instanz verwerfen deren
   gesamten Beitrag (Ordnungsunabhaengigkeit, wie agent_consensus).
 - Wiederholte identische Stimme einer Instanz = Idempotenz, zaehlt
@@ -54,6 +59,7 @@ VERWORFEN_FORM = "VERWORFEN_FORM"
 VERWORFEN_ABGELAUFEN = "VERWORFEN_ABGELAUFEN"
 VERWORFEN_BUNDLE_ID = "VERWORFEN_BUNDLE_ID"
 VERWORFEN_BUNDLE_MANIPULIERT = "VERWORFEN_BUNDLE_MANIPULIERT"
+VERWORFEN_ZEITFENSTER = "VERWORFEN_ZEITFENSTER"
 KONFLIKT_VERWORFEN = "KONFLIKT_VERWORFEN"
 _PAYLOAD_FELDER = ("proposal", "evidence_refs", "policy_version",
                    "deadline", "created_at", "schema")
@@ -191,7 +197,7 @@ def validate_vote(bundle: Dict[str, Any], vote: Any,
     if not isinstance(vb_id, str) or not vb_id:
         return VERWORFEN_FORM, "bundle_id fehlt"
     try:
-        _parse_iso(vote.get("cast_at"), "cast_at")
+        cast_dt = _parse_iso(vote.get("cast_at"), "cast_at")
     except ValueError:
         return VERWORFEN_FORM, "cast_at fehlt oder kein ISO-8601"
     if verify_review_bundle(bundle) != VALID:
@@ -200,6 +206,15 @@ def validate_vote(bundle: Dict[str, Any], vote: Any,
         return VERWORFEN_ABGELAUFEN, "Deadline abgelaufen"
     if not hmac.compare_digest(vb_id, bundle["bundle_id"]):
         return VERWORFEN_BUNDLE_ID, "bundle_id passt nicht zum Bundle"
+    try:
+        erstellt_dt = _parse_iso(bundle["created_at"], "created_at")
+        deadline_dt = _parse_iso(bundle["deadline"], "deadline")
+    except ValueError:
+        return VERWORFEN_BUNDLE_MANIPULIERT, "Bundle-Zeitfeld unlesbar"
+    if cast_dt < erstellt_dt:
+        return VERWORFEN_ZEITFENSTER, "cast_at vor Bundle-Erstellung"
+    if cast_dt > deadline_dt:
+        return VERWORFEN_ZEITFENSTER, "cast_at nach Deadline"
     return ANGENOMMEN, "Stimme angenommen"
 
 
@@ -260,6 +275,16 @@ def _self_check() -> int:
     ergebnis = collect_votes(bundle, votes, now="2026-12-10T07:35:00Z")
     assert ergebnis["zaehler"] == {"APPROVE": 1, "REJECT": 1,
                                    "ABSTAIN": 0, "UNKNOWN": 0}
+    zu_spaet = {"reviewer_id": "agent-c", "stance": "APPROVE",
+                "bundle_id": bundle["bundle_id"],
+                "cast_at": "2026-12-11T08:00:00Z"}
+    status, _ = validate_vote(bundle, zu_spaet, now="2026-12-10T07:35:00Z")
+    assert status == VERWORFEN_ZEITFENSTER
+    zu_frueh = {"reviewer_id": "agent-c", "stance": "APPROVE",
+                "bundle_id": bundle["bundle_id"],
+                "cast_at": "2026-12-09T00:00:00Z"}
+    status, _ = validate_vote(bundle, zu_frueh, now="2026-12-10T07:35:00Z")
+    assert status == VERWORFEN_ZEITFENSTER
     print(json.dumps({"mechanismus": "getestet", "status": VALID,
                       "reale_gutachter": "NICHT_GEPRUEFT"}))
     return 0
