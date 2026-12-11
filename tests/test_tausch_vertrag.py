@@ -70,7 +70,14 @@ class AnlegenTests(_JournalTest):
         self.assertEqual(stand["ereignisse"][0]["ereignis"], EREIGNIS_ANGELEGT)
 
     def test_id_deterministisch(self):
-        j1, j2 = self.journal(), self.journal()
+        # Haertung 11.12.2026: das Zweit-Journal bekommt einen EIGENEN Pfad.
+        # Pin bleibt: gleicher Inhalt -> gleiche ID, unabhaengig vom Journal.
+        # (Vorher zeigten beide Journal-Objekte auf dieselbe Datei; das war
+        # ein Setup-Artefakt und verankerte versehentlich den Doppel-Anlege-
+        # Pfad, den die Lebenszyklus-Haertung fail-closed schliesst.)
+        j1 = self.journal()
+        pfad2 = str(pathlib.Path(self._tmp.name) / "vertrag_journal_2.jsonl")
+        j2 = VertragsJournal(pfad2)
         a = self.tausch_anlegen(j1)["vertrags_id"]
         b = self.tausch_anlegen(j2)["vertrags_id"]
         self.assertEqual(a, b)
@@ -276,6 +283,118 @@ class CliTests(_JournalTest):
         j = self.journal()
         v = self.tausch_anlegen(j)
         self.assertEqual(cli_main(["--journal", self.pfad, "--stand", v["vertrags_id"]]), 0)
+
+
+class LebenszyklusHaertungTests(_JournalTest):
+    """Haertung 11.12.2026: DOPPELANLEGEN != NEUER_VERTRAG,
+    ZEITREISE != CHRONOLOGIE, TEXT != ZEIT (SONDE-nachgemessen am Bestand)."""
+
+    def test_doppelanlege_verweigert(self):
+        j = self.journal()
+        self.tausch_anlegen(j)
+        with self.assertRaises(VertragsFehler):
+            self.tausch_anlegen(j)  # identische Params + identischer Zeitpunkt
+        zeilen = [z for z in open(self.pfad, encoding="utf-8") if z.strip()]
+        self.assertEqual(len(zeilen), 1)  # KEIN heimliches Duplikat
+
+    def test_doppelanlege_nach_erfuellung_verweigert(self):
+        # SONDE 1 vom 11.12.2026: Re-Anlege flippte ERFUELLT -> OFFEN
+        j = self.journal()
+        v = self.tausch_anlegen(j)
+        j.vertrag_erfuellen(v["vertrags_id"], beleg="L-1", now_iso=_SPAETER)
+        with self.assertRaises(VertragsFehler):
+            self.tausch_anlegen(j)  # Retry desselben Aufrufs
+        stand = j.vertrags_stand(v["vertrags_id"])
+        self.assertEqual(stand["status"], STATUS_ERFUELLT)
+        with self.assertRaises(VertragsFehler):
+            j.vertrag_erfuellen(v["vertrags_id"], beleg="L-2", now_iso=_SPAETER)
+        self.assertEqual(
+            [e["ereignis"] for e in stand["ereignisse"]],
+            [EREIGNIS_ANGELEGT, EREIGNIS_ERFUELLT],
+        )
+
+    def test_gleiche_params_anderer_zeitpunkt_neuer_vertrag(self):
+        j = self.journal()
+        a = self.tausch_anlegen(j, now_iso=_JETZT)
+        b = self.tausch_anlegen(j, now_iso=_SPAETER)
+        self.assertNotEqual(a["vertrags_id"], b["vertrags_id"])
+        self.assertEqual(j.vertrags_stand(a["vertrags_id"])["status"], STATUS_OFFEN)
+        self.assertEqual(j.vertrags_stand(b["vertrags_id"])["status"], STATUS_OFFEN)
+
+    def test_zeitreise_erfuellung_verweigert(self):
+        # SONDE 2 vom 11.12.2026: Erfuellung 9 Tage VOR Anlage war akzeptiert
+        j = self.journal()
+        v = self.tausch_anlegen(j)
+        with self.assertRaises(VertragsFehler):
+            j.vertrag_erfuellen(
+                v["vertrags_id"], beleg="L-1", now_iso="2026-12-01T00:00:00Z"
+            )
+        self.assertEqual(j.vertrags_stand(v["vertrags_id"])["status"], STATUS_OFFEN)
+
+    def test_zeitreise_storno_verweigert(self):
+        j = self.journal()
+        v = self.tausch_anlegen(j)
+        with self.assertRaises(VertragsFehler):
+            j.vertrag_stornieren(
+                v["vertrags_id"], grund="Zeitreise", now_iso="2026-12-01T00:00:00Z"
+            )
+        self.assertEqual(j.vertrags_stand(v["vertrags_id"])["status"], STATUS_OFFEN)
+
+    def test_gleiche_zeit_erfuellung_erlaubt(self):
+        j = self.journal()
+        v = self.tausch_anlegen(j)
+        j.vertrag_erfuellen(v["vertrags_id"], beleg="L-1", now_iso=_JETZT)
+        self.assertEqual(j.vertrags_stand(v["vertrags_id"])["status"], STATUS_ERFUELLT)
+
+    def test_ungueltiges_datum_anlegen_verweigert(self):
+        # SONDE 3 vom 11.12.2026: now_iso="quatsch-kein-datum" war akzeptiert
+        j = self.journal()
+        with self.assertRaises(VertragsFehler):
+            j.vertrag_anlegen(
+                verkaeufer="Dorf_A", kaeufer="Dorf_B", ware="Getreide",
+                menge=10.0, vertragsart=ART_GELD, preis_eur=2.5,
+                now_iso="quatsch-kein-datum",
+            )
+        self.assertFalse(pathlib.Path(self.pfad).exists())
+
+    def test_ungueltiges_datum_erfuellung_verweigert(self):
+        j = self.journal()
+        v = self.tausch_anlegen(j)
+        with self.assertRaises(VertragsFehler):
+            j.vertrag_erfuellen(v["vertrags_id"], beleg="L-1", now_iso="morgen")
+
+    def test_naive_zeitangabe_gilt_als_utc(self):
+        # ANNAHME != MESSUNG: naive Angabe = UTC, hier gepinnt
+        j = self.journal()
+        v = j.vertrag_anlegen(
+            verkaeufer="Dorf_A", kaeufer="Dorf_B", ware="Holz",
+            menge=3.0, vertragsart=ART_GELD, preis_eur=5.0,
+            now_iso="2026-12-10T14:00:00",
+        )
+        j.vertrag_erfuellen(
+            v["vertrags_id"], beleg="L-1", now_iso="2026-12-10T15:00:00Z"
+        )
+        self.assertEqual(j.vertrags_stand(v["vertrags_id"])["status"], STATUS_ERFUELLT)
+
+    def test_altlast_ungueltiger_angelegt_stempel_fail_closed(self):
+        # Legacy-Journal (vor Haertung) mit ungueltigem ANGELEGT-Zeitstempel:
+        # Erfuellung wird fail-closed verweigert (KEINE_STUMME_KORREKTUR)
+        from controller.ledger import HashChainLedger
+        j = self.journal()
+        legacy = HashChainLedger(self.pfad)
+        payload = {
+            "schema": SCHEMA_VERSION,
+            "ereignis": EREIGNIS_ANGELEGT,
+            "vertrags_id": "abcd1234abcd1234",
+            "zeitstempel": "kein-datum",
+        }
+        legacy.append(payload, timestamp="kein-datum")
+        with self.assertRaises(VertragsFehler):
+            j.vertrag_erfuellen("abcd1234abcd1234", beleg="L-1", now_iso=_SPAETER)
+
+    def test_neue_grenzen_dokumentiert(self):
+        for grenze in ("DOPPELANLEGEN != NEUER_VERTRAG", "ZEITREISE != CHRONOLOGIE"):
+            self.assertIn(grenze, GRENZEN)
 
 
 if __name__ == "__main__":
