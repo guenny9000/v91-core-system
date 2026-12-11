@@ -79,3 +79,34 @@ fail-closed verweigert (GELD != TAUSCH).
   umgesetzt, weil ohne echte Trainings- und Messdaten jede Vorhersage
   Fiktion waere (ANNAHME != MESSUNG). Erst nach Messdaten aufnehmen
   (#101).
+
+## Lebenszyklus-Haertung (11.12.2026)
+
+SONDE-nachgemessene Luecken am eigenen Baustein (#795), geschlossen:
+
+1. DOPPELANLEGEN != NEUER_VERTRAG: `vertrag_anlegen` mit identischem
+   Inhalt UND identischem Zeitpunkt erzeugt dieselbe `vertrags_id`;
+   ein Retry konnte einen ERFUELLT_BELEGT- oder STORNIERT-Vertrag per
+   Re-Anlege auf OFFEN zuruecksetzen (Zustands-Rewrite durch die
+   Hintertuer, danach Doppel-Erfuellung moeglich). Jetzt fail-closed
+   verweigert: existierende `vertrags_id` im Journal -> Ablehnung.
+   Ein echter Zweitvertrag mit gleichem Inhalt liegt zu einem anderen
+   Zeitpunkt an und bekommt damit eine eigene ID.
+2. ZEITREISE != CHRONOLOGIE: Erfuellung/Storno mit `now_iso` VOR dem
+   ANGELEGT-Zeitstempel war akzeptiert. Jetzt fail-closed verweigert;
+   gleicher Zeitpunkt ist erlaubt.
+3. TEXT != ZEIT: `now_iso` wurde nur auf nicht-leer geprueft
+   ('quatsch-kein-datum' war akzeptiert). Jetzt ISO-8601-Pruefung
+   fail-closed; naive Angaben gelten als UTC (ANNAHME != MESSUNG,
+   gepinnt im Test). Legacy-Journale mit ungueltigem ANGELEGT-Stempel
+   bleiben lesbar, sind aber nicht mehr erfuellbar/stornierbar
+   (KEINE_STUMME_KORREKTUR).
+
+Bestandstest-Hinweis: `test_id_deterministisch` bekam fuer das
+Zweit-Journal einen eigenen Pfad. Pin-Inhalt (gleicher Inhalt ->
+gleiche ID unabhaengig vom Journal) ist unveraendert; vorher zeigten
+beide Journal-Objekte versehentlich auf dieselbe Datei, was den
+Doppel-Anlege-Pfad als Nebenwirkung verankert hatte.
+
+GRENZEN unveraendert: LEDGER != BLOCKCHAIN, VERTRAG != LIEFERUNG,
+BELEG != WARE, SCRIPTED != INSTALLED; WIRKUNG AUSSEN NICHT_GEPRUEFT.

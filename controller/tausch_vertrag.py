@@ -31,6 +31,11 @@ Ehrliche Grenzen (verbindlich, fail-closed dokumentiert):
   Eingriffe bleiben allowlist-pflichtig je Aktion.
 - SCRIPTED != INSTALLED: Existenz hier ist kein laufender Handel;
   WIRKUNG AUSSEN bleibt NICHT_GEPRUEFT bis echte Vorgaenge gemessen sind.
+- LEBENSZYKLUS (Haertung 11.12.2026): Doppel-Anlege derselben
+  vertrags_id wird fail-closed verweigert (DOPPELANLEGEN != NEUER_VERTRAG,
+  ein abgeschlossener Vertrag bleibt abgeschlossen); Erfuellung/Storno
+  NACH der Vertragsanlage chronologisch (ZEITREISE != CHRONOLOGIE);
+  now_iso muss ISO-8601 sein (TEXT != ZEIT). ANNAHME: naive Angabe = UTC.
 """
 
 from __future__ import annotations
@@ -40,6 +45,7 @@ import hashlib
 import os
 import json
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
@@ -71,6 +77,8 @@ GRENZEN = (
     "KEIN_NETZ",
     "FREIWILLIG",
     "SCRIPTED != INSTALLED",
+    "DOPPELANLEGEN != NEUER_VERTRAG",
+    "ZEITREISE != CHRONOLOGIE",
 )
 
 
@@ -82,15 +90,42 @@ def _kanon(obj: dict[str, Any]) -> str:
     return json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
+def angefuegt_wert(ereignis: Optional[dict[str, Any]]) -> Any:
+    """Lesender Zugriff auf den ANGELEGT-Zeitstempel (nur fuer Meldungen)."""
+    if not isinstance(ereignis, dict):
+        return None
+    return ereignis.get("zeitstempel")
+
+
 def _vertrags_id(ereignis: dict[str, Any]) -> str:
     """Deterministische ID aus dem Kanonischem Ereignis-Rumpf (ohne seq)."""
     return hashlib.sha256(_kanon(ereignis).encode("utf-8")).hexdigest()[:16]
 
 
+def _parse_iso(feld: str, wert: Any) -> datetime:
+    """ISO-8601-Pruefung fail-closed (TEXT != ZEIT, KEINE_STUMME_KORREKTUR).
+
+    ANNAHME != MESSUNG: eine Angabe ohne Offset wird als UTC gedeutet,
+    damit Vergleichbarkeiten ehrlich bleiben (dokumentiert, nicht gemessen).
+    """
+    if not isinstance(wert, str) or not wert.strip():
+        raise VertragsFehler(f"{feld}: ISO-8601-Zeitstempel noetig (LEER != ZEIT)")
+    text = wert.strip()
+    norm = text[:-1] + "+00:00" if text.endswith("Z") else text
+    try:
+        stempel = datetime.fromisoformat(norm)
+    except ValueError:
+        raise VertragsFehler(
+            f"{feld}: ISO-8601 noetig, war {text!r} (TEXT != ZEIT)"
+        ) from None
+    if stempel.tzinfo is None:
+        stempel = stempel.replace(tzinfo=timezone.utc)
+    return stempel
+
+
 def _pruefe_iso(now_iso: str) -> str:
-    if not isinstance(now_iso, str) or not now_iso.strip():
-        raise VertragsFehler("now_iso: ISO-8601-Zeitstempel noetig (LEER != ZEIT)")
-    return now_iso
+    _parse_iso("now_iso", now_iso)
+    return now_iso.strip()
 
 
 def _pruefe_text(feld: str, wert: str) -> str:
@@ -204,6 +239,13 @@ class VertragsJournal:
             "zeitstempel": now_iso,
         }
         vertrags_id = _vertrags_id(ereignis)
+        stand_alt, _ = self._stand(vertrags_id)
+        if stand_alt != STATUS_UNBEKANNT:
+            raise VertragsFehler(
+                f"vertrags_id {vertrags_id} bereits im Journal ({stand_alt}); "
+                "DOPPELANLEGEN != NEUER_VERTRAG (APPEND_ONLY schuetzt den "
+                "Lebenszyklus; gleicher Inhalt + gleicher Zeitpunkt = gleiche ID)"
+            )
         ereignis["vertrags_id"] = vertrags_id
         self._anhaengen(ereignis, now_iso)
         return ereignis
@@ -222,6 +264,13 @@ class VertragsJournal:
                 f"Vertrag {vertrags_id} ist {status}, Erfuellung unzulaessig "
                 "(APPEND_ONLY, KEIN Zustands-Rewrite)"
             )
+        angelegt_ts = _parse_iso("zeitstempel (ANGELEGT)", angelegt.get("zeitstempel"))
+        jetzt_ts = _parse_iso("now_iso", now_iso)
+        if jetzt_ts < angelegt_ts:
+            raise VertragsFehler(
+                f"Erfuellung vor Vertragsanlage unzulaessig "
+                f"({now_iso} < {angefuegt_wert(angelegt)}); ZEITREISE != CHRONOLOGIE"
+            )
         ereignis = {
             "schema": SCHEMA_VERSION,
             "ereignis": EREIGNIS_ERFUELLT,
@@ -238,13 +287,20 @@ class VertragsJournal:
         vertrags_id = _pruefe_text("vertrags_id", vertrags_id)
         grund = _pruefe_text("grund", grund)
         now_iso = _pruefe_iso(now_iso)
-        status, _ = self._stand(vertrags_id)
+        status, angelegt = self._stand(vertrags_id)
         if status == STATUS_UNBEKANNT:
             raise VertragsFehler(f"Vertrag {vertrags_id} nicht im Journal (UNBEKANNT != OFFEN)")
         if status != STATUS_OFFEN:
             raise VertragsFehler(
                 f"Vertrag {vertrags_id} ist {status}, Storno unzulaessig "
                 "(APPEND_ONLY, KEIN Zustands-Rewrite)"
+            )
+        angelegt_ts = _parse_iso("zeitstempel (ANGELEGT)", angelegt.get("zeitstempel"))
+        jetzt_ts = _parse_iso("now_iso", now_iso)
+        if jetzt_ts < angelegt_ts:
+            raise VertragsFehler(
+                f"Storno vor Vertragsanlage unzulaessig "
+                f"({now_iso} < {angefuegt_wert(angelegt)}); ZEITREISE != CHRONOLOGIE"
             )
         ereignis = {
             "schema": SCHEMA_VERSION,
