@@ -46,7 +46,7 @@ Beleg.
 
 ## 4. Belegregeln
 
-1. Jede Zahl braucht Primärquelle und Veröffentlichungsdatum;
+1. Jede Zahl braucht Primaerquelle und Veroeffentlichungsdatum;
    BELEGT (GRUEN) gilt nur mit Beleg (CLAIM != EVIDENCE).
 2. Szenarien und Potenzialangaben (z. B. Einsparpotenzial) sind
    nie GRUEN, sondern BLAU oder GELB (SZENARIO != ERREICHT).
