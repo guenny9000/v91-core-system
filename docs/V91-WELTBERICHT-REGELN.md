@@ -52,7 +52,7 @@ Beleg.
    nie GRUEN, sondern BLAU oder GELB (SZENARIO != ERREICHT).
 3. Abgeleitete Behauptungen ohne Messgrundlage (z. B. CO2-Ersparnis
    aus Flugausfaellen) bleiben NEUTRAL/NICHT_GEPRUEFT.
-4. Zahlen ohne vorliegende Primärquelle werden NICHT uebernommen
+4. Zahlen ohne vorliegende Primaerquelle werden NICHT uebernommen
    (KEIN_FIKTIVER_NACHWEIS).
 
 ## 5. Kleine Loesungen mit grosser Wirkung
@@ -67,7 +67,7 @@ Rohstoffen, Projekte freiwilliger Zusammenarbeit.
 ## 6. Fortschrittsgrundsatz
 
 Fortschritt wird nicht nur daran gemessen, wie viel die Menschheit
-produziert, verbraucht oder wirtschaftlich wächst, sondern daran,
+produziert, verbraucht oder wirtschaftlich waechst, sondern daran,
 wie viel Lebensqualitaet entsteht, wie viel Natur erhalten bleibt
 und wie wenig Ressourcen dafuer benoetigt werden. Jeder Mensch,
 jedes Dorf, jedes Unternehmen und jede Nation kann beitragen:
