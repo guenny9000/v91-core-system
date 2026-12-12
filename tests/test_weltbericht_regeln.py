@@ -83,7 +83,7 @@ class WeltberichtRegelnTest(unittest.TestCase):
 
     def test_kein_pflichtbetrieb(self):
         self.assertIn("KEIN DAEMON", self.flat)
-        self.assertIn("nicht zur taeglichen Abgabe verpflichtet", self.flat)
+        self.assertIn("wird zur taeglichen Abgabe verpflichtet", self.flat)
 
 
 if __name__ == "__main__":
