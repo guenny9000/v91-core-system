@@ -58,11 +58,13 @@ def _validate_config(feed_cfg: dict) -> tuple[str, str, str]:
         raise FeedReaderError("category hint missing")
     if not isinstance(url, str):
         raise FeedReaderError("feed URL missing")
-    parsed = urllib.parse.urlsplit(url)
+    if any(ch.isspace() or ord(ch) < 0x20 for ch in url):
+        raise FeedReaderError("feed URL contains whitespace/control characters")
     try:
+        parsed = urllib.parse.urlsplit(url)
         port = parsed.port
     except ValueError as exc:
-        raise FeedReaderError("invalid feed URL port") from exc
+        raise FeedReaderError("invalid feed URL") from exc
     if (parsed.scheme != "https" or not parsed.hostname
             or parsed.username is not None or parsed.password is not None
             or port not in (None, 443)
