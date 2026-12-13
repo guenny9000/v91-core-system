@@ -1,5 +1,12 @@
 #!/usr/bin/env python3
-"""Read-only RSS/Atom candidate fetcher for the V91 world/peace monitor.
+"""
+V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
+---------------------------------------------------------------------
+STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
+AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
+---------------------------------------------------------------------
+
+Read-only RSS/Atom candidate fetcher for the V91 world/peace monitor.
 
 Fetched items are UNREVIEWED CANDIDATES. This module does not classify events,
 assign V91 categories/statuses, decide whether claims are true, or write files.
