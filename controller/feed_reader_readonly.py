@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 import hashlib
 import json
-import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,9 +59,13 @@ def _validate_config(feed_cfg: dict) -> tuple[str, str, str]:
     if not isinstance(url, str):
         raise FeedReaderError("feed URL missing")
     parsed = urllib.parse.urlsplit(url)
+    try:
+        port = parsed.port
+    except ValueError as exc:
+        raise FeedReaderError("invalid feed URL port") from exc
     if (parsed.scheme != "https" or not parsed.hostname
             or parsed.username is not None or parsed.password is not None
-            or parsed.port not in (None, 443)
+            or port not in (None, 443)
             or parsed.hostname.lower() not in ALLOWED_FEED_HOSTS
             or parsed.fragment):
         raise FeedReaderError("feed URL not allowed (HTTPS allowlisted host required)")
