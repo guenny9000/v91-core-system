@@ -389,12 +389,12 @@ Das rote Eichhoernchen gehoert zu Agathon.
 
 Es ist das positive Erkennungszeichen fuer das Gute im Alltag.
 
-Das Eichhoernchen ist nicht boese. Es steht in diesem Leitbild fuer umsichtiges, eigenstaendiges und nue tzliches Handeln.
+Das Eichhoernchen ist nicht boese. Es steht in diesem Leitbild fuer umsichtiges, eigenstaendiges und nuetzliches Handeln.
 
 Das Eichhoernchen als Vorbild
 
 - Sammeln: Wissen und Ressourcen sinnvoll zusammentragen.
-- Bewahren: Vorräte und Erkenntnisse fuer spaeter sichern.
+- Bewahren: Vorraete und Erkenntnisse fuer spaeter sichern.
 - Vorausschauend handeln: Nicht erst reagieren, wenn alles verloren ist.
 - Verteilen: Wissen und Moeglichkeiten nicht unnoetig horten.
 - Leben ermoeglichen: Durch das Verstecken von Samen kann das Eichhoernchen zur Verbreitung von Pflanzen beitragen.
