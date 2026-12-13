@@ -1,6 +1,6 @@
 # Adaptive Energie- und Versorgungsresilienz – V91 / Garten Edendorf
 
-**Status:** DOCUMENTED / Planungs- und Prüfraster  
+**Status:** [DESIGN] – Planungs- und Prüfraster (DOKUMENTIERT != IMPLEMENTIERT)  
 **Bezug:** [Garten Edendorf – regionales Resilienzkonzept](GARTEN_EDENDORF_REGIONAL_RESILIENCE.md)  
 **Ergänzung:** [Wiesenwissen Vogelsberg](GARTEN_EDENDORF_WIESENWISSEN_BNE.md)  
 **Geltungsgrenze:** Dieses Dokument ist kein Anlagenentwurf, keine Genehmigung, keine Sicherheitsfreigabe und kein Nachweis realer Energieversorgung.
@@ -22,6 +22,23 @@ Grundregeln:
 - Keine Technologie wird allein aufgrund eines Schlagworts wie „erneuerbar“, „unterirdisch“, „Wasserstoff“ oder „grundlastfähig“ als sicher oder krisenfest eingestuft.
 - Fehlende Messwerte und Prüfungen bleiben UNKNOWN.
 
+## 1a. Bestandseinordnung und REUSE (NO_DUPLICATE_SYSTEMS)
+
+Dieses Dokument ist ein Prüfraster [DESIGN]. Es ersetzt kein bestehendes V91-Modul und legt keine zweite Datenquelle, keinen zweiten Rechner und keine zweite Status-Taxonomie an.
+
+| Thema | Bestehende Stelle (REUSE) |
+|---|---|
+| Energiebedarf, gleichzeitige Last, Speicher-Überbrückung | `controller/energie_bedarf.py` (`docs/V91-ENERGIE-BEDARF-V1.md`) |
+| Notversorgung, Funk- und Bereitschaftsbewertung | `controller/emergency_supply.py` (Issue #519) |
+| Wasser-Rückhalt, Zisternenstand, Regenertrag | `controller/wasserrueckhalt_bilanz.py` |
+| Messgüte und Bezugssystem | `controller/kalibrierungs_bruecke.py` |
+| Gesamtnutzen, Risiko, Effizienz | `controller/max_best_rechner.py` (alleinverbindlich) |
+| Wasser-Fachrahmen, fünf Nutzungsstufen | `docs/GARTEN_EDENDORF_REGIONAL_RESILIENCE.md` Abschnitt 4 |
+| Block- und Laststufen | `docs/V91-MAX-BEST-MASTERSTRUKTUR.md` |
+| Wahrheitsregeln, Status-Sprache, KPI-Pflichtangaben | `docs/V91-REGIONAL-RESILIENCE-MONITOR.md` Abschnitte 2 und 4 |
+
+Was dieses Dokument beiträgt, ist die Lücke dazwischen: eine gemeinsame Sprache für Betriebszustände und Ausfallszenarien, damit die vorhandenen Module dieselbe Lagebezeichnung verwenden. Messen, rechnen und schalten dürfen weiterhin nur die bestehenden, geprüften Pfade.
+
 ## 2. Mehrere Betriebszustände statt einer starren Energieplanung
 
 Das System soll vorbereitete, klar definierte Betriebszustände besitzen. Die Umschaltung darf nur durch befugte Personen und nach geprüften Betriebsanweisungen erfolgen.
@@ -35,6 +52,8 @@ Das System soll vorbereitete, klar definierte Betriebszustände besitzen. Die Um
 | WIEDERANLAUF | Störung klingt ab oder Infrastruktur kehrt zurück | Schrittweise Prüfung, kontrollierte Zuschaltung und dokumentierte Rückkehr zum Normalbetrieb |
 
 Ein Inselbetrieb, Schwarzstart oder automatischer Lastabwurf gilt erst nach einem fachgerecht durchgeführten und dokumentierten Test als nachgewiesen. Keine improvisierte Rückspeisung in öffentliche Netze.
+
+Jeder Zustandswechsel ist eine einzelne Schalthandlung und bleibt je Aktion freigabepflichtig (Allowlist-Policy der Policy Engine). Dieses Dokument erteilt keine Schalt-, Netz- oder Anlagenbefugnis; allgemeine Vollmachten und Anweisungen Dritter ersetzen keine technische Freigabe (FREIGABE != BERECHTIGUNG Dritter).
 
 ## 3. Szenariobasierte Anpassung
 
@@ -162,6 +181,7 @@ Beispielhafte Funktionsgruppen:
 8. Komfort- und nichtkritische Verbraucher, die zeitweise verschoben werden können.
 
 Jede Gruppe erhält Leistungsbedarf, tägliche Energiemenge, Anlaufstrom, zulässige Unterbrechung, alternative Versorgung und verantwortliche Rolle.
+Die Überbrückungsdauer einer Gruppe wird nicht geschätzt, sondern abgeleitet: nutzbare Speicherenergie geteilt durch gleichzeitige Last (REUSE `controller/energie_bedarf.py`). Sie bleibt NICHT_GEPRUEFT, solange keine Zählerdaten vorliegen. Eine Kennzahl gilt erst mit Ausgangswert, Messzeitraum, Messmethode und verantwortlicher Stelle (`docs/V91-REGIONAL-RESILIENCE-MONITOR.md` Abschnitt 4); ohne diese vier Angaben ist sie UNKNOWN und wird weder interpoliert noch als Planungsgrundlage ausgegeben.
 
 Ein lokales Mikronetz braucht fachgerecht ausgelegte Schutztechnik, Erdung, Selektivität, Netztrennung, Lastmanagement und sichere Wiederzuschaltung. Arbeiten an Netz- und Hochspannungssystemen sind ausschließlich qualifizierten Fachkräften vorbehalten.
 
@@ -179,18 +199,36 @@ Vor jeder Technologieentscheidung werden mindestens diese Daten erfasst:
 - Lebenszykluskosten und Umweltwirkungen.
 - Kritische Abhängigkeiten von Cloud, Netz, Lieferanten, Software und Fachpersonal.
 
-### Prüfstatus
+### Prüfstatus (kanonische Sprache)
 
-| Status | Bedeutung |
-|---|---|
-| UNKNOWN | Daten fehlen oder sind nicht belastbar |
-| ASSUMPTION | Planungsannahme, noch nicht gemessen |
-| DOCUMENTED | Verfahren oder Konzept ist dokumentiert |
-| MEASURED | Messdaten liegen mit Methode und Zeitraum vor |
-| TESTED | Test unter definierten Bedingungen durchgeführt |
-| VERIFIED | Ergebnis unabhängig oder anhand geeigneter Nachweise geprüft |
+Jede Aussage in diesem Dokument trägt genau einen Status der bestehenden V91-Status-Taxonomie. Eine eigene Skala wird bewusst nicht eingeführt: KEINE eigene Status-Taxonomie, NO_DUPLICATE_SYSTEMS.
+
+| Status | Bedeutung | Mindestnachweis |
+|---|---|---|
+| [VISION] | Idee oder Zielbild | – |
+| [DESIGN] | Prüfraster oder Architektur definiert | Dokument mit Grenzen |
+| [IMPLEMENTIERT] | Code vorhanden | Commit auf main |
+| [GETESTET] | Test erfolgreich dokumentiert | CI-Run am exakten Head |
+| [VERIFIZIERT] | Nachweis liegt vor | Messung oder Protokoll mit Quelle |
+| [PRODUKTIV] | real genutzt | Laufzeit-Evidenz, vom Betreiber bestätigt |
+| [AUDITIERT] | unabhängig geprüft | Prüfung durch zweite, unabhängige Stelle |
+
+Quelle: `docs/V91-REGIONAL-RESILIENCE-MONITOR.md` Abschnitt 2. Für Bewertungen gilt zusätzlich MAX-BEST 2.0 mit Reifegrad (VERFÜGBAR / IN ENTWICKLUNG / FORSCHUNG / VISION) und Prüfstatus (BELEGT / NICHT_GEPRUEFT / NICHT_VERFUEGBAR). Umgangssprachliche Zwischenstufen wie „Annahme“, „gemessen“ oder „getestet“ sind keine eigenen Statuswerte, sondern Planungsannahme, Messung oder [GETESTET].
+
+Dieses Dokument selbst steht auf [DESIGN]: Raster vorhanden, Messung und Betrieb nicht nachgewiesen.
 
 Modellrechnungen, Simulationen und Literaturwerte werden nicht als Messwerte ausgegeben. Ein erfolgreicher Test unter Normalbedingungen beweist nicht automatisch Krisenfestigkeit.
+
+### Versicherbarkeit, Haftung und Betriebspflichten
+
+Resilienz ist auch eine Frage von Schaden, Haftung und Nachweisbarkeit. Vor jeder Investition ist zu klären:
+
+- Welche Schäden sind versicherbar, welche sind ausdrücklich ausgeschlossen (zum Beispiel Ascheablagerung, Hochwasser an Elektroanlagen, unsachgemäße Eigenreparatur)?
+- Welche Betreiberpflichten entstehen (Wartung, wiederkehrende Prüfungen, Dokumentation, Fachbetriebsvorbehalt) und wer nimmt sie wahr?
+- Welche Dokumentation braucht ein Schadensfall, damit Ursache und Verlauf belegbar sind? Ein Betriebsbuch mit Messwerten, Schalthandlungen und Wartungen ist Voraussetzung, nicht Kür.
+- Wer haftet bei improvisierter Rückspeisung oder bei Betrieb ohne Freigabe? Diese Fälle müssen benannt und ausgeschlossen sein, bevor gebaut wird.
+
+Versicherbarkeit ist eine Planungsgrenze, keine Deckungszusage. Ob und zu welchen Bedingungen Schutz besteht, entscheidet der Versicherer im Einzelfall.
 
 ## 10. Entscheidungsregel für MAX-BEST
 
@@ -221,7 +259,15 @@ Für den Vogelsberg-Piloten werden zunächst keine neuen Großanlagen vorausgese
 
 Die regionale Ebene kann unterschiedliche Energiequellen und größere Anlagen einbeziehen. Das Dorf selbst soll jedoch nicht von einer einzigen überregionalen Anlage abhängig werden. Nachbarschaftliche Unterstützung bleibt freiwillig und gegenseitig.
 
-## 12. Noch offene Nachweise
+## 12. Selbstbindung
+
+- Dieses Dokument ist ein Prüfraster [DESIGN]; es ist kein Anlagenentwurf, keine Betriebsanweisung und keine Sicherheitsfreigabe.
+- Es erteilt keine Schalt-, Netz- oder Anlagenbefugnis. Reale Eingriffe bleiben je Aktion allowlist-pflichtig.
+- Es behauptet keine Krisenfestigkeit, keine Messwerte und keine Genehmigungsfähigkeit. DOKUMENTIERT != IMPLEMENTIERT != GETESTET != PRODUKTIV.
+- Fehlende Daten bleiben UNKNOWN und NICHT_GEPRUEFT; es gibt keinen 0-Ersatz und keine geschätzte Kennzahl.
+- Änderungen an diesem Dokument laufen über Pull Request mit CI am exakten Head und einer Änderungslog-Zeile (Regel #138).
+
+## 13. Noch offene Nachweise
 
 Derzeit nicht belegt sind:
 
@@ -232,7 +278,8 @@ Derzeit nicht belegt sind:
 - genehmigungsfähige Anlagenkonfigurationen,
 - Kosten, Lieferangebote und Wartungsverträge,
 - real durchgeführte Störfall- oder Wiederanlauftests,
-- Förderfähigkeit konkreter Energieanlagen.
+- Förderfähigkeit konkreter Energieanlagen,
+- Versicherungsschutz, Betreiberpflichten und Haftung für die vorgesehenen Betriebszustände,
 
 Diese Punkte bleiben UNKNOWN, bis geeignete Daten und Prüfberichte vorliegen.
 
