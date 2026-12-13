@@ -43,8 +43,16 @@ import sys
 from pathlib import Path
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
+_SKRIPT_ORDNER = Path(__file__).resolve().parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
+# #460-Schatten-Reparatur (Vorbild workload_norm.py, Reparatur 27.11.2026):
+# Im Skript-Modus liegt controller/ selbst auf sys.path und
+# controller/controller.py schattet dann das Namespace-Paket 'controller'
+# (ModuleNotFoundError: 'controller' is not a package). Der Skript-Ordner
+# wird deshalb VOR dem ersten controller-Import idempotent entfernt.
+while str(_SKRIPT_ORDNER) in sys.path:
+    sys.path.remove(str(_SKRIPT_ORDNER))
 
 from controller.daily_report import _entry_ok  # REUSE, PR #130 Vertrag
 
