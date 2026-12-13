@@ -85,7 +85,9 @@ def test_unapproved_or_plain_http_host_rejected_before_network():
     for url in ("http://news.un.org/feed.xml",
                 "https://example.org/feed.xml",
                 "https://user:pass@news.un.org/feed.xml",
-                "https://news.un.org:444/feed.xml"):
+                "https://news.un.org:444/feed.xml",
+                "https://[invalid/feed.xml",
+                "https://news.un.org/\nfeed.xml"):
         with patch.object(feed.urllib.request, "build_opener") as opener:
             result = feed.collect_monitor_snapshot([config(url=url)])
         assert result["datenfeed"] == "NICHT_VERFUEGBAR"
