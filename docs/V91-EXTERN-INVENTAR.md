@@ -35,6 +35,7 @@ controller/federation_transport.py | socket | VERBUND_OPT_IN | Verbund-Transport
 controller/worker.py | socket (gethostname) | NUR_GETHOSTNAME | keine Verbindung, nur Hostname/PID
 controller/sd_notify_heartbeat.py | socket AF_UNIX | AF_UNIX_LOCAL | systemd-notify, lokal, kein Netz
 scripts/v91_emergency_supply.py | urlopen | OPT_IN_MANUELL | manueller Skript-Lauf, kein Daemon
+controller/feed_reader_readonly.py | urllib.request | OPT_IN_BETREIBER_LAUF | explizit konfigurierte HTTPS-Feeds, nur ungepruefte Kandidaten
 
 Nicht im Baum (gemessen 04.12.2026, 0 Treffer je): smtplib, ftplib,
 telnetlib, websocket, paho, paramiko, httpx, requests.
