@@ -26,6 +26,7 @@ from controller import modulvertrag_bridge as mb  # noqa: E402
 from controller import uas_record as uas  # noqa: E402
 
 TS = "2026-12-14T19:00:00+00:00"
+REF = "ledger::zaehler/2026-12"
 
 
 def _vertrag(**over):
@@ -71,7 +72,7 @@ def test_evidence_report_belegt_mit_referenz():
     report = mb.vertrag_zu_evidence_report(vertrag, "energie", created_at=TS)
     item = report["items"][0]
     assert item["status"] == "BELEGT"
-    assert item["evidence"] == ["zaehler/2026-12.jsonl"]
+    assert item["evidence"] == [REF]
     assert "WIRKUNG AUSSEN UNKNOWN" in item["note"]
 
 
@@ -83,15 +84,15 @@ def test_status_unknown_und_nicht_verfuegbar_gemappt():
 
 
 def test_uas_record_traegt_113_felder_ehrlich():
-    ok, record, _ = mb.vertrag_zu_uas_record(
+    ok, record, befunde = mb.vertrag_zu_uas_record(
         _vertrag(), "energie", action_id="UAS-T7", pr_ref="PR#T7",
         vibe_mark="VIBE-T7", commit_sha="c" * 40,
     )
-    assert ok
+    assert ok, befunde
     assert record["origin"]["actor_type"] == "AGENT"
     assert record["authorization"]["auth_verified"] is False
     assert record["risk_level"] == "LOW"
-    assert record["rollback"] == "NOT_AVAILABLE"
+    assert record["rollback"] == {"available": False, "procedure": "NOT_AVAILABLE (laut Modulvertrag)"}
     assert record["follow_up_checks"][0]["status"] == "OPEN"
     assert "WIRKUNG_AUSSEN_UNKNOWN" in record["unknowns"]
     assert "BASELINE_UNKNOWN" in record["unknowns"]

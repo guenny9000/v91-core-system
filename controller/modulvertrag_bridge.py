@@ -60,6 +60,15 @@ def _pruef_domaene(domaene: Any) -> str:
     return domaene
 
 
+def _rollback_objekt(vertrag: Dict[str, Any]) -> Dict[str, Any]:
+    """Modulvertrag-Rollback-String -> UAS-113-Objekt {available, procedure}."""
+    raw = vertrag.get("rollback")
+    text = raw if isinstance(raw, str) and raw.strip() else "NOT_AVAILABLE"
+    if text.strip().upper() == "NOT_AVAILABLE":
+        return {"available": False, "procedure": "NOT_AVAILABLE (laut Modulvertrag)"}
+    return {"available": True, "procedure": text}
+
+
 def vertrag_zu_evidence_item(vertrag: Dict[str, Any], domaene: str) -> Dict[str, Any]:
     """Ueberfuehrt EINEN Modulvertrag in EIN evidence_report-Item (REUSE)."""
     _pruef_domaene(domaene)
@@ -170,7 +179,7 @@ def vertrag_zu_uas_record(
             "credential_ref": "KEINE",
         },
         "risk_level": "LOW",
-        "rollback": str(vertrag.get("rollback") or "NOT_AVAILABLE"),
+        "rollback": _rollback_objekt(vertrag),
     }
     rok, rerr = uas.validate_record(record)
     if not rok:
@@ -185,8 +194,8 @@ def _self_check_fixture() -> Dict[str, Any]:
         "systemgrenze": "Hausanschluss V91-Knoten 1",
         "messung": {"groesse": "elektrische Energie", "einheit": "kWh",
                     "definition": "Zaehlerdifferenz", "zeitraum": "2026-12"},
-        "quelle": {"referenz": "zaehler/2026-12.jsonl", "zeitstempel": "2026-12-14T19:00:00Z",
-                   "methode": "Zaehlerablesung", "rohdaten": "ledger://zaehler",
+        "quelle": {"referenz": "ledger::zaehler/2026-12", "zeitstempel": "2026-12-14T19:00:00Z",
+                   "methode": "Zaehlerablesung", "rohdaten": "ledger::zaehler",
                    "unsicherheit": "+/-0.5%", "grenzen": "keine Pauschalisierung"},
         "status": "UNKNOWN",
         "autorisierung": {"rollen": ["BETREIBER"]},
