@@ -1,8 +1,9 @@
 # V91 Read-only news feed adapter
 
 Status: [DESIGN] + [IMPLEMENTIERT] on the feature branch only. A successful CI
-run is still required before [GETESTET]. This adapter is not merged and is
-not a running service.
+run is still required before [GETESTET]. The allowlist reflects a read-only
+reachability check from 2026-12-14. This adapter is not a running service and
+no recurring fetch is configured.
 
 ## Purpose
 
@@ -20,7 +21,9 @@ monitor category.
 
 ## Safety and data handling
 
-- HTTPS only; host must be in `ALLOWED_FEED_HOSTS`.
+- HTTPS only; two-step allowlist: the host must be in `ALLOWED_FEED_HOSTS`
+  and the exact URL in `ERLAUBTE_FEED_URLS`. A different path on an
+  allowed host is refused before any network call.
 - Redirects are disabled; no redirect target is followed.
 - Per-request timeout, item-count limit and 1 MB response limit.
 - DTD and entity declarations are rejected.
@@ -62,3 +65,39 @@ conditions only. It does not prove that a live provider is reachable, that a
 feed is licensed for reuse, that an article is accurate, or that a recurring
 news service is operating. No feed endpoint has been configured or live-tested
 by this change.
+
+## Reachability check 2026-12-14 (read only)
+
+Eight hosts were checked once, read only, with timeout and size limits. The
+result is a dated snapshot, not a running service.
+
+| Host | Endpoint | Result |
+| --- | --- | --- |
+| news.un.org | /feed/subscribe/en/news/all/rss.xml | CONTENT_READ: RSS, 20 entries, newest 2026-12-14 17:15Z |
+| www.who.int | /rss-feeds/news-english.xml | XML_ANSWER: no 404, content not read |
+| www.fao.org | /feeds/fao-newsroom-rss | XML_ANSWER: no 404, content not read |
+| www.nasa.gov | /feed/ | XML_ANSWER: no 404, content not read |
+| www.noaa.gov | /news-release/feed | XML_ANSWER: no 404, content not read |
+| www.unep.org | /rss.xml | HTTP 404 |
+| www.iea.org | /news | IP recognition / login wall, no feed endpoint proven |
+| www.dwd.de | /DE/service/rss/rss_node.html | automated access refused |
+
+Consequences encoded in the module:
+
+- Allowed: the five endpoints above. Only news.un.org was read as content.
+- Removed from the automatic allowlist: www.unep.org, www.iea.org, www.dwd.de.
+- Kept visible, refused before any network call:
+  `BETREIBER_ZIELE_UNBESTAETIGT`.
+- Automatic fetching no longer trusts a host alone. The exact URL decides.
+
+Tool limit, named openly: the web fetcher used for this check cannot read
+`application/rss+xml` as text, and the execution environment has no outbound
+network. XML_ANSWER therefore means "the host answered, and not with 404",
+never "a valid RSS/Atom document was parsed". No parser has seen a live feed.
+
+## Still open after this change
+
+- Whether each outlet's terms allow reuse of its feed content.
+- Whether the four XML answers are schema-conformant RSS 2.x or Atom.
+- Schedule, service start and the resulting monitoring loop.
+  WIRKUNG AUSSEN remains UNKNOWN.

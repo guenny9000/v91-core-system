@@ -146,6 +146,54 @@ def test_monitor_module_remains_network_free():
         assert forbidden not in source
 
 
+def test_exact_url_allowlist_contains_only_reviewed_endpoints():
+    assert set(feed.ERLAUBTE_FEED_URLS) == {
+        "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
+        "https://www.who.int/rss-feeds/news-english.xml",
+        "https://www.fao.org/feeds/fao-newsroom-rss",
+        "https://www.nasa.gov/feed/",
+        "https://www.noaa.gov/news-release/feed",
+    }
+    assert feed.ALLOWED_FEED_HOSTS == frozenset({
+        "news.un.org", "www.fao.org", "www.who.int",
+        "www.nasa.gov", "www.noaa.gov"})
+
+
+def test_every_allowed_url_is_https_and_on_an_allowed_host():
+    for url in feed.ERLAUBTE_FEED_URLS:
+        parsed = feed.urllib.parse.urlsplit(url)
+        assert parsed.scheme == "https"
+        assert parsed.hostname in feed.ALLOWED_FEED_HOSTS
+
+
+def test_operator_targets_are_separate_from_the_allowlist():
+    assert set(feed.BETREIBER_ZIELE_UNBESTAETIGT).isdisjoint(feed.ERLAUBTE_FEED_URLS)
+    assert "https://www.iea.org/news" in feed.BETREIBER_ZIELE_UNBESTAETIGT
+
+
+def test_operator_target_is_refused_before_network():
+    for url in feed.BETREIBER_ZIELE_UNBESTAETIGT:
+        with patch.object(feed.urllib.request, "build_opener") as opener:
+            result = feed.collect_monitor_snapshot([config(url=url)])
+        opener.assert_not_called()
+        assert result["datenfeed"] == "NICHT_VERFUEGBAR"
+        assert result["echte_meldungen"] == "NICHT_GEPRUEFT"
+        assert "operator target" in result["feeds"][0]["fehler"]
+
+
+def test_other_path_on_allowed_host_is_refused_before_network():
+    with patch.object(feed.urllib.request, "build_opener") as opener:
+        result = feed.collect_monitor_snapshot(
+            [config(url="https://news.un.org/feed.xml")])
+    opener.assert_not_called()
+    assert "exact-URL allowlist" in result["feeds"][0]["fehler"]
+
+
+def test_removed_hosts_are_no_longer_automatically_allowed():
+    for host in ("www.unep.org", "www.iea.org", "www.dwd.de"):
+        assert host not in feed.ALLOWED_FEED_HOSTS
+
+
 if __name__ == "__main__":
     import pytest
     raise SystemExit(pytest.main([__file__, "-q"]))
