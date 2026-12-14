@@ -1,0 +1,59 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/guenny9000/v91-core-system/blob/main/schemas/vermerk.schema.json",
+  "title": "V91 oeffentlicher Vermerk (v91.vermerk.v1)",
+  "description": "ABGELEITET aus controller/oeffentliche_vermerke.py (normalisiere_vermerk). ABLEITUNG != ZWEITE_WAHRHEIT: alleinverbindlich bleibt der Modulkern; bei Abweichung gilt der Modulkern und diese Datei ist nachzufuehren. Das Schema beschreibt die KANONISCHE gespeicherte Form (ledger payload); Eingangsseitige Defaults (gewinn=UNBENANNT) und Register-Eindeutigkeit der Kennung prueft der Modulkern, nicht das Schema. SECRET-Pruefung (secret_scan HIGH_SIGNAL_PATTERNS) bleibt ebenfalls im Modulkern: ein Schema prueft Form, keine Geheimnisse. KEINE Schluesselverwaltung (KEINE Signatur, kein Secret-Store). TAMPER-EVIDENT != AUTHENTISCH; REGISTER != WAHRHEIT; SCHEMA-KONFORM != WAHR.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kennung", "datum", "behauptung", "status", "gewinn"],
+  "properties": {
+    "kennung": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$",
+      "maxLength": 64,
+      "description": "3 bis 64 Zeichen aus A-Z a-z 0-9 . _ - ; Eindeutigkeit je Register prueft der Modulkern (KEINE_DOPPELTE_KENNUNG)"
+    },
+    "datum": {
+      "type": "string",
+      "description": "ISO-8601 mit Zeitzonen-Offset; naive Zeitstempel verweigert der Modulkern fail-closed"
+    },
+    "behauptung": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Textform, getrimmt, maximal 500 Zeichen (MAX_TEXT im Modulkern)"
+    },
+    "status": {
+      "enum": ["BELEGT", "NICHT_GEPRUEFT", "NICHT_VERFUEGBAR"],
+      "description": "Kanonische Statuswerte des Registers; UNKNOWN != PASS"
+    },
+    "gewinn": {
+      "enum": ["MENSCHHEIT", "NATUR", "RESSOURCE", "UNBENANNT"],
+      "description": "Kategorisierung nach Betreiber-Nachrichtenfilter; Default im Modulkern ist UNBENANNT"
+    },
+    "quelle": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Bei status BELEGT PFLICHT (zusammen mit pruefung): Quelle der Behauptung"
+    },
+    "pruefung": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Bei status BELEGT PFLICHT (zusammen mit quelle): Art und Ergebnis der Pruefung, CLAIM != EVIDENCE"
+    },
+    "bereich": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500,
+      "description": "Optionaler Orts-/Themenbezug des Vermerks"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "BELEGT" } } },
+      "then": { "required": ["quelle", "pruefung"] }
+    }
+  ]
+}
