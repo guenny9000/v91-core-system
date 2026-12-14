@@ -11,6 +11,11 @@ Read-only RSS/Atom candidate fetcher for the V91 world/peace monitor.
 Fetched items are UNREVIEWED CANDIDATES. This module does not classify events,
 assign V91 categories/statuses, decide whether claims are true, or write files.
 The existing controller.welt_friedens_monitor remains network-free.
+
+Allowlisting is two-step: the host must be in ALLOWED_FEED_HOSTS and the
+exact URL in ERLAUBTE_FEED_URLS. Both reflect a read-only reachability check
+(2026-12-14). BETREIBER_ZIELE_UNBESTAETIGT names endpoints that were checked
+and NOT approved; they are refused before any network call.
 """
 from __future__ import annotations
 
@@ -24,18 +29,48 @@ import urllib.request
 import xml.etree.ElementTree as ET
 
 
-# Host allowlist is intentionally explicit. Add a source only after reviewing
-# its ownership, terms, stability, and the exact HTTPS feed URL.
+# --- Allowlist after the read-only reachability check of 2026-12-14 ------
+# Step 1: the host. Only hosts whose endpoint answered as XML on 2026-12-14.
+# www.unep.org answered 404, www.iea.org sits behind an IP-recognition/login
+# wall, www.dwd.de refuses automated access. All three were removed from the
+# automatic allowlist; the gap is named in BETREIBER_ZIELE_UNBESTAETIGT.
 ALLOWED_FEED_HOSTS = frozenset({
     "news.un.org",
-    "www.unep.org",
     "www.fao.org",
     "www.who.int",
-    "www.iea.org",
     "www.nasa.gov",
     "www.noaa.gov",
-    "www.dwd.de",
 })
+
+# Step 2: the exact URL. A host entry alone is not sufficient: the configured
+# endpoint is the only endpoint. The value records the review stand of the
+# reachability check, never a claim that an outlet is accurate, that a feed is
+# licensed for reuse, or that a recurring service is running.
+ERLAUBTE_FEED_URLS = {
+    "https://news.un.org/feed/subscribe/en/news/all/rss.xml":
+        "INHALT_GELESEN_2026_12_14",
+    "https://www.who.int/rss-feeds/news-english.xml":
+        "XML_ANTWORT_2026_12_14_INHALT_NICHT_GELESEN",
+    "https://www.fao.org/feeds/fao-newsroom-rss":
+        "XML_ANTWORT_2026_12_14_INHALT_NICHT_GELESEN",
+    "https://www.nasa.gov/feed/":
+        "XML_ANTWORT_2026_12_14_INHALT_NICHT_GELESEN",
+    "https://www.noaa.gov/news-release/feed":
+        "XML_ANTWORT_2026_12_14_INHALT_NICHT_GELESEN",
+}
+
+# Endpoints that were checked and NOT approved for automated fetching. They are
+# recorded so the gap stays visible instead of being silently assumed. A fetch
+# attempt is refused before any network call.
+BETREIBER_ZIELE_UNBESTAETIGT = {
+    "https://www.unep.org/rss.xml":
+        "HTTP 404 am 2026-12-14, Katalogtreffer ohne Lieferung",
+    "https://www.iea.org/news":
+        "IP-Erkennung/Login, kein Feed-Endpunkt belegt, Betreiber-Zugang noetig",
+    "https://www.dwd.de/DE/service/rss/rss_node.html":
+        "automatisierter Zugriff verweigert, Nutzungsbedingungen Betreiber-Sache",
+}
+
 MAX_FEED_BYTES = 1_000_000
 DEFAULT_TIMEOUT_SEC = 8
 DEFAULT_MAX_ITEMS = 30
@@ -72,12 +107,19 @@ def _validate_config(feed_cfg: dict) -> tuple[str, str, str]:
         port = parsed.port
     except ValueError as exc:
         raise FeedReaderError("invalid feed URL") from exc
+    if url in BETREIBER_ZIELE_UNBESTAETIGT:
+        raise FeedReaderError(
+            "feed URL is an operator target, not approved for automated "
+            "fetch: " + BETREIBER_ZIELE_UNBESTAETIGT[url])
     if (parsed.scheme != "https" or not parsed.hostname
             or parsed.username is not None or parsed.password is not None
             or port not in (None, 443)
             or parsed.hostname.lower() not in ALLOWED_FEED_HOSTS
             or parsed.fragment):
         raise FeedReaderError("feed URL not allowed (HTTPS allowlisted host required)")
+    if url not in ERLAUBTE_FEED_URLS:
+        raise FeedReaderError(
+            "feed URL not in the reviewed exact-URL allowlist")
     return feed_id.strip(), url, category_hint.strip()
 
 
