@@ -1,8 +1,12 @@
 # V91 Read-only news feed adapter
 
-Status: [DESIGN] + [IMPLEMENTIERT] on the feature branch only. A successful CI
-run is still required before [GETESTET]. This adapter is not merged and is
-not a running service.
+Status: [IMPLEMENTIERT] + [CI-GEPRUEFT] on main.
+PR #813 is merged as commit 33d0d0b99746e85ba5ef0ae776b4139292bfb25c.
+The exact PR head 73fba4f117244f8dceef41402a1e3460a6059417 passed all
+three workflows (Disarmament CI, Governance CI, Audit Pipeline). The merge
+commit also passed all three workflows. This verifies the tested repository
+change, not a live feed or a running service.
+
 
 ## Purpose
 
@@ -57,8 +61,9 @@ message automatically.
 
 ## Boundaries
 
-A successful mocked test proves parser and error-path behavior under the test
-conditions only. It does not prove that a live provider is reachable, that a
-feed is licensed for reuse, that an article is accurate, or that a recurring
-news service is operating. No feed endpoint has been configured or live-tested
-by this change.
+The nine adapter tests ran successfully in the PR CI. They prove parser
+and error-path behavior under the test conditions only. They do not prove
+that a live provider is reachable, that a feed is licensed for reuse, that an
+article is accurate, or that a recurring news service is operating. No feed
+endpoint has been configured or live-tested. No scheduler, daemon, or
+recurring run is configured.
