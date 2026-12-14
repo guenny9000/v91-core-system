@@ -842,3 +842,20 @@ WISSEN TEILEN.
 ZUKUNFT AUFBAUEN.
 
 MAX-BEST 2.0 - REAL RESULTS > DOCUMENTATION.
+
+---
+
+## 18. ERGAENZUNG - ERZAEHLENDE EXTENDED EDITION (14.12.2026)
+
+Dieses Modul bleibt der verbindliche Arbeitsstandard. Ergaenzend liegt die
+erzaehlende Extended Edition als narratives Wissensdokument:
+
+- docs/V91-AGATHON-THING-IM-ZWIELICHT-EXTENDED.md
+- tests/test_agathon_thing_extended.py
+
+Die Extended Edition ist ERZAEHLUNG, kein Vertrag, und erweitert dieses
+Modul NICHT um eine neue Status-Taxonomie, keine automatische Klassifizierung
+und keinen Betriebsanspruch. Die verbindlichen Pruefstatus dieses Moduls
+bleiben BELEGT, TEILWEISE BELEGT, NICHT_GEPRUEFT, NICHT_VERFUEGBAR, WIDERLEGT.
+Die fuenf Zeichen der Geschichte (Korn, Blatt, Eis, Stein, Glut) sind eine
+erzaehlerische Merkhilfe.
