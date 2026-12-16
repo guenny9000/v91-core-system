@@ -54,9 +54,9 @@ def validate_event(event: Any) -> list[str]:
     for field in ("event_id", "summary"):
         if field in event and not _is_nonempty_string(event[field]):
             errors.append(f"{field}: non-empty string required")
-    if "category" in event and event["category"] not in CATEGORIES:
+    if "category" in event and (not isinstance(event["category"], str) or event["category"] not in CATEGORIES):
         errors.append("category: unsupported value")
-    if "immediacy" in event and event["immediacy"] not in IMMEDIACY:
+    if "immediacy" in event and (not isinstance(event["immediacy"], str) or event["immediacy"] not in IMMEDIACY):
         errors.append("immediacy: unsupported value")
     if "observed_at" in event and not _has_timezone(event["observed_at"]):
         errors.append("observed_at: ISO-8601 timestamp with timezone required")
