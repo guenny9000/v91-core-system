@@ -43,18 +43,38 @@ class ProtectiveInterventionTests(unittest.TestCase):
         self.assertEqual(result["kettenbrecher"], "EMERGENCY_ESCALATION")
         self.assertIn("does not contact", result["note"])
 
-    def test_owned_reversible_authorized_automation_can_be_paused_by_caller(self):
+    def test_owned_reversible_authorized_noncritical_automation_can_be_paused_by_caller(self):
         result = assess_event(event(
             owned_system_hazard=True,
             target_is_owned=True,
             operator_authorized=True,
             reversible_pause_available=True,
+            life_critical_service=False,
         ))
         self.assertEqual(
             result["recommended_action"],
             "PAUSE_ONLY_THE_AUTHORIZED_OWNED_AUTOMATION",
         )
         self.assertTrue(result["requires_human_review"])
+
+    def test_no_pause_when_life_criticality_is_unknown(self):
+        result = assess_event(event(
+            owned_system_hazard=True,
+            target_is_owned=True,
+            operator_authorized=True,
+            reversible_pause_available=True,
+        ))
+        self.assertNotEqual(result["recommended_action"], "PAUSE_ONLY_THE_AUTHORIZED_OWNED_AUTOMATION")
+
+    def test_no_pause_for_life_critical_service(self):
+        result = assess_event(event(
+            owned_system_hazard=True,
+            target_is_owned=True,
+            operator_authorized=True,
+            reversible_pause_available=True,
+            life_critical_service=True,
+        ))
+        self.assertNotEqual(result["recommended_action"], "PAUSE_ONLY_THE_AUTHORIZED_OWNED_AUTOMATION")
 
     def test_no_pause_without_all_authorization_conditions(self):
         result = assess_event(event(
