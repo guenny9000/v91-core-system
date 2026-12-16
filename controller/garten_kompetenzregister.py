@@ -42,11 +42,12 @@ Ehrliche Grenzen
 from __future__ import annotations
 
 import argparse
+import calendar
 import hashlib
 import json
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any, Iterable
 
 try:
@@ -54,7 +55,7 @@ try:
 except ImportError:  # direkter Start aus controller/ (flat-Pfad)
     from ledger import HashChainLedger, verify_chain
 
-STATUS_STUFEN = ("ZIEL", "IN_PRUEFUNG", "BELEGT")
+STATUS_STUFEN = ("ZIEL", "IN_PRUEFUNG", "BELEGT", "ERNEUTE_PRUEFUNG")
 NACHWEIS_ARTEN = ("TEILNAHME", "PRAXIS", "EXTERNE_QUALIFIKATION")
 MELDUNGS_THEMEN = (
     "UEBERLASTUNG",
@@ -122,6 +123,15 @@ def _datum(wert: Any) -> str:
     return text
 
 
+def _addiere_monate(tag: date, monate: int) -> date:
+    """Addiert Kalendermonate; am Monatsende wird auf den letzten Tag begrenzt."""
+    zielmonat = tag.month - 1 + monate
+    jahr = tag.year + zielmonat // 12
+    monat = zielmonat % 12 + 1
+    letzter_tag = calendar.monthrange(jahr, monat)[1]
+    return date(jahr, monat, min(tag.day, letzter_tag))
+
+
 def lies_ereignisse(pfad: str) -> list[dict[str, Any]]:
     """Liest nur Payloads; unlesbare Zeilen werden uebersprungen, nicht erfunden."""
     ereignisse: list[dict[str, Any]] = []
@@ -170,8 +180,11 @@ class KompetenzRegister:
         bereich: str,
         zielgroesse: str,
         baseline: str | None = None,
+        pruefintervall_monate: int | None = None,
     ) -> dict[str, Any]:
         """Meldet ein Lernmodul an. Anmeldung ist keine Wirkung."""
+        if pruefintervall_monate is not None and (type(pruefintervall_monate) is not int or pruefintervall_monate <= 0):
+            raise ValueError("pruefintervall_monate muss eine positive ganze Zahl sein")
         erfasst = {
             "ereignis": "MODUL_ANGEMELDET",
             "modul_id": _text(modul_id, "modul_id", 40),
@@ -179,6 +192,7 @@ class KompetenzRegister:
             "bereich": _text(bereich, "bereich", 80),
             "zielgroesse": _text(zielgroesse, "zielgroesse"),
             "baseline": _text(baseline, "baseline") if baseline is not None else None,
+            "pruefintervall_monate": pruefintervall_monate,
             "status": "ZIEL",
             "hinweis": "ANMELDUNG != NACHWEIS; ZIEL != MESSUNG",
         }
@@ -226,8 +240,8 @@ class KompetenzRegister:
         self._append(erfasst)
         return {"freigegeben": freigegeben, "grund": erfasst["grund"]}
 
-    def status(self, modul_id: str) -> dict[str, Any]:
-        """Leitet den Status aus dem Ledger ab (keine zweite Wahrheit im Speicher)."""
+    def status(self, modul_id: str, *, stichtag: str | None = None) -> dict[str, Any]:
+        """Leitet Status und zeitliche Gueltigkeit ausschliesslich aus Ledger-Ereignissen ab."""
         kennung = _text(modul_id, "modul_id", 40)
         ereignisse = [e for e in self._ereignisse() if e.get("modul_id") == kennung]
         if not ereignisse:
@@ -237,17 +251,33 @@ class KompetenzRegister:
                 "grund": "NICHT_ANGEMELDET",
                 "hinweis": "UNKNOWN != PASS",
             }
-        praxis = any(
-            e.get("ereignis") == "NACHWEIS"
+        anmeldungen = [e for e in ereignisse if e.get("ereignis") == "MODUL_ANGEMELDET"]
+        intervall = anmeldungen[-1].get("pruefintervall_monate") if anmeldungen else None
+        praxis_ereignisse = [
+            e for e in ereignisse
+            if e.get("ereignis") == "NACHWEIS"
             and e.get("art") in ("PRAXIS", "EXTERNE_QUALIFIKATION")
-            for e in ereignisse
-        )
+        ]
+        praxis = bool(praxis_ereignisse)
         freigabe = any(
             e.get("ereignis") == "VIER_AUGEN" and e.get("freigegeben") is True
             for e in ereignisse
         )
-        if praxis and freigabe:
+        gueltigkeit = "UNKNOWN"
+        gueltig_bis = None
+        if type(intervall) is int and intervall > 0 and praxis_ereignisse:
+            try:
+                nachweis_datum = date.fromisoformat(praxis_ereignisse[-1]["datum"][:10])
+                gueltig_bis = _addiere_monate(nachweis_datum, intervall).isoformat()
+                prueftag = date.fromisoformat(stichtag[:10]) if stichtag else date.today()
+                gueltigkeit = "GUELTIG" if prueftag <= date.fromisoformat(gueltig_bis) else "ABGELAUFEN"
+            except (KeyError, TypeError, ValueError):
+                gueltigkeit = "UNKNOWN"
+                gueltig_bis = None
+        if praxis and freigabe and gueltigkeit == "GUELTIG":
             stufe = "BELEGT"
+        elif praxis and freigabe and gueltigkeit == "ABGELAUFEN":
+            stufe = "ERNEUTE_PRUEFUNG"
         elif praxis or freigabe:
             stufe = "IN_PRUEFUNG"
         else:
@@ -257,7 +287,9 @@ class KompetenzRegister:
             "status": stufe,
             "praxis_nachweis": praxis,
             "vier_augen": freigabe,
-            "hinweis": "STATUS != WIRKUNG",
+            "pruefgueltigkeit": gueltigkeit,
+            "gueltig_bis": gueltig_bis,
+            "hinweis": "STATUS != WIRKUNG; PRUEFRHYTHMUS != GESETZLICHE ZULASSUNG",
         }
 
     def berufsfeld_vorschlagen(
@@ -359,6 +391,7 @@ def self_check() -> dict[str, Any]:
             titel="Wiese und Futter",
             bereich="Lebensgrundlagen",
             zielgroesse="Heu- und Futterreserve dokumentiert",
+            pruefintervall_monate=24,
         )
         register.nachweis_eintragen(
             modul_id="M1",
