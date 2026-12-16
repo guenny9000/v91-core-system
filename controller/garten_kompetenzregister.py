@@ -22,6 +22,12 @@ Entwurfsentscheidungen (REUSE, keine zweite Ledger-Logik)
 - BELEGT verlangt einen dokumentierten Praxisnachweis UND eine
   Vier-Augen-Freigabe durch zwei verschiedene Pruefpersonen. Fehlt eines
   von beiden, bleibt der Status IN_PRUEFUNG oder ZIEL.
+- Berufsfeld-Bindung (Befund A aus PR #831): ein Modul kann an eine ID
+  aus dem Katalog controller/garten_berufsfelder gebunden werden. Die
+  Bindung wird fail-closed geprueft (unbekannte ID wird abgelehnt,
+  UNKNOWN != PASS) und leitet Pruefintervall/Stufe aus dem Katalog ab.
+  REUSE: der Katalog bleibt in garten_berufsfelder, hier liegt keine
+  zweite Kopie (NO_DUPLICATE_SYSTEMS).
 - Inhaltsgrenze: Lernangebote, die Herstellung von Waffen, Munition oder
   Sprengstoff beruehren, werden vor dem Speichern abgelehnt. Das
   uebergreifende Aktionsgate bleibt global_guard/policy.py; dieser Filter
@@ -37,6 +43,8 @@ Ehrliche Grenzen
 - STATUS != WIRKUNG: BELEGT ist ein dokumentierter Zustand in diesem
   Register, kein zertifizierter Abschluss und kein Ersatz fuer eine
   gesetzlich geregelte Ausbildung.
+- BINDUNG != QUALIFIKATION: eine Berufsfeld-ID ist ein Katalogverweis,
+  kein Nachweis fachlicher Eignung.
 - Kein Netzwerk, keine Ausfuehrung, keine Bewertung von Personen.
 """
 from __future__ import annotations
@@ -151,6 +159,21 @@ def lies_ereignisse(pfad: str) -> list[dict[str, Any]]:
     return ereignisse
 
 
+def berufsfeld_katalog() -> dict[str, dict[str, Any]]:
+    """Lazy-Lade des Berufsfelder-Katalogs (REUSE garten_berufsfelder).
+
+    Der Import erfolgt erst beim Aufruf, weil garten_berufsfelder selbst
+    SCHUTZ_MARKER/normalisiere aus diesem Modul importiert (Zirkelbezug
+    auf Modulebene waere otherwise). Unbekannte IDs werden vom Aufrufer
+    fail-closed behandelt; hier wird nichts erfunden.
+    """
+    try:
+        from controller import garten_berufsfelder as _gb
+    except ImportError:  # direkter Start aus controller/ (flat-Pfad)
+        import garten_berufsfelder as _gb
+    return {eintrag["id"]: eintrag for eintrag in _gb.katalog()}
+
+
 class KompetenzRegister:
     """Append-only Register fuer Module, Nachweise und Vier-Augen-Freigaben."""
 
@@ -181,8 +204,20 @@ class KompetenzRegister:
         zielgroesse: str,
         baseline: str | None = None,
         pruefintervall_monate: int | None = None,
+        berufsfeld_id: str | None = None,
     ) -> dict[str, Any]:
         """Meldet ein Lernmodul an. Anmeldung ist keine Wirkung."""
+        berufsfeld: dict[str, Any] | None = None
+        if berufsfeld_id is not None:
+            kennung_bf = _text(berufsfeld_id, "berufsfeld_id", 40)
+            katalog = berufsfeld_katalog()
+            if kennung_bf not in katalog:
+                raise ValueError(
+                    "berufsfeld_id nicht im Katalog (UNKNOWN != PASS): " + kennung_bf
+                )
+            berufsfeld = katalog[kennung_bf]
+            if pruefintervall_monate is None:
+                pruefintervall_monate = berufsfeld.get("pruefintervall_monate")
         if pruefintervall_monate is not None and (
             type(pruefintervall_monate) is not int or pruefintervall_monate <= 0
         ):
@@ -195,8 +230,10 @@ class KompetenzRegister:
             "zielgroesse": _text(zielgroesse, "zielgroesse"),
             "baseline": _text(baseline, "baseline") if baseline is not None else None,
             "pruefintervall_monate": pruefintervall_monate,
+            "berufsfeld_id": berufsfeld["id"] if berufsfeld else None,
+            "berufsfeld_stufe": berufsfeld["stufe"] if berufsfeld else None,
             "status": "ZIEL",
-            "hinweis": "ANMELDUNG != NACHWEIS; ZIEL != MESSUNG",
+            "hinweis": "ANMELDUNG != NACHWEIS; ZIEL != MESSUNG; BINDUNG != QUALIFIKATION",
         }
         return self._append(erfasst)
 
@@ -254,7 +291,8 @@ class KompetenzRegister:
                 "hinweis": "UNKNOWN != PASS",
             }
         anmeldungen = [e for e in ereignisse if e.get("ereignis") == "MODUL_ANGEMELDET"]
-        intervall = anmeldungen[-1].get("pruefintervall_monate") if anmeldungen else None
+        letzte_anmeldung = anmeldungen[-1] if anmeldungen else {}
+        intervall = letzte_anmeldung.get("pruefintervall_monate")
         praxis_indizes = [
             index for index, e in enumerate(ereignisse)
             if e.get("ereignis") == "NACHWEIS"
@@ -295,6 +333,8 @@ class KompetenzRegister:
             "vier_augen": freigabe,
             "pruefgueltigkeit": gueltigkeit,
             "gueltig_bis": gueltig_bis,
+            "berufsfeld_id": letzte_anmeldung.get("berufsfeld_id"),
+            "berufsfeld_stufe": letzte_anmeldung.get("berufsfeld_stufe"),
             "hinweis": "STATUS != WIRKUNG; PRUEFRHYTHMUS != GESETZLICHE ZULASSUNG",
         }
 
@@ -399,6 +439,24 @@ def self_check() -> dict[str, Any]:
             zielgroesse="Heu- und Futterreserve dokumentiert",
             pruefintervall_monate=24,
         )
+        gebunden = register.modul_anmelden(
+            modul_id="M2",
+            titel="Wiese und Futter (berufsfeld-gebunden)",
+            bereich="Lebensgrundlagen",
+            zielgroesse="Heu- und Futterreserve dokumentiert",
+            berufsfeld_id="wiese-heu",
+        )
+        try:
+            register.modul_anmelden(
+                modul_id="M3",
+                titel="Unbekanntes Feld",
+                bereich="Lebensgrundlagen",
+                zielgroesse="Nachweis",
+                berufsfeld_id="gibt-es-nicht",
+            )
+            unbekannt_abgelehnt = False
+        except ValueError:
+            unbekannt_abgelehnt = True
         register.nachweis_eintragen(
             modul_id="M1",
             art="PRAXIS",
@@ -409,11 +467,16 @@ def self_check() -> dict[str, Any]:
             modul_id="M1", pruefer_a="pruefer-a", pruefer_b="pruefer-b"
         )
         stand = register.status("M1")
+        stand_gebunden = register.status("M2")
         bericht = register.integritaet()
         bestanden = (
             stand["status"] == "BELEGT"
             and bericht.get("chain_valid") is True
-            and len(lies_ereignisse(register.pfad)) == 3
+            and len(lies_ereignisse(register.pfad)) == 4
+            and gebunden.get("payload", {}).get("berufsfeld_id") == "wiese-heu"
+            and gebunden.get("payload", {}).get("berufsfeld_stufe") == 1
+            and stand_gebunden.get("berufsfeld_id") == "wiese-heu"
+            and unbekannt_abgelehnt
         )
     return {
         "self_check": "PASS" if bestanden else "FAIL",

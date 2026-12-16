@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from controller.garten_kompetenzregister import (  # noqa: E402
     KompetenzRegister,
+    berufsfeld_katalog,
     lies_ereignisse,
     pseudonym,
     self_check,
@@ -194,6 +195,101 @@ class KompetenzRegisterTests(unittest.TestCase):
         ergebnis = self_check()
         self.assertEqual(ergebnis["self_check"], "PASS")
         self.assertEqual(ergebnis["wirkung"], "NICHT_GEPRUEFT")
+
+
+class BerufsfeldBindungTests(unittest.TestCase):
+    """Befund A aus PR #831: Modul -> Berufsfeld-ID-Bindung fail-closed erzwingen."""
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.pfad = str(Path(self._tmp.name) / "register.jsonl")
+        self.register = KompetenzRegister(self.pfad)
+
+    def test_katalog_ist_lesbar_und_hat_ids(self) -> None:
+        katalog = berufsfeld_katalog()
+        self.assertIn("wiese-heu", katalog)
+        self.assertIn("tiergesundheit", katalog)
+        self.assertEqual(katalog["tiergesundheit"]["stufe"], 3)
+        self.assertEqual(katalog["tiergesundheit"]["pruefintervall_monate"], 12)
+
+    def test_binding_wird_gespeichert_und_intervall_abgeleitet(self) -> None:
+        erfasst = self.register.modul_anmelden(
+            modul_id="M-TG",
+            titel="Tiergesundheit beobachten",
+            bereich="Lebensgrundlagen",
+            zielgroesse="Beobachtung und Uebergabe dokumentiert",
+            berufsfeld_id="tiergesundheit",
+        )
+        self.assertEqual(erfasst["payload"]["berufsfeld_id"], "tiergesundheit")
+        self.assertEqual(erfasst["payload"]["berufsfeld_stufe"], 3)
+        self.assertEqual(erfasst["payload"]["pruefintervall_monate"], 12)
+        stand = self.register.status("M-TG")
+        self.assertEqual(stand["berufsfeld_id"], "tiergesundheit")
+        self.assertEqual(stand["berufsfeld_stufe"], 3)
+
+    def test_unbekannte_berufsfeld_id_fail_closed(self) -> None:
+        with self.assertRaises(ValueError):
+            self.register.modul_anmelden(
+                modul_id="M-X",
+                titel="Unbekanntes Feld",
+                bereich="Lebensgrundlagen",
+                zielgroesse="Nachweis",
+                berufsfeld_id="gibt-es-nicht",
+            )
+        self.assertEqual(lies_ereignisse(self.pfad), [])
+
+    def test_explizites_intervall_hat_vorrang_vor_katalog(self) -> None:
+        erfasst = self.register.modul_anmelden(
+            modul_id="M-6",
+            titel="Tiergesundheit mit lokalem Rhythmus",
+            bereich="Lebensgrundlagen",
+            zielgroesse="Beobachtung dokumentiert",
+            berufsfeld_id="tiergesundheit",
+            pruefintervall_monate=6,
+        )
+        self.assertEqual(erfasst["payload"]["pruefintervall_monate"], 6)
+        self.assertEqual(erfasst["payload"]["berufsfeld_id"], "tiergesundheit")
+
+    def test_stufe1_berufsfeld_leitet_kein_intervall_ab(self) -> None:
+        erfasst = self.register.modul_anmelden(
+            modul_id="M-WH",
+            titel="Wiese und Futter",
+            bereich="Lebensgrundlagen",
+            zielgroesse="Heu- und Futterreserve dokumentiert",
+            berufsfeld_id="wiese-heu",
+        )
+        self.assertIsNone(erfasst["payload"]["pruefintervall_monate"])
+        self.assertEqual(erfasst["payload"]["berufsfeld_stufe"], 1)
+        self.assertEqual(self.register.status("M-WH")["status"], "ZIEL")
+
+    def test_ohne_binding_rueckwaertskompatibel(self) -> None:
+        erfasst = self.register.modul_anmelden(
+            modul_id="M1",
+            titel="Wiese und Futter",
+            bereich="Lebensgrundlagen",
+            zielgroesse="Heu- und Futterreserve dokumentiert",
+            pruefintervall_monate=24,
+        )
+        self.assertIsNone(erfasst["payload"]["berufsfeld_id"])
+        self.assertIsNone(erfasst["payload"]["berufsfeld_stufe"])
+        stand = self.register.status("M1")
+        self.assertIsNone(stand["berufsfeld_id"])
+        self.assertEqual(stand["status"], "ZIEL")
+
+    def test_leere_berufsfeld_id_fail_closed(self) -> None:
+        with self.assertRaises(ValueError):
+            self.register.modul_anmelden(
+                modul_id="M-L",
+                titel="Leere ID",
+                bereich="Lebensgrundlagen",
+                zielgroesse="Nachweis",
+                berufsfeld_id="   ",
+            )
+
+    def test_self_check_deckt_binding_ab(self) -> None:
+        ergebnis = self_check()
+        self.assertEqual(ergebnis["self_check"], "PASS")
 
 
 if __name__ == "__main__":
