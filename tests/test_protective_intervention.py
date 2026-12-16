@@ -68,6 +68,12 @@ class ProtectiveInterventionTests(unittest.TestCase):
     def test_unknown_field_rejected(self):
         self.assertTrue(validate_event(event(secret_override=True)))
 
+    def test_unhashable_category_is_rejected_without_crashing(self):
+        self.assertTrue(validate_event(event(category=["deception"])))
+
+    def test_unhashable_immediacy_is_rejected_without_crashing(self):
+        self.assertTrue(validate_event(event(immediacy=["immediate"])))
+
     def test_bad_confidence_rejected(self):
         self.assertTrue(validate_event(event(confidence=1.5)))
 
