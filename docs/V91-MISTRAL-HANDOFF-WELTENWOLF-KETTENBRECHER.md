@@ -78,9 +78,9 @@ Die Formulierungen sind eine moderne ethische Arbeitsuebersetzung. Unterschiedli
 
 ## 6. Rechtliche Leitplanken - Deutschland
 
-- StGB §32 beschreibt Notwehr als erforderliche Verteidigung gegen einen gegenwaertigen rechtswidrigen Angriff auf sich oder andere.
-- StGB §34 verlangt eine gegenwaertige, nicht anders abwendbare Gefahr, eine Abwaegung der betroffenen Rechtsgueter und ein angemessenes Mittel.
-- StGB §35 behandelt den entschuldigenden Notstand unter engeren Voraussetzungen.
+- StGB Paragraf 32 beschreibt Notwehr als erforderliche Verteidigung gegen einen gegenwaertigen rechtswidrigen Angriff auf sich oder andere.
+- StGB Paragraf 34 verlangt eine gegenwaertige, nicht anders abwendbare Gefahr, eine Abwaegung der betroffenen Rechtsgueter und ein angemessenes Mittel.
+- StGB Paragraf 35 behandelt den entschuldigenden Notstand unter engeren Voraussetzungen.
 - Diese Normen sind keine pauschale KI-Eingriffsvollmacht. Ob ein konkreter Fall erfuellt ist, entscheiden Menschen und zustaendige Stellen anhand des Einzelfalls.
 
 Amtliche Gesetzestexte:
