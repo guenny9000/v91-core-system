@@ -21,7 +21,8 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
         "conflict resolution", "abkommen", "agreement",
     ),
     "infrastruktur": (
-        "energie", "energy", "solaranlage", "solarenergie", "photovoltaik",\n        "windkraft", "wasserkraft", "stromnetz", "power grid", "wasserwerk",
+        "energie", "energy", "solaranlage", "solarenergie", "photovoltaik",
+        "windkraft", "wasserkraft", "stromnetz", "power grid", "wasserwerk",
         "water supply", "strasse", "straße", "road", "bruecke", "brücke",
         "bridge", "netzwerk", "network", "reparatur", "repair",
         "aufbau", "reconstruction", "logistik", "logistics",
@@ -31,7 +32,8 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
         "klima", "climate", "umwelt", "environment", "artenvielfalt",
         "biodiversitaet", "biodiversität", "biodiversity", "wald", "forest",
         "wasser", "water", "boden", "soil", "nachhaltigkeit", "sustainability",
-        "naturschutz", "waldschutz", "forest protection", "conservation",\n        "regeneration", "renaturierung",
+        "naturschutz", "waldschutz", "forest protection", "conservation",
+        "regeneration", "renaturierung",
         "restoration",
     ),
     "humanitaer": (
