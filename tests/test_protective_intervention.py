@@ -30,6 +30,12 @@ class ProtectiveInterventionTests(unittest.TestCase):
         self.assertEqual(result["kettenbrecher"], "NO_ENFORCEMENT")
         self.assertEqual(result["recommended_action"], "ETHICAL_REFLECTION_OR_VOLUNTARY_REVIEW")
 
+    def test_real_immediate_safety_risk_overrides_moral_label(self):
+        result = assess_event(event(
+            category="ethical_concern", immediacy="immediate", human_safety_risk=True
+        ))
+        self.assertEqual(result["kettenbrecher"], "EMERGENCY_ESCALATION")
+
     def test_immediate_human_safety_risk_escalates_only(self):
         result = assess_event(event(
             category="violence", immediacy="immediate", human_safety_risk=True
