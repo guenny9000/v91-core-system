@@ -1,0 +1,18 @@
+{
+  "event_id": "demo-001",
+  "category": "system_integrity",
+  "summary": "Synthetic demonstration: an owned automation emits an unexpected outbound action.",
+  "observed_at": "2026-12-16T12:00:00+01:00",
+  "evidence_refs": [
+    "test-fixture://outbound-action-log"
+  ],
+  "immediacy": "elevated",
+  "confidence": 0.95,
+  "human_safety_risk": false,
+  "owned_system_hazard": true,
+  "target_is_owned": true,
+  "operator_authorized": true,
+  "reversible_pause_available": true,
+  "contradictory_evidence": [],
+  "requested_action": "pause_owned_automation"
+}
