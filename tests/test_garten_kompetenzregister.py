@@ -31,6 +31,7 @@ class KompetenzRegisterTests(unittest.TestCase):
             titel="Wiese und Futter",
             bereich="Lebensgrundlagen",
             zielgroesse="Heu- und Futterreserve dokumentiert",
+            pruefintervall_monate=24,
         )
 
     def test_anmeldung_bleibt_ziel(self) -> None:
@@ -54,7 +55,7 @@ class KompetenzRegisterTests(unittest.TestCase):
             modul_id="M1", pruefer_a="Anna", pruefer_b="Bernd"
         )
         self.assertTrue(ergebnis["freigegeben"])
-        self.assertEqual(self.register.status("M1")["status"], "BELEGT")
+        self.assertEqual(self.register.status("M1", stichtag="2026-12-16")["status"], "BELEGT")
 
     def test_gleiche_pruefperson_gibt_keine_freigabe(self) -> None:
         self.anmelden()
@@ -67,6 +68,62 @@ class KompetenzRegisterTests(unittest.TestCase):
         self.assertFalse(ergebnis["freigegeben"])
         self.assertEqual(ergebnis["grund"], "NUR_EINE_PERSON")
         self.assertEqual(self.register.status("M1")["status"], "IN_PRUEFUNG")
+
+
+    def test_ueberfaelliger_nachweis_erfordert_erneute_pruefung(self) -> None:
+        self.anmelden()
+        self.register.nachweis_eintragen(
+            modul_id="M1", art="PRAXIS", quelle="Uebungsprotokoll", datum="2023-01-31"
+        )
+        self.register.vier_augen_freigabe(
+            modul_id="M1", pruefer_a="Anna", pruefer_b="Bernd"
+        )
+        stand = self.register.status("M1", stichtag="2026-12-16")
+        self.assertEqual(stand["status"], "ERNEUTE_PRUEFUNG")
+        self.assertEqual(stand["pruefgueltigkeit"], "ABGELAUFEN")
+
+    def test_fehlender_pruefrhythmus_ist_unknown_und_keine_freigabe(self) -> None:
+        self.register.modul_anmelden(
+            modul_id="ALT", titel="Altes Modul", bereich="Lebensgrundlagen",
+            zielgroesse="Nachweis", 
+        )
+        self.register.nachweis_eintragen(
+            modul_id="ALT", art="PRAXIS", quelle="Uebungsprotokoll", datum="2026-12-16"
+        )
+        self.register.vier_augen_freigabe(
+            modul_id="ALT", pruefer_a="Anna", pruefer_b="Bernd"
+        )
+        stand = self.register.status("ALT", stichtag="2026-12-16")
+        self.assertEqual(stand["status"], "IN_PRUEFUNG")
+        self.assertEqual(stand["pruefgueltigkeit"], "UNKNOWN")
+
+    def test_monatsende_wird_kalendergerecht_begrenzt(self) -> None:
+        self.anmelden()
+        self.register.nachweis_eintragen(
+            modul_id="M1", art="PRAXIS", quelle="Uebungsprotokoll", datum="2024-01-31"
+        )
+        self.register.vier_augen_freigabe(
+            modul_id="M1", pruefer_a="Anna", pruefer_b="Bernd"
+        )
+        stand = self.register.status("M1", stichtag="2026-01-31")
+        self.assertEqual(stand["gueltig_bis"], "2026-01-31")
+        self.assertEqual(stand["status"], "BELEGT")
+
+
+    def test_neuer_nachweis_entwertet_alte_freigabe(self) -> None:
+        self.anmelden()
+        self.register.nachweis_eintragen(
+            modul_id="M1", art="PRAXIS", quelle="Erste Uebung", datum="2026-01-01"
+        )
+        self.register.vier_augen_freigabe(
+            modul_id="M1", pruefer_a="Anna", pruefer_b="Bernd"
+        )
+        self.register.nachweis_eintragen(
+            modul_id="M1", art="PRAXIS", quelle="Neue Uebung", datum="2026-02-01"
+        )
+        stand = self.register.status("M1", stichtag="2026-02-01")
+        self.assertEqual(stand["status"], "IN_PRUEFUNG")
+        self.assertFalse(stand["vier_augen"])
 
     def test_unbekanntes_modul_ist_unknown(self) -> None:
         self.assertEqual(self.register.status("gibt-es-nicht")["status"], "UNKNOWN")
