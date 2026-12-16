@@ -15,7 +15,7 @@ RULE_VERSION = "1.0.0"
 KEYWORDS: dict[str, tuple[str, ...]] = {
     "frieden": (
         "frieden", "waffenstillstand", "ceasefire", "peace talks",
-        "friedensgespraech", "friedensgespräch", "verhandlung",
+        "friedensgespraech", "friedensgespräch", "verhandlungen", "verhandlung",
         "negotiation", "deeskalation", "de-escalation", "diplomatie",
         "diplomacy", "konfliktloesung", "konfliktlösung",
         "conflict resolution", "abkommen", "agreement",
@@ -31,7 +31,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
         "klima", "climate", "umwelt", "environment", "artenvielfalt",
         "biodiversitaet", "biodiversität", "biodiversity", "wald", "forest",
         "wasser", "water", "boden", "soil", "nachhaltigkeit", "sustainability",
-        "naturschutz", "conservation", "regeneration", "renaturierung",
+        "naturschutz", "waldschutz", "forest protection", "conservation",\n        "regeneration", "renaturierung",
         "restoration",
     ),
     "humanitaer": (
@@ -42,7 +42,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
     ),
     "konflikt": (
         "krieg", "war", "angriff", "attack", "gewalt", "violence",
-        "konflikt", "conflict", "kampf", "fighting", "sanktion",
+        "konflikt", "conflict", "angriffe", "angriffen", "kampf", "fighting", "sanktion",
         "sanction", "boykott", "boycott", "eskalation", "escalation",
     ),
 }
