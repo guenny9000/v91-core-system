@@ -183,7 +183,9 @@ class KompetenzRegister:
         pruefintervall_monate: int | None = None,
     ) -> dict[str, Any]:
         """Meldet ein Lernmodul an. Anmeldung ist keine Wirkung."""
-        if pruefintervall_monate is not None and (type(pruefintervall_monate) is not int or pruefintervall_monate <= 0):
+        if pruefintervall_monate is not None and (
+            type(pruefintervall_monate) is not int or pruefintervall_monate <= 0
+        ):
             raise ValueError("pruefintervall_monate muss eine positive ganze Zahl sein")
         erfasst = {
             "ereignis": "MODUL_ANGEMELDET",
@@ -253,16 +255,20 @@ class KompetenzRegister:
             }
         anmeldungen = [e for e in ereignisse if e.get("ereignis") == "MODUL_ANGEMELDET"]
         intervall = anmeldungen[-1].get("pruefintervall_monate") if anmeldungen else None
-        praxis_ereignisse = [
-            e for e in ereignisse
+        praxis_indizes = [
+            index for index, e in enumerate(ereignisse)
             if e.get("ereignis") == "NACHWEIS"
             and e.get("art") in ("PRAXIS", "EXTERNE_QUALIFIKATION")
         ]
-        praxis = bool(praxis_ereignisse)
+        praxis = bool(praxis_indizes)
+        letzter_praxis_index = praxis_indizes[-1] if praxis_indizes else -1
         freigabe = any(
-            e.get("ereignis") == "VIER_AUGEN" and e.get("freigegeben") is True
-            for e in ereignisse
+            index > letzter_praxis_index
+            and e.get("ereignis") == "VIER_AUGEN"
+            and e.get("freigegeben") is True
+            for index, e in enumerate(ereignisse)
         )
+        praxis_ereignisse = [ereignisse[index] for index in praxis_indizes]
         gueltigkeit = "UNKNOWN"
         gueltig_bis = None
         if type(intervall) is int and intervall > 0 and praxis_ereignisse:
