@@ -1,6 +1,6 @@
 # V91 Perspektivenverbund: Heimdall, Adler, Wurzeldrache und Eichhoernchen
 
-**Status:** Dokumentationsvorschlag auf isoliertem Branch; nicht gemergt, nicht als laufender Automat aktiviert.
+**Status:** Dokumentationsvorschlag auf isoliertem Branch; nicht gemergt, nicht als laufender Automat aktiviert. ASCII-pure und additiv nach V91-Kanon.
 **Zweck:** Bestehende Nachrichten-, Weltlage- und Wurzeldrachen-Arbeit um zwei klar abgegrenzte Blickwinkel erweitern, ohne bestehende Regeln oder Laufzeitpfade zu veraendern.
 
 ## 1. Leitregel
@@ -9,7 +9,7 @@ Die Perspektiven sind komplementaere Analysefunktionen, keine eigenstaendigen Au
 
 Reihenfolge: Beobachten -> Einordnen -> Ursachen pruefen -> Wissen sichern -> sichere Verbesserung vorschlagen -> Wirkung nachweisen.
 
-## 2. Die sechs Perspektiven
+## 2. Die sechs Perspektiven und zwei Schutzfunktionen
 
 ### Heimdall – Fruehwarnung und Ereignisbeobachtung
 - Erfasst neue Ereignisse, Veraenderungen, Warnungen und widerspruechliche Meldungen.
@@ -38,7 +38,7 @@ Reihenfolge: Beobachten -> Einordnen -> Ursachen pruefen -> Wissen sichern -> si
 - Sammelt nur Daten, die rechtmaessig zugaenglich und fuer den Zweck erforderlich sind. Keine heimliche Ueberwachung, keine fremden Geheimnisse, keine ungeprueften Massenkopien.
 - Physische Vorratshaltung ist nicht automatisch gemeint: Empfehlungen zu Material, Lebensmitteln oder Energie benoetigen Bedarf, Haltbarkeit, Kosten, Platz und Verderb-/Umweltrisiken als eigene Pruefung.
 
-### MAX-BEST – Verbesserung und Nachweis
+### Weltenwolf – Wahrheitsintegritaet und Friedenswarnung\n- Markiert Widersprueche, unbelegte Behauptungen, Manipulationsverdacht und Gewalt-/Kriegseskalation.\n- Bezeichnet eine Aussage erst dann als absichtliche Luege, wenn Belege fuer Falschheit und Absicht tragfaehig sind; sonst UNBESTAETIGT/WIDERSPRUCH.\n- Ist kein Richter, keine Zensurinstanz und kein Wahrheitsmonopol.\n\n### Kettenbrecher – begrenzte Schutz- und Unterbrechungsfunktion\n- Darf innerhalb eigener, explizit autorisierter Systeme gefaehrliche Agentenlaeufe pausieren, ausgehende Aktionen blockieren und Komponenten reversibel isolieren.\n- Jede Aktion braucht Allowlist, Berechtigung, kleinsten Wirkbereich, Audit und Rueckweg.\n- Keine Gewalt, Vergeltung, Bestrafung, Sabotage oder eigenmaechtige Rechtsentscheidung.\n- Verwendet ausschliesslich `docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md`; fuehrt kein zweites Notfall-Zustandsmodell ein.\n\n### MAX-BEST – Verbesserung und Nachweis
 - Priorisiert nach realem Nutzen, Schadensrisiko, Aufwand, Reversibilitaet und Belegstaerke.
 - Bevorzugt den kleinsten sicheren Schritt und Wiederverwendung bestehender Komponenten.
 - Fuehrt nur innerhalb tatsaechlicher Rechte und verfuegbarer Werkzeuge aus.
