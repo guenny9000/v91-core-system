@@ -109,6 +109,22 @@ class KompetenzRegisterTests(unittest.TestCase):
         self.assertEqual(stand["gueltig_bis"], "2026-01-31")
         self.assertEqual(stand["status"], "BELEGT")
 
+
+    def test_neuer_nachweis_entwertet_alte_freigabe(self) -> None:
+        self.anmelden()
+        self.register.nachweis_eintragen(
+            modul_id="M1", art="PRAXIS", quelle="Erste Uebung", datum="2026-01-01"
+        )
+        self.register.vier_augen_freigabe(
+            modul_id="M1", pruefer_a="Anna", pruefer_b="Bernd"
+        )
+        self.register.nachweis_eintragen(
+            modul_id="M1", art="PRAXIS", quelle="Neue Uebung", datum="2026-02-01"
+        )
+        stand = self.register.status("M1", stichtag="2026-02-01")
+        self.assertEqual(stand["status"], "IN_PRUEFUNG")
+        self.assertFalse(stand["vier_augen"])
+
     def test_unbekanntes_modul_ist_unknown(self) -> None:
         self.assertEqual(self.register.status("gibt-es-nicht")["status"], "UNKNOWN")
 
