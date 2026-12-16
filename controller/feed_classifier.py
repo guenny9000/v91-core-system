@@ -1,4 +1,9 @@
-"""Deterministic keyword tagging for V91 read-only feed candidates.
+"""
+V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
+STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
+AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
+---------------------------------------------------------------------
+Deterministic keyword tagging for V91 read-only feed candidates.
 
 This module adds descriptive tags only. It does not verify claims, infer intent,
 rank people or sources, fetch data, write files, or change the raw feed reader.
