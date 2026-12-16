@@ -28,6 +28,7 @@ REQUIRED = frozenset({
 OPTIONAL = frozenset({
     "confidence", "human_safety_risk", "owned_system_hazard",
     "target_is_owned", "operator_authorized", "reversible_pause_available",
+    "life_critical_service",
     "contradictory_evidence", "requested_action",
 })
 
@@ -76,7 +77,7 @@ def validate_event(event: Any) -> list[str]:
             errors.append("confidence: expected number between 0 and 1")
     for field in (
         "human_safety_risk", "owned_system_hazard", "target_is_owned",
-        "operator_authorized", "reversible_pause_available",
+        "operator_authorized", "reversible_pause_available", "life_critical_service",
     ):
         if field in event and not isinstance(event[field], bool):
             errors.append(f"{field}: expected boolean")
@@ -146,6 +147,7 @@ def assess_event(event: dict[str, Any]) -> dict[str, Any]:
         event.get("target_is_owned") is True,
         event.get("operator_authorized") is True,
         event.get("reversible_pause_available") is True,
+        event.get("life_critical_service") is False,
     ))
     if can_pause_owned and immediacy in {"elevated", "immediate"}:
         return {
