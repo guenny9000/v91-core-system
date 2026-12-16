@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "V91 Protective Event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_id",
+    "category",
+    "summary",
+    "observed_at",
+    "evidence_refs",
+    "immediacy"
+  ],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "enum": [
+        "deception",
+        "contradiction",
+        "corruption_allegation",
+        "violence",
+        "war_escalation",
+        "immediate_hazard",
+        "ethical_concern",
+        "system_integrity"
+      ]
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "immediacy": {
+      "enum": [
+        "unknown",
+        "low",
+        "elevated",
+        "immediate"
+      ]
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "human_safety_risk": {
+      "type": "boolean"
+    },
+    "owned_system_hazard": {
+      "type": "boolean"
+    },
+    "target_is_owned": {
+      "type": "boolean"
+    },
+    "operator_authorized": {
+      "type": "boolean"
+    },
+    "reversible_pause_available": {
+      "type": "boolean"
+    },
+    "contradictory_evidence": {
+      "type": "array"
+    },
+    "requested_action": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
