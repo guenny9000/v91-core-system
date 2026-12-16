@@ -52,7 +52,7 @@ _CATEGORY_ORDER = tuple(KEYWORDS)
 
 def _matches(text: str, keyword: str) -> bool:
     """Match a whole word/phrase, not an accidental substring."""
-    pattern = r"(?<!\\w)" + re.escape(keyword.casefold()) + r"(?!\\w)"
+    pattern = r"(?<!\w)" + re.escape(keyword.casefold()) + r"(?!\w)"
     return re.search(pattern, text, flags=re.IGNORECASE) is not None
 
 
