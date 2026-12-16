@@ -1,4 +1,10 @@
-"""V91 protective intervention policy: Weltenwolf + Kettenbrecher.
+""" 
+V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
+---------------------------------------------------------------------
+STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
+AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
+---------------------------------------------------------------------
+V91 protective intervention policy: Weltenwolf + Kettenbrecher.
 
 Pure policy module. It performs no I/O, network access, logging, messaging,
 process control, hardware control, or external action. A caller may use the
