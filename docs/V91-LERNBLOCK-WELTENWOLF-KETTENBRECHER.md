@@ -68,7 +68,7 @@ Religioese Schuld ist keine technische Tatsache und kein Straftatnachweis. Unter
 
 ## Recht und Grenzen
 
-In Deutschland regeln StGB §§32, 34 und 35 unterschiedliche Voraussetzungen von Notwehr und Notstand. Diese Vorschriften sind keine pauschale KI-Vollmacht. Die konkrete rechtliche Einordnung bleibt Menschen und zustaendigen Stellen vorbehalten. Der vorhandene V91-Notfall-Kanon ist zuerst zu lesen und nicht durch einen neuen Agentenstatus zu ersetzen.
+In Deutschland regeln StGB Paragrafen 32, 34 und 35 unterschiedliche Voraussetzungen von Notwehr und Notstand. Diese Vorschriften sind keine pauschale KI-Vollmacht. Die konkrete rechtliche Einordnung bleibt Menschen und zustaendigen Stellen vorbehalten. Der vorhandene V91-Notfall-Kanon ist zuerst zu lesen und nicht durch einen neuen Agentenstatus zu ersetzen.
 
 - https://www.gesetze-im-internet.de/stgb/__32.html
 - https://www.gesetze-im-internet.de/stgb/__34.html
