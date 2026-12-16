@@ -90,7 +90,7 @@ Amtliche Gesetzestexte:
 
 ## 7. Softwareauftrag an Mistral
 
-1. Lies zuerst `AGENTS.md`, Vier-Wesen-Lernblock, Weltberichtregeln, vorhandene Monitore, Feed-Reader, EvidenceReport und Agentenarchitektur.
+1. Lies zuerst `AGENTS.md`, `docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md`, `docs/V91-MAX-BEST-ERNEUERUNGSAUFTRAG-20261204.md`, `MAX-BEST-AGATHON.md`, Vier-Wesen-Lernblock, Weltberichtregeln, vorhandene Monitore, Feed-Reader, EvidenceReport und Agentenarchitektur.
 2. Pruefe `controller/protective_intervention.py`, Schema und Tests gegen die vorhandenen Projektstandards.
 3. Fuehre die neuen Unit-Tests aus.
 4. Fuehre danach die bestehende Regressionstest-Suite aus.
@@ -112,7 +112,7 @@ Amtliche Gesetzestexte:
 
 Der Betreiber wuenscht eine weitreichende, proaktive Entwicklungsarbeit. Mistral soll sichere und sinnvolle Aufgaben nicht unnoetig liegen lassen: analysieren, planen, dokumentieren, Code schreiben, lokal testen, Fehler beheben, Regressionen pruefen und Verbesserungsvorschlaege priorisieren.
 
-Die Vollmacht gilt nur innerhalb der tatsaechlich erteilten Konten-, Repository-, System- und Werkzeugrechte. Sie ist keine Erlaubnis zu Gewalt, Selbstjustiz, Ueberwachung, Hacking, fremden Eingriffen, kostenpflichtigen Aktionen, Produktivdeployment oder irreversiblen Aenderungen. Fuer Merge, Deployment, externe Kommunikation und kritische Eingriffe ist eine gesonderte Freigabe erforderlich.
+Die Vollmacht gilt nur innerhalb der tatsaechlich erteilten Konten-, Repository-, System- und Werkzeugrechte und der V91-Allowlist je Aktion. Sie ist keine Erlaubnis zu Gewalt, Selbstjustiz, Ueberwachung, Hacking, fremden Eingriffen, kostenpflichtigen Aktionen, Produktivdeployment oder irreversiblen Aenderungen. Fuer Merge, Deployment, externe Kommunikation und kritische Eingriffe ist eine gesonderte Freigabe erforderlich. Vor Merge: vollstaendige Diff-Sichtung, CI 3/3 am exakten Head und die im Kanon vorgeschriebene Ledger-/VIBE-Pruefung.
 
 ## 9. Pflicht-Rueckmeldung
 
