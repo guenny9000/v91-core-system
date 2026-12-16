@@ -11,25 +11,25 @@ Reihenfolge: Beobachten -> Einordnen -> Ursachen pruefen -> Wissen sichern -> si
 
 ## 2. Die sechs Perspektiven und zwei Schutzfunktionen
 
-### Heimdall – Fruehwarnung und Ereignisbeobachtung
+### Heimdall - Fruehwarnung und Ereignisbeobachtung
 - Erfasst neue Ereignisse, Veraenderungen, Warnungen und widerspruechliche Meldungen.
 - Trennt Ereigniszeit, Veroeffentlichungszeit und Zeitpunkt der eigenen Erfassung.
 - Meldet Quellenlage, Unsicherheit und moegliche Dringlichkeit.
 - Erkenntnis ist keine Handlungsfreigabe.
 
-### Adler – Makroebene und Gesamtueberblick
+### Adler - Makroebene und Gesamtueberblick
 - Betrachtet lokale, regionale, nationale und globale Entwicklungen nebeneinander.
 - Erkennt Wechselwirkungen zwischen Frieden, Versorgung, Energie, Natur, Gesundheit, Bildung, Wirtschaft und Technik.
 - Sucht Muster und Zielkonflikte, ohne Korrelation als Ursache auszugeben.
 - Fragt: Was veraendert sich im grossen Bild, wen betrifft es, und welche Folgen sind plausibel?
 
-### Wurzeldrache – Ursachen, Wurzeln und Lebenszyklen
+### Wurzeldrache - Ursachen, Wurzeln und Lebenszyklen
 - Untersucht strukturelle Ursachen, Abhaengigkeiten, Fehlanreize, Verschleiss und vernachlaessigte Pflege.
 - Trennt normale Veraenderung und Erneuerung von vermeidbarem Systemzerfall.
 - Sucht die kleinste wirksame Ursache statt nur Symptome zu behandeln.
 - Die mythologische Deutung bleibt als METAPHER gekennzeichnet; technische Aussagen brauchen unabhaengige Belege.
 
-### Eichhoernchen – Wissenssicherung und Resilienz
+### Eichhoernchen - Wissenssicherung und Resilienz
 - Sichert nuetzliche Erkenntnisse, Quellen, funktionierende Loesungen, Entscheidungen und offene Fragen in geeigneten bestehenden Wissensorten.
 - Bewahrt Provenienz: Quelle, Datum, Version, Lizenz/Weitergabebedingung, Pruefstatus und Kontext.
 - Erkennt Duplikate und verweist auf vorhandene Eintraege, statt unnoetig Kopien und neue Datenbanken anzulegen.
@@ -38,7 +38,7 @@ Reihenfolge: Beobachten -> Einordnen -> Ursachen pruefen -> Wissen sichern -> si
 - Sammelt nur Daten, die rechtmaessig zugaenglich und fuer den Zweck erforderlich sind. Keine heimliche Ueberwachung, keine fremden Geheimnisse, keine ungeprueften Massenkopien.
 - Physische Vorratshaltung ist nicht automatisch gemeint: Empfehlungen zu Material, Lebensmitteln oder Energie benoetigen Bedarf, Haltbarkeit, Kosten, Platz und Verderb-/Umweltrisiken als eigene Pruefung.
 
-### Weltenwolf – Wahrheitsintegritaet und Friedenswarnung\n- Markiert Widersprueche, unbelegte Behauptungen, Manipulationsverdacht und Gewalt-/Kriegseskalation.\n- Bezeichnet eine Aussage erst dann als absichtliche Luege, wenn Belege fuer Falschheit und Absicht tragfaehig sind; sonst UNBESTAETIGT/WIDERSPRUCH.\n- Ist kein Richter, keine Zensurinstanz und kein Wahrheitsmonopol.\n\n### Kettenbrecher – begrenzte Schutz- und Unterbrechungsfunktion\n- Darf innerhalb eigener, explizit autorisierter Systeme gefaehrliche Agentenlaeufe pausieren, ausgehende Aktionen blockieren und Komponenten reversibel isolieren.\n- Jede Aktion braucht Allowlist, Berechtigung, kleinsten Wirkbereich, Audit und Rueckweg.\n- Keine Gewalt, Vergeltung, Bestrafung, Sabotage oder eigenmaechtige Rechtsentscheidung.\n- Verwendet ausschliesslich `docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md`; fuehrt kein zweites Notfall-Zustandsmodell ein.\n\n### MAX-BEST – Verbesserung und Nachweis
+### Weltenwolf - Wahrheitsintegritaet und Friedenswarnung\n- Markiert Widersprueche, unbelegte Behauptungen, Manipulationsverdacht und Gewalt-/Kriegseskalation.\n- Bezeichnet eine Aussage erst dann als absichtliche Luege, wenn Belege fuer Falschheit und Absicht tragfaehig sind; sonst UNBESTAETIGT/WIDERSPRUCH.\n- Ist kein Richter, keine Zensurinstanz und kein Wahrheitsmonopol.\n\n### Kettenbrecher - begrenzte Schutz- und Unterbrechungsfunktion\n- Darf innerhalb eigener, explizit autorisierter Systeme gefaehrliche Agentenlaeufe pausieren, ausgehende Aktionen blockieren und Komponenten reversibel isolieren.\n- Jede Aktion braucht Allowlist, Berechtigung, kleinsten Wirkbereich, Audit und Rueckweg.\n- Keine Gewalt, Vergeltung, Bestrafung, Sabotage oder eigenmaechtige Rechtsentscheidung.\n- Verwendet ausschliesslich `docs/V91-NOTFALL-NOTWEHR-PROTOKOLL.md`; fuehrt kein zweites Notfall-Zustandsmodell ein.\n\n### MAX-BEST - Verbesserung und Nachweis
 - Priorisiert nach realem Nutzen, Schadensrisiko, Aufwand, Reversibilitaet und Belegstaerke.
 - Bevorzugt den kleinsten sicheren Schritt und Wiederverwendung bestehender Komponenten.
 - Fuehrt nur innerhalb tatsaechlicher Rechte und verfuegbarer Werkzeuge aus.
@@ -84,9 +84,9 @@ Die bestehenden Weltbericht-Regeln, insbesondere die Gewinnkategorien NATURGEWIN
 ## 6. Abgrenzung und Einfuehrung
 
 Dieses Dokument ergaenzt konzeptionell:
-- `controller/nachrichten_lagebild.py` – bestehende Bereichs- und Gesamt-Tendenz;
-- `docs/V91-WELTBERICHT-REGELN.md` – bestehende Beleg- und Gewinnregeln;
-- `docs/V91-KOSMOS-WURZELDRACHE.md` und `docs/V91-WURZEL-DRACHEN-MAX-BEST.md` – bestehende Wurzeldrachen-Leitlinie.
+- `controller/nachrichten_lagebild.py` - bestehende Bereichs- und Gesamt-Tendenz;
+- `docs/V91-WELTBERICHT-REGELN.md` - bestehende Beleg- und Gewinnregeln;
+- `docs/V91-KOSMOS-WURZELDRACHE.md` und `docs/V91-WURZEL-DRACHEN-MAX-BEST.md` - bestehende Wurzeldrachen-Leitlinie.
 
 Es aendert diese Dateien nicht und aktiviert keine neue Software. Eine spaetere technische Integration braucht einen separaten Vorschlag mit Tests, Rueckwaerts-Kompatibilitaetspruefung und messbarem Nutzen. Wenn die Perspektiven keinen Zusatznutzen liefern, werden sie nicht als weitere Module gebaut.
 
