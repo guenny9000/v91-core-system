@@ -71,6 +71,10 @@
     "reversible_pause_available": {
       "type": "boolean"
     },
+    "life_critical_service": {
+      "type": "boolean",
+      "description": "Must be explicitly false before an automated pause can be recommended."
+    },
     "contradictory_evidence": {
       "type": "array"
     },
