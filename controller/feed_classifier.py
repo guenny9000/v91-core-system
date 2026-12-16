@@ -21,7 +21,7 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
         "conflict resolution", "abkommen", "agreement",
     ),
     "infrastruktur": (
-        "energie", "energy", "stromnetz", "power grid", "wasserwerk",
+        "energie", "energy", "solaranlage", "solarenergie", "photovoltaik",\n        "windkraft", "wasserkraft", "stromnetz", "power grid", "wasserwerk",
         "water supply", "strasse", "straße", "road", "bruecke", "brücke",
         "bridge", "netzwerk", "network", "reparatur", "repair",
         "aufbau", "reconstruction", "logistik", "logistics",
