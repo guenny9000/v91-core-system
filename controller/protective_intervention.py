@@ -117,15 +117,6 @@ def assess_event(event: dict[str, Any]) -> dict[str, Any]:
     else:
         wolf = "SYSTEM_OR_SAFETY_SIGNAL"
 
-    if category == "ethical_concern":
-        return {
-            "valid": True, "errors": [], "weltenwolf": wolf,
-            "kettenbrecher": "NO_ENFORCEMENT",
-            "recommended_action": "ETHICAL_REFLECTION_OR_VOLUNTARY_REVIEW",
-            "requires_human_review": True,
-            "note": "Moral or religious disagreement is not proof of a crime or an emergency.",
-        }
-
     if event.get("human_safety_risk") is True and immediacy == "immediate":
         return {
             "valid": True, "errors": [], "weltenwolf": wolf,
@@ -133,6 +124,15 @@ def assess_event(event: dict[str, Any]) -> dict[str, Any]:
             "recommended_action": "ALERT_RESPONSIBLE_HUMAN_AND_CONTACT_LOCAL_EMERGENCY_SERVICES",
             "requires_human_review": True,
             "note": "This module does not contact services or perform physical intervention.",
+        }
+
+    if category == "ethical_concern":
+        return {
+            "valid": True, "errors": [], "weltenwolf": wolf,
+            "kettenbrecher": "NO_ENFORCEMENT",
+            "recommended_action": "ETHICAL_REFLECTION_OR_VOLUNTARY_REVIEW",
+            "requires_human_review": True,
+            "note": "Moral or religious disagreement is not proof of a crime or an emergency.",
         }
 
     can_pause_owned = all((
