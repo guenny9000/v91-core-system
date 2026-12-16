@@ -75,7 +75,7 @@ def test_feed_snapshot_classifies_candidates_and_counts_overlaps():
     original = {
         "datenfeed": "VERFUEGBAR_READONLY",
         "kandidaten": [
-            {"titel": "Waffenstillstand vereinbart"},
+            {"titel": "Waffenstillstand vereinbart", "status": "UNGEPRUEFTER_KANDIDAT"},
             {"titel": "Neue Solaranlage"},
             {"titel": "Unbekannte Kulturmeldung"},
         ],
