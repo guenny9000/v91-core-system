@@ -1,7 +1,7 @@
 # V91 read-only feed classifier
 
 **Status:** additive helper, review required  
-**Rule version:** 1.0.0
+**Rule version:** 1.1.0
 
 ## Purpose
 
@@ -36,13 +36,29 @@ The helper preserves every original entry field and does not mutate its input.
 Malformed successful snapshots and malformed entries fail closed with
 `ValueError`. Unavailable snapshots pass through without fabricated tags.
 
+## Negation context (since rule version 1.1.0)
+
+- `negationskontext=True`: at least one configured negation term matched
+  (open list: kein, keine, nicht, gescheitert, geplatzt, abgelehnt, ohne,
+  scheitert, failed, no; whole-word match, DE/EN, same matcher as KEYWORDS).
+- `negations_treffer`: exact negation terms that matched.
+- Snapshot statistics carry a `negationskontext` count.
+
+The mark is descriptive context, not semantics: it does not remove or
+downgrade any category hit, it is NOT a fact verdict, no
+`tatsache_bestaetigt`/`tatsache_widerlegt` field exists, and no priority or
+action is assigned. `inhaltliche_pruefung` stays `NICHT_GEPRUEFT`.
+Inflected forms beyond the documented list are out of scope (deterministic
+rules, no stemming, no NLP).
+
 ## Limits
 
-Keyword tagging can miss synonyms, context, negation, sarcasm, translations,
-compound words and emerging terminology. A match does not establish that an
-event occurred, that a source is reliable, that a statement is true, or that
-the event is peaceful or harmful. No priority score or automatic action is
-assigned. Human/source review remains separate.
+Keyword tagging can miss synonyms, context, sarcasm, translations,
+compound words and emerging terminology. Negation terms are marked as
+context but the module performs no semantic negation detection. A match
+does not establish that an event occurred, that a source is reliable, that
+a statement is true, or that the event is peaceful or harmful. No priority
+score or automatic action is assigned. Human/source review remains separate.
 
 ## Safety and scope
 
