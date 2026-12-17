@@ -91,6 +91,7 @@ def test_feed_snapshot_classifies_candidates_and_counts_overlaps():
         "humanitaer": 0,
         "konflikt": 0,
         "unbekannt": 1,
+        "negationskontext": 0,
     }
     assert result["inhaltliche_pruefung"] == "NICHT_GEPRUEFT"
     assert result["kandidaten"][0]["status"] == "UNGEPRUEFTER_KANDIDAT"
