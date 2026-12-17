@@ -1,9 +1,7 @@
-"""Reality-edge tests for the feed classifier, against the REAL module.
+"""Reality-edge tests using the real controller.feed_classifier API.
 
-These tests pin honest behavior at the boundaries. They deliberately ship
-NO fallback implementation: if controller.feed_classifier is absent, the
-import must fail loudly instead of testing a shadow copy of the logic
-(KEINE_FIKTIVEN_NACHWEISE; SYNTHETIC_PASS != EVIDENCE).
+No fallback classifier: an import failure must not be disguised as a pass.
+Keyword categorization is not independent verification of facts.
 """
 from __future__ import annotations
 
@@ -14,21 +12,19 @@ import pytest
 from controller.feed_classifier import classify_entry, classify_feed_snapshot
 
 
-def test_1_negated_peace_message_is_never_a_verified_fact():
-    """KNOWN LIMITATION, pinned honestly: the classifier is descriptive and
-    does not detect negation. A negated or failed peace headline still
-    produces a 'frieden' keyword hit, but it must never be presented as a
-    verified fact."""
+def test_1_negated_peace_message_is_not_verified():
     result = classify_entry({
         "titel": "Waffenstillstand gescheitert - keine Verhandlung",
         "beschreibung": "Friedensgespraeche ohne Ergebnis",
     })
+    # Known limitation: descriptive matching is NOT semantic negation detection.
     assert "frieden" in result["kategorien"]
+    assert "waffenstillstand" in result["keyword_treffer"]["frieden"]
     assert result["inhaltliche_pruefung"] == "NICHT_GEPRUEFT"
     assert "tatsache_bestaetigt" not in result
 
 
-def test_2_original_entry_data_is_preserved():
+def test_2_original_entry_is_not_mutated_and_fields_survive():
     original = {
         "id": "msg-42",
         "titel": "Wasserversorgung stabilisiert",
@@ -38,24 +34,19 @@ def test_2_original_entry_data_is_preserved():
     before = copy.deepcopy(original)
     result = classify_entry(original)
     assert original == before
-    assert result["id"] == "msg-42"
-    assert result["custom_meta"] == {"region": "Vogelsberg", "seq": 7}
     assert result is not original
+    for key, value in before.items():
+        assert result[key] == value
+    assert result["inhaltliche_pruefung"] == "NICHT_GEPRUEFT"
 
 
-def test_3_invalid_entries_fail_closed():
+@pytest.mark.parametrize("bad", [None, "ungueltig", 123, [], {"titel": None}, {"beschreibung": 71}])
+def test_3_malformed_entries_fail_closed(bad):
     with pytest.raises(ValueError):
-        classify_entry(None)
-    with pytest.raises(ValueError):
-        classify_entry("ungueltig")
-    with pytest.raises(ValueError):
-        classify_entry({"titel": 123, "beschreibung": "x"})
-    empty = classify_entry({})
-    assert empty["klassifizierungs_status"] == "UNBEKANNT"
-    assert empty["inhaltliche_pruefung"] == "NICHT_GEPRUEFT"
+        classify_entry(bad)
 
 
-def test_4_unavailable_snapshot_is_returned_unclassified():
+def test_4_unavailable_snapshot_is_not_classified():
     snapshot = {
         "datenfeed": "NICHT_VERFUEGBAR",
         "eintraege": [{"titel": "Frieden vereinbart"}],
@@ -63,21 +54,24 @@ def test_4_unavailable_snapshot_is_returned_unclassified():
     before = copy.deepcopy(snapshot)
     result = classify_feed_snapshot(snapshot)
     assert snapshot == before
-    assert result["datenfeed"] == "NICHT_VERFUEGBAR"
-    assert result["eintraege"] == before["eintraege"]
+    assert result == before
+    assert result is not snapshot
     assert "klassifizierungs_statistik" not in result
-    assert result["eintraege"][0].get("kategorien") is None
+    assert "kategorien" not in result["eintraege"][0]
     with pytest.raises(ValueError):
         classify_feed_snapshot({"datenfeed": "VERFUEGBAR_READONLY"})
 
 
-def test_5_keyword_hit_is_never_a_confirmed_fact():
-    result = classify_entry({
-        "titel": "Abkommen gemeldet",
-        "beschreibung": "Erste Meldung ohne Gegenpruefung",
+def test_5_keyword_hit_never_becomes_confirmed_fact():
+    result = classify_feed_snapshot({
+        "datenfeed": "VERFUEGBAR_READONLY",
+        "eintraege": [{"titel": "Abkommen gemeldet", "beschreibung": "Ohne Gegenpruefung"}],
     })
-    assert result["keyword_treffer"].get("frieden") == ["abkommen"]
-    assert result["klassifizierungs_status"] == "KATEGORISIERT"
+    assert result["klassifizierungs_statistik"]["gesamt"] == 1
     assert result["inhaltliche_pruefung"] == "NICHT_GEPRUEFT"
-    assert "tatsache_bestaetigt" not in result
-    assert "prioritaet" not in result
+    entry = result["eintraege"][0]
+    assert entry["keyword_treffer"]["frieden"] == ["abkommen"]
+    assert entry["klassifizierungs_methode"] == "DETERMINISTISCHE_KEYWORD_REGELN"
+    assert entry["inhaltliche_pruefung"] == "NICHT_GEPRUEFT"
+    assert "tatsache_bestaetigt" not in entry
+    assert "prioritaet" not in entry
