@@ -12,8 +12,9 @@ Fetched items are UNREVIEWED CANDIDATES. This module does not classify events,
 assign V91 categories/statuses, decide whether claims are true, or write files.
 The existing controller.welt_friedens_monitor remains network-free.
 
-Allowlisting is two-step: the host must be in ALLOWED_FEED_HOSTS and the
-exact URL in ERLAUBTE_FEED_URLS. Both reflect a read-only reachability check
+Allowlisting is three-step: the host must be in ALLOWED_FEED_HOSTS, the
+exact URL in ERLAUBTE_FEED_URLS, and the fetch config purpose must match
+the registered purposes in ERLAUBTE_FEED_ZWECKE (purpose binding, 2026-12-16). Both reflect a read-only reachability check
 (2026-12-14). BETREIBER_ZIELE_UNBESTAETIGT names endpoints that were checked
 and NOT approved; they are refused before any network call.
 """
@@ -57,6 +58,14 @@ ERLAUBTE_FEED_URLS = {
         "XML_ANTWORT_2026_12_14_INHALT_NICHT_GELESEN",
     "https://www.noaa.gov/news-release/feed":
         "XML_ANTWORT_2026_12_14_INHALT_NICHT_GELESEN",
+}
+
+# Step 3 (2026-12-16): the purpose. Each allowlisted URL is bound to the
+# operator-approved purposes recorded here; a fetch config must name one
+# of them (fail-closed). REGISTRIERT != LEGITIMIERT: the entry covers
+# read-only candidate retrieval for the registered purpose only.
+ERLAUBTE_FEED_ZWECKE = {
+    url: ("weltlage",) for url in ERLAUBTE_FEED_URLS
 }
 
 # Endpoints that were checked and NOT approved for automated fetching. They are
@@ -120,6 +129,12 @@ def _validate_config(feed_cfg: dict) -> tuple[str, str, str]:
     if url not in ERLAUBTE_FEED_URLS:
         raise FeedReaderError(
             "feed URL not in the reviewed exact-URL allowlist")
+    zweck = feed_cfg.get("zweck")
+    erlaubte_zwecke = ERLAUBTE_FEED_ZWECKE.get(url, ())
+    if (not isinstance(zweck, str) or not zweck.strip()
+            or zweck.strip() not in erlaubte_zwecke):
+        raise FeedReaderError(
+            "feed purpose not approved for this URL: " + repr(zweck))
     return feed_id.strip(), url, category_hint.strip()
 
 

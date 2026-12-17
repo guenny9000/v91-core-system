@@ -25,9 +25,12 @@ monitor category.
 
 ## Safety and data handling
 
-- HTTPS only; two-step allowlist: the host must be in `ALLOWED_FEED_HOSTS`
-  and the exact URL in `ERLAUBTE_FEED_URLS`. A different path on an
-  allowed host is refused before any network call.
+- HTTPS only; three-step allowlist (since 2026-12-16): the host must be in
+  `ALLOWED_FEED_HOSTS`, the exact URL in `ERLAUBTE_FEED_URLS`, and the fetch
+  config field `"zweck"` must match the registered purposes in
+  `ERLAUBTE_FEED_ZWECKE` for that exact URL (currently `weltlage` for all
+  five feeds). A different path, host, or purpose is refused before any
+  network call (fail-closed).
 - Redirects are disabled; no redirect target is followed.
 - Per-request timeout, item-count limit and 1 MB response limit.
 - DTD and entity declarations are rejected.

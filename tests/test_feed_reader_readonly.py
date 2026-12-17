@@ -48,6 +48,7 @@ def config(**overrides):
         "id": "un_news",
         "url": "https://news.un.org/feed/subscribe/en/news/all/rss.xml",
         "kategorie": "FRIEDEN_HINT_NICHT_VERBINDLICH",
+        "zweck": "weltlage",
     }
     value.update(overrides)
     return value
@@ -192,6 +193,27 @@ def test_other_path_on_allowed_host_is_refused_before_network():
 def test_removed_hosts_are_no_longer_automatically_allowed():
     for host in ("www.unep.org", "www.iea.org", "www.dwd.de"):
         assert host not in feed.ALLOWED_FEED_HOSTS
+
+
+def test_wrong_purpose_is_refused_before_network():
+    with patch.object(feed.urllib.request, "build_opener") as opener:
+        result = feed.collect_monitor_snapshot([config(zweck="lobby_arbeit")])
+    opener.assert_not_called()
+    assert "purpose" in result["feeds"][0]["fehler"]
+
+
+def test_missing_purpose_is_refused_before_network():
+    cfg = config()
+    cfg.pop("zweck")
+    with patch.object(feed.urllib.request, "build_opener") as opener:
+        result = feed.collect_monitor_snapshot([cfg])
+    opener.assert_not_called()
+    assert "purpose" in result["feeds"][0]["fehler"]
+
+
+def test_every_allowlisted_url_has_a_registered_purpose():
+    assert set(feed.ERLAUBTE_FEED_ZWECKE) == set(feed.ERLAUBTE_FEED_URLS)
+    assert all(v == ("weltlage",) for v in feed.ERLAUBTE_FEED_ZWECKE.values())
 
 
 if __name__ == "__main__":
