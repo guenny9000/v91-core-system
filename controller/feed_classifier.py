@@ -13,7 +13,15 @@ from __future__ import annotations
 import re
 from typing import Any
 
-RULE_VERSION = "1.0.0"
+RULE_VERSION = "1.1.0"
+
+# Open, documented negation terms (Issue #839). A negation hit marks
+# descriptive context only. It is NOT semantic understanding, NOT a fact
+# verdict, and it never removes or downgrades a category hit.
+NEGATION_TERMS: tuple[str, ...] = (
+    "kein", "keine", "nicht", "gescheitert", "geplatzt",
+    "abgelehnt", "ohne", "scheitert", "failed", "no",
+)
 
 # Keep categories descriptive and overlapping. A keyword hit is a search aid,
 # never evidence that an event happened or that a claim is true.
@@ -80,10 +88,13 @@ def classify_entry(entry: dict[str, Any]) -> dict[str, Any]:
     }
     hits = {category: found for category, found in hits.items() if found}
     categories = [category for category in _CATEGORY_ORDER if category in hits]
+    negation_hits = [term for term in NEGATION_TERMS if _matches(text, term)]
 
     result = dict(entry)
     result["kategorien"] = categories
     result["keyword_treffer"] = hits
+    result["negationskontext"] = bool(negation_hits)
+    result["negations_treffer"] = negation_hits
     result["klassifizierungs_status"] = "KATEGORISIERT" if categories else "UNBEKANNT"
     result["klassifizierungs_methode"] = "DETERMINISTISCHE_KEYWORD_REGELN"
     result["klassifizierungs_regel_version"] = RULE_VERSION
@@ -121,6 +132,9 @@ def classify_feed_snapshot(snapshot: dict[str, Any]) -> dict[str, Any]:
     })
     stats["unbekannt"] = sum(
         item["klassifizierungs_status"] == "UNBEKANNT" for item in classified
+    )
+    stats["negationskontext"] = sum(
+        item["negationskontext"] for item in classified
     )
 
     result = dict(snapshot)
