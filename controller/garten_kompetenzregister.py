@@ -33,7 +33,11 @@ Entwurfsentscheidungen (REUSE, keine zweite Ledger-Logik)
   uebergreifende Aktionsgate bleibt global_guard/policy.py; dieser Filter
   regelt nur, was in den Bildungskatalog aufgenommen werden darf.
 - Geschuetzte Meldungen speichern nur einen Digest, nie den Klartext und
-  nie Namen, damit das Register keine Personendatei wird.
+  nie Namen. Ehrlichkeitsgrenze (Befund C aus PR #831): ein
+  deterministischer SHA-256-Digest ohne Schluessel ist nur schwache
+  PSEUDONYMISIERUNG, KEINE garantierte Anonymisierung; bei kleinen
+  Namensuniversen ist Re-Identifizierung moeglich. Konzept und Grenzen:
+  docs/V91-DIGEST-DATENSCHUTZ.md.
 
 Ehrliche Grenzen
 ----------------
@@ -110,7 +114,13 @@ def normalisiere(text: str) -> str:
 
 
 def pseudonym(name: str) -> str:
-    """Kurzer Digest eines Pruefernamens; das Register speichert keine Namen."""
+    """Kurzer Digest eines Pruefernamens; das Register speichert keine Namen.
+
+    Schwache Pseudonymisierung, KEINE Anonymisierung: der Digest ist
+    deterministisch und ohne Schluessel fuer kleine Namensuniversen
+    re-identifizierbar (Befund C aus PR #831). Konzept:
+    docs/V91-DIGEST-DATENSCHUTZ.md.
+    """
     return hashlib.sha256(normalisiere(name).encode("utf-8")).hexdigest()[:16]
 
 
@@ -274,7 +284,10 @@ class KompetenzRegister:
             "grund": (
                 "ZWEI_UNABHAENGIGE_PRUEFER" if freigegeben else "NUR_EINE_PERSON"
             ),
-            "hinweis": "FREIGABE != FACHLICHE QUALIFIKATION; DIGEST != PERSONENBEZUG",
+            "hinweis": (
+                "FREIGABE != FACHLICHE QUALIFIKATION; "
+                "DIGEST != ANONYMISIERUNG (NUR PSEUDONYMISIERUNG)"
+            ),
         }
         self._append(erfasst)
         return {"freigegeben": freigegeben, "grund": erfasst["grund"]}
