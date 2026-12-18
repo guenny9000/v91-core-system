@@ -1,0 +1,80 @@
+# V91 Security & Resource Baseline (AGATHON-SEALED, ASCII-pure)
+# STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
+# Provenance: Betreiber-relayed external draft (2026-12-18), rebuilt at Bestand:
+# - Fixed fatal draft defects: typographic quotes, em-dash flag, missing steps context.
+# - Gitleaks is REPORT_ONLY (continue-on-error) until issue #239 (provider key
+#   rotation) is done: two public history commits contain old credentials and a
+#   blocking scan would keep main red. Flip to blocking AFTER rotation.
+# - OSV dependency scan fails closed on real vulnerabilities (fail-on-vuln: true).
+# - Resource balance = honest runner measurement, not a performance claim.
+name: V91 Security & Resource Baseline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  schedule:
+    # Weekly deep scan, Mondays 03:00 UTC
+    - cron: '0 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+concurrency:
+  group: v91-sec-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  osv-dependency-scan:
+    name: OSV-Scanner (Dependencies)
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.8.0
+    with:
+      scan-args: |-
+        --recursive ./
+      fail-on-vuln: true
+      upload-sarif: true
+    permissions:
+      contents: read
+      security-events: write
+
+  gitleaks-secret-scan:
+    name: Gitleaks (Secrets, history) & Resource Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Startzeit & Ressourcen-Baseline erfassen
+        id: metrics-start
+        run: |
+          echo "start_ts=$(date +%s)" >> "$GITHUB_OUTPUT"
+          echo "cpu_cores=$(nproc)" >> "$GITHUB_OUTPUT"
+          echo "ram_mb=$(free -m | awk '/^Mem:/{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - name: Repository auschecken (inkl. Historie fuer Gitleaks)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Gitleaks Scan (REPORT_ONLY bis #239-Rotation)
+        # Personal account: no GITLEAKS_LICENSE needed. If the repo moves to an
+        # organization, add the free gitleaks.io key as secret GITLEAKS_LICENSE.
+        continue-on-error: true  # REPORT_ONLY: known legacy credentials in history, see #239
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: MAX-BEST Ressourcenbilanz protokollieren
+        if: always()
+        run: |
+          END_TS=$(date +%s)
+          DURATION=$((END_TS - ${{ steps.metrics-start.outputs.start_ts }}))
+          {
+            echo "### V91 Ressourcenbilanz (Security Gate)"
+            echo "| Metrik | Messwert |"
+            echo "|---|---|"
+            echo "| Job-Dauer | ${DURATION} Sekunden |"
+            echo "| Runner-Kapazitaet | ${{ steps.metrics-start.outputs.cpu_cores }} vCPUs / ${{ steps.metrics-start.outputs.ram_mb }} MB RAM |"
+            echo "| Status | Abgeschlossen ohne Endlosschleife |"
+          } >> "$GITHUB_STEP_SUMMARY"
