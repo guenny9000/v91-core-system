@@ -21,6 +21,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   security-events: write
 
 concurrency:
@@ -38,6 +39,7 @@ jobs:
       upload-sarif: true
     permissions:
       contents: read
+      actions: read
       security-events: write
 
   gitleaks-secret-scan:
