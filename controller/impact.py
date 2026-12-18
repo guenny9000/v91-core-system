@@ -314,3 +314,95 @@ def verified_summary(ledger_path: str) -> dict[str, Any]:
         "independent_review_rate": None,
         "review_status": "NOT_INDEPENDENTLY_VERIFIED",
     }
+
+
+
+def compute_workload_normalized_impact(
+    measure: str,
+    baseline_rows: list[dict[str, Any]],
+    after_rows: list[dict[str, Any]],
+    unit: str,
+    baseline_workload_rows: list[dict[str, Any]],
+    after_workload_rows: list[dict[str, Any]],
+    workload_unit: str,
+    higher_is_worse: bool = True,
+    co2_factor_kg_per_unit: float | None = None,
+    co2_source: str | None = None,
+    evidence_refs: list[dict[str, Any]] | None = None,
+    min_samples: int | None = None,
+    dqi_min: float | None = None,
+    noise_factor: float | None = None,
+) -> dict[str, Any]:
+    """Workload-normalized impact comparison (protocol section 4).
+
+    A per-sample difference alone is not an impact claim: without a
+    comparable workload/output denominator (production, occupancy, service
+    level) a lower resource use may only reflect lower output. This function
+    therefore requires workload measurements over the same two windows and
+    reports resource intensity per workload unit plus
+    saved_per_workload_unit.
+
+    Fail-closed workload gates: missing, rejected, too few, or non-positive
+    workload samples mean QUARANTINE - never a silent per-sample fallback
+    (UNKNOWN != PASS). The status field describes the NORMALIZED claim:
+    VALID only when the resource comparison is VALID and the normalized
+    saving is > 0. This function NEVER sums per-sample or per-unit
+    differences into a total saving: a total needs full window coverage
+    and a shared system boundary, which cannot be verified here.
+    """
+    thresholds = _validate_thresholds(min_samples, dqi_min, noise_factor)
+    if not isinstance(workload_unit, str) or not workload_unit.strip():
+        raise ValueError("workload_unit must be a non-empty string")
+    result = compute_impact(
+        measure,
+        baseline_rows,
+        after_rows,
+        unit,
+        co2_factor_kg_per_unit=co2_factor_kg_per_unit,
+        higher_is_worse=higher_is_worse,
+        co2_source=co2_source,
+        evidence_refs=evidence_refs,
+        min_samples=thresholds["min_samples"],
+        dqi_min=thresholds["dqi_min"],
+        noise_factor=thresholds["noise_factor"],
+    )
+    w_base, w_base_bad = _parse(baseline_workload_rows)
+    w_after, w_after_bad = _parse(after_workload_rows)
+    flags = list(result["flags"])
+    if w_base_bad or w_after_bad:
+        flags.append("WORKLOAD_REJECTED_ROWS")
+    if len(w_base) < thresholds["min_samples"] or len(w_after) < thresholds["min_samples"]:
+        flags.append("WORKLOAD_TOO_FEW_SAMPLES")
+    if any(s[1] <= 0 for s in w_base) or any(s[1] <= 0 for s in w_after):
+        flags.append("WORKLOAD_INVALID_DENOMINATOR")
+    result["workload_unit"] = workload_unit
+    result["n_workload_baseline"] = len(w_base)
+    result["n_workload_after"] = len(w_after)
+    result["workload_rejected_rows"] = w_base_bad + w_after_bad
+    normalized_computed = False
+    if not flags and len(w_base) >= 2 and len(w_after) >= 2:
+        wb_mean = statistics.mean(s[1] for s in w_base)
+        wa_mean = statistics.mean(s[1] for s in w_after)
+        b_intensity = result["baseline_mean"] / wb_mean
+        a_intensity = result["after_mean"] / wa_mean
+        saved_intensity = (
+            (b_intensity - a_intensity) if higher_is_worse else (a_intensity - b_intensity)
+        )
+        result["baseline_workload_mean"] = round(wb_mean, 6)
+        result["after_workload_mean"] = round(wa_mean, 6)
+        result["saved_per_workload_unit"] = round(saved_intensity, 6)
+        if co2_factor_kg_per_unit is not None:
+            result["co2_change_kg_per_workload_unit"] = round(
+                saved_intensity * co2_factor_kg_per_unit, 6
+            )
+        normalized_computed = True
+    result["workload_status"] = "COMPARABLE" if normalized_computed else "NOT_COMPUTED"
+    if result["status"] == "QUARANTINE" or flags or not normalized_computed:
+        result["status"] = "QUARANTINE"
+    elif result.get("saved_per_workload_unit", 0.0) > 0:
+        result["status"] = "VALID"
+    else:
+        result["status"] = "NO_IMPROVEMENT"
+    result["flags"] = flags
+    result["aggregation_status"] = "NOT_AGGREGATED_NO_TOTAL_WITHOUT_FULL_WINDOW_COVERAGE"
+    return result
