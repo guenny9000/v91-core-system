@@ -2,9 +2,11 @@
 # STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
 # Provenance: Betreiber-relayed external draft (2026-12-18), rebuilt at Bestand:
 # - Fixed fatal draft defects: typographic quotes, em-dash flag, missing steps context.
-# - Gitleaks is REPORT_ONLY (continue-on-error) until issue #239 (provider key
-#   rotation) is done: two public history commits contain old credentials and a
-#   blocking scan would keep main red. Flip to blocking AFTER rotation.
+# - Gitleaks is REPORT_ONLY (continue-on-error) until the operator has rotated
+#   legacy external-provider credentials and verified the result. Provider-side
+#   credential rotation is not automated here. No valid tracking issue is
+#   established in this workflow; PR #239 is an unrelated arms-export review.
+#   Flip to blocking only after rotation evidence and a clean full-history scan.
 # - OSV dependency scan fails closed on real vulnerabilities (fail-on-vuln: true).
 # - Resource balance = honest runner measurement, not a performance claim.
 name: V91 Security & Resource Baseline
@@ -59,10 +61,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Gitleaks Scan (REPORT_ONLY bis #239-Rotation)
+      - name: Gitleaks Scan (REPORT_ONLY bis Betreiber-Rotation verifiziert)
         # Personal account: no GITLEAKS_LICENSE needed. If the repo moves to an
         # organization, add the free gitleaks.io key as secret GITLEAKS_LICENSE.
-        continue-on-error: true  # REPORT_ONLY: known legacy credentials in history, see #239
+        continue-on-error: true  # REPORT_ONLY: legacy credentials require operator rotation and verified rescan
         uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

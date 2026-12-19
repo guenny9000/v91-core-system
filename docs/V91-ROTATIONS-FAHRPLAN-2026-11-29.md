@@ -25,6 +25,6 @@ Tests: tests/test_rotation_fahrplan.py, 11 Tests, lokal 11/11 (Fake-Adapter, off
 
 - PLAN != VOLLZUG, KEIN DAEMON (SCRIPTED != INSTALLED): Nichts rotiert von selbst; der Office-Agent oder Betreiber ruft auf.
 - STATE != WAHRHEIT: last_rotated_at ist lokale Angabe, nicht gegen Provider geprueft (ANGABE != NACHWEIS).
-- Echte Provider-Credentials (GitHub/Google/Stripe) bleiben Operator-Arbeit (#239 NUR_BETREIBER, SELECTION != ROTATION): Dieses Modul ruft nur injizierte Adapter und beruehrt keine fremden Konten.
+- Echte Provider-Credentials (GitHub/Google/Stripe) bleiben Operator-Arbeit; dieses Modul ruft nur injizierte Adapter und beruehrt keine fremden Konten (SELECTION != ROTATION). PR #239 ist das Struktur-Review zu Ruestungsexporten und kein Rotations-Ticket. Eine gueltige Issue-Nummer fuer die externe Credential-Rotation ist hier nicht belegt.
 - FREIGABE != BERECHTIGUNG: approval ist pro einzelner Rotation, nie allgemein.
 - CI-gruen begruendet keinen Produktionsanspruch.
