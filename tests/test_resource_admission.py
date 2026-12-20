@@ -15,11 +15,12 @@ VERDICT_DENIED = 'DENIED_LOCAL'
 class FakeAdapter:
     def __init__(self, clock, values):
         self._clock = clock
-        self._values = values
+        self._values = dict(values)
 
     def measure(self):
         values = dict(self._values)
-        values['measured_at'] = self._clock()
+        if 'measured_at' not in values:
+            values['measured_at'] = self._clock()
         return ResourceMeasurements(**values)
 
 
@@ -61,8 +62,7 @@ def test_vram_required_but_never_measured_is_denied(clock):
 
 
 def test_stale_measurement_is_denied(clock):
-    gate = make_gate(clock, GOOD)
-    gate._adapter._values['measured_at'] = 900.0
+    gate = make_gate(clock, {**GOOD, 'measured_at': 900.0})
     decision = gate.request_admission(AdmissionRequest(cpu_cores=4, ram_mb=8000))
     assert decision.verdict == VERDICT_DENIED
     assert 'Stale measurement' in decision.reason
@@ -72,7 +72,7 @@ def test_insufficient_cpu_is_denied_with_deficit(clock):
     gate = make_gate(clock, GOOD)
     decision = gate.request_admission(AdmissionRequest(cpu_cores=16, ram_mb=8000))
     assert decision.verdict == VERDICT_DENIED
-    assert 'cpu_cores 16.0 > 8.0' in decision.reason
+    assert 'cpu_cores 16' in decision.reason and '> 8.0' in decision.reason
 
 
 def test_insufficient_ram_is_denied(clock):

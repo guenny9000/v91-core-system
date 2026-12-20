@@ -89,9 +89,11 @@ def test_tampered_signature_is_refused(store, keypair):
 
 
 def test_tampered_ciphertext_digest_is_refused(store, keypair):
-    _, public_key = keypair
+    private_key, public_key = keypair
     receipt = store.store(b'payload', owner_id='node-beta')
     receipt['ciphertext_digest'] = '0' * 64
+    del receipt['receipt_signature']
+    receipt['receipt_signature'] = sign_record(receipt, private_key)
     receipt['_verification_key'] = public_key
     with pytest.raises(IntegrityError, match='ciphertext digest mismatch'):
         store.retrieve(receipt)

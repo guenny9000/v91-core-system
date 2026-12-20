@@ -1,0 +1,128 @@
+{
+  "input_ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\stewardship_live_2026-11-01.jsonl",
+  "input_records": 100,
+  "sweep_count": 75,
+  "valid_count": 75,
+  "top_10": [
+    {
+      "veto": 0.5,
+      "trigger_high": 0.7,
+      "trigger_low": 0.5,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.70_l0.50.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.7,
+      "trigger_low": 0.52,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.70_l0.52.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.7,
+      "trigger_low": 0.55,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.70_l0.55.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.7,
+      "trigger_low": 0.58,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.70_l0.58.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.7,
+      "trigger_low": 0.6,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.70_l0.60.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.72,
+      "trigger_low": 0.5,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.72_l0.50.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.72,
+      "trigger_low": 0.52,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.72_l0.52.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.72,
+      "trigger_low": 0.55,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.72_l0.55.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.72,
+      "trigger_low": 0.58,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.72_l0.58.jsonl"
+    },
+    {
+      "veto": 0.5,
+      "trigger_high": 0.72,
+      "trigger_low": 0.6,
+      "approved": 80,
+      "idle": 0,
+      "rejected_human_impact": 20,
+      "chain_valid": true,
+      "records_checked": 100,
+      "score": 80050,
+      "ledger": "C:\\Users\\AN.DER.ARBEIT\\Downloads\\pr\\1-copilot\\featurelistener-integration\\runtime\\sweeps\\sweep_v0.50_h0.72_l0.60.jsonl"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 
 import pytest
 
@@ -112,7 +113,11 @@ def test_identical_content_is_idempotent():
 
 def test_missing_object_is_reported_not_assumed():
     store = make_store()
-    receipt = {'object_digest': 'a' * 64, 'owner_id': 'x', 'store_id': 'node-alpha',
-               'algorithm': 'HMAC-SHA256', 'encryption': ENCRYPTION_STATUS, 'receipt_mac': 'b' * 64}
+    receipt = store.store(b'payload', owner_id='node-beta')
+    # Change digest to an object not in the store, but recalculate valid MAC
+    receipt['object_digest'] = 'a' * 64
+    from controller.peer_store import _canonical_receipt_bytes
+    unsigned = {k: v for k, v in receipt.items() if k != 'receipt_mac'}
+    receipt['receipt_mac'] = hmac.new(SECRET, _canonical_receipt_bytes(unsigned), hashlib.sha256).hexdigest()
     with pytest.raises(ReceiptValidationError, match='not available'):
         store.retrieve(receipt)

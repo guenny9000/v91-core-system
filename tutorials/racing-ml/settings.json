@@ -1,0 +1,10 @@
+{
+  "speed": 0.5,
+  "left": 20,
+  "right": 20,
+  "pan": 0,
+  "tilt": -15,
+  "mode": "greedy",
+  "model": "",
+  "min_photos": 100
+}

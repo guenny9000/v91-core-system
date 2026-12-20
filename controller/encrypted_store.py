@@ -116,8 +116,14 @@ class EncryptedObjectStore:
             raise IntegrityError("receipt was issued by a different store")
         if receipt["encryption"] != ENCRYPTION_STATUS:
             raise IntegrityError(f"unsupported encryption status: {receipt['encryption']!r}")
-        if SIGNATURE_FIELD in receipt and not verify_record_signature(receipt, _public_key_for(receipt)):
-            raise IntegrityError("receipt signature verification failed (fail-closed)")
+        if self._signing_key is not None:
+            if SIGNATURE_FIELD not in receipt:
+                raise IntegrityError(f"receipt is missing '{SIGNATURE_FIELD}'")
+            if not verify_record_signature(receipt, _public_key_for(receipt)):
+                raise IntegrityError("receipt signature verification failed (fail-closed)")
+        elif SIGNATURE_FIELD in receipt:
+            if not verify_record_signature(receipt, _public_key_for(receipt)):
+                raise IntegrityError("receipt signature verification failed (fail-closed)")
         digest = receipt["object_digest"]
         entry = self._entries.get(digest)
         if entry is None:

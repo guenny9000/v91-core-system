@@ -1,0 +1,21 @@
+{
+  "speed": 0.5,
+  "gain": 20,
+  "space": "hsv",
+  "hue": 18,
+  "sat": 255,
+  "val": 255,
+  "hue_tol": 8,
+  "sat_tol": 90,
+  "val_tol": 90,
+  "red": 255,
+  "green": 255,
+  "blue": 0,
+  "red_tol": 60,
+  "green_tol": 60,
+  "blue_tol": 60,
+  "crop": 0.5,
+  "crop_sides": 0,
+  "pan": 0,
+  "tilt": -15
+}
