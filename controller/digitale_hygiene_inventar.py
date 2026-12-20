@@ -114,14 +114,15 @@ def _bewerte_eintrag(eintrag: dict) -> dict:
     fehlend = [f for f in sorted(BEWERTUNGSFELDER) if f not in eintrag]
     bewertung = {
         "id": eintrag["id"],
-        "kategorie": eintrag["kategorie"],        "evidenz_status": eintrag["evidenz_status"],
+        "kategorie": eintrag["kategorie"],
+        "evidenz_status": eintrag["evidenz_status"],
         "bewertungsfelder_vorhanden": sorted(set(BEWERTUNGSFELDER) - set(fehlend)),
         "lebenszyklus": "NICHT_GEPRUEFT",
-        "begruendung": "UNVOLLStAENDIGE_ANGABEN",
+        "begruendung": "UNVOLLSTAENDIGE_ANGABEN",
     }
     if fehlend or eintrag["evidenz_status"] != "BELEGT":
         # Fail-closed: unvollstaendige oder unbelegte Angaben klassifizieren
-        # wir NICHT, wir melden nur die Luecke (UNNKNOWN != PASS).
+        # wir NICHT, wir melden nur die Luecke (UNKNOWN != PASS).
         return bewertung
 
     if eintrag.get("notfall_oder_gesundheit") is True:
@@ -196,7 +197,7 @@ def _self_check() -> dict:
                 "evidenz_status": "BELEGT",
                 "end_of_life_datum": True,
                 "wartungslast": "NIEDRIG",
-                "abheengigkeiten_aktiv": True,
+                "abhaengigkeiten_aktiv": True,
                 "notfall_oder_gesundheit": False,
                 "migration_verfuegbar": True,
                 "rollback_verfuegbar": True,
