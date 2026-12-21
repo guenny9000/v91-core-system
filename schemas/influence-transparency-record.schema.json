@@ -240,7 +240,7 @@
             "contains": {
               "properties": { "source_class": { "const": "primary" } },
               "required": ["source_class"]
-            },
+            }
           },
           "assessment": {
             "properties": {
