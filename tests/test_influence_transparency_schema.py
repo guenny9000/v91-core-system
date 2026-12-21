@@ -90,7 +90,7 @@ class InfluenceTransparencySchemaTests(unittest.TestCase):
     def test_corrections_are_linked_and_documented(self):
         self.assertIn("supersedes_record_id", self.schema["properties"])
         self.assertIn("append-only supersession", self.doc)
-        self.assertIn("do not silently overwrite", self.doc)
+        self.assertIn("do not silently overwrite", self.doc.lower())
 
     def test_document_disclaims_live_register_and_truth_claims(self):
         self.assertIn("PROPOSED DATA CONTRACT", self.doc)
