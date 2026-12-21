@@ -240,7 +240,6 @@
               "properties": { "source_class": { "const": "primary" } },
               "required": ["source_class"]
             },
-            "minContains": 1
           },
           "assessment": {
             "properties": {
