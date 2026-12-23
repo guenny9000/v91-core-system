@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: ascii -*-
+# -*- coding: utf-8 -*-
+# V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
+# STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
+# AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
 # V91 / MAX-BEST - Einfluss-Transparenz-Gate (Issue #276, Faehigkeit 4)
-# AGATHON-Pflichtzeile: Es gilt das MAX-BEST-Geloebnis (PR #126): Mit Demut lernen.
-# Mit Verantwortung handeln. Mit Dankbarkeit bewahren. Mit Wahrhaftigkeit pruefen.
-# Mit Sorgfalt verbessern. Mehr Nutzen. Weniger Schaden. Nachweis vor Behauptung.
+# Geloebnis (PR #126): Nachweis vor Behauptung. Mehr Nutzen. Weniger Schaden.
 #
 # Nur-lesendes Pruef-Gate fuer Einfluss-Transparenz-Records (v91.influence-record.v1).
 # Der Datenvertrag schemas/influence-transparency-record.schema.json ist KANON und
