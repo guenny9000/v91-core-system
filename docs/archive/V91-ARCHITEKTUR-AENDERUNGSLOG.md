@@ -1,4 +1,3 @@
-# V91 Architektur-Aenderungslog (Archiv, verweisend)
 
 Provenienz: Der vollstaendige chronologische Aenderungslog wurde
 verlustfrei aus docs/V91-ARCHITEKTUR-INDEX.md (main-Stand 25.11.2026,
@@ -513,3 +512,4 @@ LINT != WAHRHEIT, Zeilen ersetzen keine gepruefte Evidenz.
 - 23.12.2026 PR #876 [VIBE-CLXXXXXXXXXXXXXXXLXXXIII] RESOURCE_DAILY 2026-12-23 (02:00 UTC): Energy-Charts seq 50 erneuerbar_anteil_erzeugung 0.3 VALID + seq 51 netzlast_mw 45936.9 MW VALID (Letztslot 2026-12-23T00:15Z, 90 Slots, 24h-Fenster; Kette 50/50 verifiziert vor Append, Hashes gegen ledger.py compute_hash python3 nachgerechnet; Duplikat-Schutz Regel 4: Vortag 0.404/45621.6 ungleich); WHO-GHO WHOSIS_000001 DEU SEX_BTSX 81.0 [80.2-81.8] TimeDim 2023 UNVERAENDERT -> KEIN WHO-Record (JAHRWERT != LIVE, KATALOG != SENSOR). [VIBE-CLXXXXXXXXXXXXXXXLXXXIII]
 
 #877 [VIBE-CLXXXXXXXXXXXXXXXLXXXIV] Einfluss-Transparenz-Gate (Issue #276 Faehigkeit 4): nur-lesendes Pruef-Gate + 18 Tests + Doku (2026-12-23, Morgen-Steward). Kanon bleibt schemas/influence-transparency-record.schema.json; Gate prueft zusaetzliche F4-Invarianten I1-I5; GATE != ENTSCHEIDUNG, UNKNOWN != PASS.
+#878 [VIBE-CLXXXXXXXXXXXXXXXLXXXV] TAGESBERICHT 2026-12-23: A/B/C/D + 7 pinnende Tests (2026-12-23, Abend-Steward). Teil A EC seq 50/51 (0.3 / 45936.9 MW, Slot 2026-12-23 00:15 UTC, #876) + Abend-Abruf 16:15/16:30 UTC NUR LESEND + DWD-Warnlagebericht 23.12. 11:21 Uhr (Hessen NICHT namentlich); Teil D REALRUN_UNKNOWN != REALRUN_PASS, Verfassung V163.0.0 geprueft, Operator-Schritt Zisternenstand Alsfeld / Wasser-Totalizer #714 (NUR Sebastian, #101). [VIBE-CLXXXXXXXXXXXXXXXLXXXV]
