@@ -1,0 +1,135 @@
+[
+  {
+    "id": "beispiel-mechanischer-regler",
+    "domaene": "RECHNEN_KI",
+    "technologie_klasse": "MECHANISCH",
+    "aufgabe": "REGELUNG",
+    "evidenz_status": "NICHT_GEPRUEFT",
+    "reifegrad": "NICHT_GEPRUEFT",
+    "standortbedingungen": [
+      "LOKAL",
+      "OHNE_STROM"
+    ],
+    "messungen": [],
+    "offline_faehig": null,
+    "manueller_notbetrieb": null,
+    "reparierbarkeit": null,
+    "erforderliche_qualifikation": [],
+    "ersatzteile": null,
+    "offene_standards": null,
+    "austauschoptionen": [
+      "DIGITAL_ELEKTRONISCH",
+      "MANUELL"
+    ],
+    "wissenspaket": {
+      "uri": "docs/V91-TECHNOLOGIE-INVENTAR.md",
+      "format": "MARKDOWN",
+      "lizenz": "CC-BY-4.0",
+      "offline_lesbar": true
+    },
+    "quellen": [],
+    "zuletzt_geprueft": null,
+    "bemerkung": "BEISPIEL, keine reale Messung und kein Bestand."
+  },
+  {
+    "id": "beispiel-digitaler-regler",
+    "domaene": "RECHNEN_KI",
+    "technologie_klasse": "DIGITAL_ELEKTRONISCH",
+    "aufgabe": "REGELUNG",
+    "evidenz_status": "NICHT_GEPRUEFT",
+    "reifegrad": "NICHT_GEPRUEFT",
+    "standortbedingungen": [
+      "LOKAL",
+      "STROMNETZ"
+    ],
+    "messungen": [],
+    "offline_faehig": null,
+    "manueller_notbetrieb": null,
+    "reparierbarkeit": null,
+    "erforderliche_qualifikation": [],
+    "ersatzteile": null,
+    "offene_standards": null,
+    "austauschoptionen": [
+      "MECHANISCH",
+      "ANALOG_ELEKTRONISCH"
+    ],
+    "wissenspaket": {
+      "uri": "docs/V91-TECHNOLOGIE-INVENTAR.md",
+      "format": "MARKDOWN",
+      "lizenz": "CC-BY-4.0",
+      "offline_lesbar": true
+    },
+    "quellen": [],
+    "zuletzt_geprueft": null,
+    "bemerkung": "BEISPIEL, keine reale Messung und kein Bestand."
+  },
+  {
+    "id": "beispiel-wasserrad",
+    "domaene": "ENERGIEERZEUGUNG",
+    "technologie_klasse": "WASSERKRAFT",
+    "aufgabe": "STROM_GRUNDLAST",
+    "evidenz_status": "NICHT_GEPRUEFT",
+    "reifegrad": "NICHT_GEPRUEFT",
+    "standortbedingungen": [
+      "BACH",
+      "KAMMER_B",
+      "WASSERRECHT_PRUEFEN"
+    ],
+    "messungen": [],
+    "offline_faehig": null,
+    "manueller_notbetrieb": null,
+    "reparierbarkeit": null,
+    "erforderliche_qualifikation": [],
+    "ersatzteile": null,
+    "offene_standards": null,
+    "austauschoptionen": [
+      "SOLAR",
+      "WIND",
+      "BATTERIE",
+      "NETZ"
+    ],
+    "wissenspaket": {
+      "uri": "docs/V91-TECHNOLOGIE-INVENTAR.md",
+      "format": "MARKDOWN",
+      "lizenz": "CC-BY-4.0",
+      "offline_lesbar": true
+    },
+    "quellen": [],
+    "zuletzt_geprueft": null,
+    "bemerkung": "BEISPIEL, keine reale Messung und kein Bestand."
+  },
+  {
+    "id": "beispiel-pv-nord",
+    "domaene": "ENERGIEERZEUGUNG",
+    "technologie_klasse": "SOLAR",
+    "aufgabe": "STROM_GRUNDLAST",
+    "evidenz_status": "NICHT_GEPRUEFT",
+    "reifegrad": "NICHT_GEPRUEFT",
+    "standortbedingungen": [
+      "NORDDACH",
+      "VERSCHATTUNG_PRUEFEN"
+    ],
+    "messungen": [],
+    "offline_faehig": null,
+    "manueller_notbetrieb": null,
+    "reparierbarkeit": null,
+    "erforderliche_qualifikation": [],
+    "ersatzteile": null,
+    "offene_standards": null,
+    "austauschoptionen": [
+      "WASSERKRAFT",
+      "WIND",
+      "BATTERIE",
+      "NETZ"
+    ],
+    "wissenspaket": {
+      "uri": "docs/V91-TECHNOLOGIE-INVENTAR.md",
+      "format": "MARKDOWN",
+      "lizenz": "CC-BY-4.0",
+      "offline_lesbar": true
+    },
+    "quellen": [],
+    "zuletzt_geprueft": null,
+    "bemerkung": "BEISPIEL, keine reale Messung und kein Bestand."
+  }
+]
