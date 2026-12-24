@@ -411,6 +411,12 @@ def _luecken(eintrag: dict) -> list:
         luecken.append("zuletzt_geprueft")
     if not eintrag["messungen"]:
         luecken.append("messungen")
+    if eintrag["reifegrad"] == UNBEKANNT:
+        luecken.append("reifegrad")
+    if not eintrag["standortbedingungen"]:
+        luecken.append("standortbedingungen")
+    if not eintrag["erforderliche_qualifikation"]:
+        luecken.append("erforderliche_qualifikation")
     for feld in (
         "offline_faehig",
         "manueller_notbetrieb",
