@@ -1,51 +1,31 @@
 # -*- coding: utf-8 -*-
-"""
-ACTIVE_HUMAN_PRESERVATIONV91 Cross‑Runtime & Ollama Federation Bridge
+"""Local runtime probe for Ollama and Docker.
 
-This module monitors local runtimes (Docker containers, Ollama inference engine, etc.),
-exposes their health via a deterministic JSON state, and persists the consensus to
-the WORM ledger directory. It is designed to run on any platform (Linux, WSL,
-Windows with appropriate sockets) and can be invoked periodically by the master
-orchestrator.
+Observed failures stay UNKNOWN or OFFLINE. An empty container list is only
+returned after a successful `docker ps`. This module does not write a WORM
+ledger; optional JSON output is a replaceable local file.
 """
-ACTIVE_HUMAN_PRESERVATION
 
 import json
-import os
+import logging
+import time
 import urllib.request
 import subprocess
 from pathlib import Path
-import logging
-import time
 
 logger = logging.getLogger(__name__)
 
 
 class V91CrossRuntimeBridge:
-    """
-ACTIVE_HUMAN_PRESERVATIONCollects health information from various local runtimes.
-
-    Parameters
-    ----------
-    node_id: str
-        Identifier of the current node.
-    """
-ACTIVE_HUMAN_PRESERVATION
+    """Collect health information from local runtimes."""
 
     def __init__(self, node_id: str = "VOGELSBERG-NODE-01"):
         self.node_id = node_id
         self.ollama_endpoint = "http://127.0.0.1:11434/api/tags"
         self.federation_log = Path("/flash/v91_federation_state.json")
 
-    # ------------------------------------------------------------------
-    # Runtime queries
-    # ------------------------------------------------------------------
     def _query_ollama(self) -> dict:
-        """
-ACTIVE_HUMAN_PRESERVATIONCheck availability of a local Ollama instance.
-        Returns a dict with ``runtime``, ``status`` and optional ``available_models``.
-        """
-ACTIVE_HUMAN_PRESERVATION
+        """Return ONLINE only for HTTP 200. Other results stay non-healthy."""
         try:
             req = urllib.request.Request(
                 self.ollama_endpoint, headers={"User-Agent": "V91-Federation-Agent"}
@@ -55,17 +35,17 @@ ACTIVE_HUMAN_PRESERVATION
                     data = json.loads(response.read().decode("utf-8"))
                     models = [m.get("name") for m in data.get("models", [])]
                     return {"runtime": "OLLAMA", "status": "ONLINE", "available_models": models}
+                return {"runtime": "OLLAMA", "status": "UNKNOWN", "http_status": response.status}
         except Exception as exc:
-            logger.debug("Ollama query failed: %s", exc)
-            return {"runtime": "OLLAMA", "status": "OFFLINE_OR_UNREACHABLE", "error": str(exc)}
-        return {"runtime": "OLLAMA", "status": "UNKNOWN"}
+            logger.debug("Ollama query failed: %s", type(exc).__name__)
+            return {
+                "runtime": "OLLAMA",
+                "status": "OFFLINE_OR_UNREACHABLE",
+                "error_type": type(exc).__name__,
+            }
 
-    def _list_docker_containers(self) -> list:
-        """
-ACTIVE_HUMAN_PRESERVATIONReturn a list of running Docker containers (name, status).
-        Uses ``docker ps``; if Docker is not available the result is empty.
-        """
-ACTIVE_HUMAN_PRESERVATION
+    def _list_docker_containers(self) -> dict:
+        """Return OBSERVED containers, or UNKNOWN when Docker cannot be queried."""
         try:
             result = subprocess.run(
                 ["docker", "ps", "--format", "{{.Names}}:{{.Status}}"],
@@ -75,45 +55,44 @@ ACTIVE_HUMAN_PRESERVATION
             )
             containers = []
             for line in result.stdout.strip().splitlines():
-                if line:
-                    name, status = line.split(":", 1)
-                    containers.append({"name": name, "status": status})
-            return containers
+                if not line:
+                    continue
+                name, status = line.split(":", 1)
+                containers.append({"name": name, "status": status})
+            return {"status": "OBSERVED", "containers": containers}
         except Exception as exc:
-            logger.debug("Docker query failed: %s", exc)
-            return []
+            logger.debug("Docker query failed: %s", type(exc).__name__)
+            return {
+                "status": "UNKNOWN",
+                "containers": None,
+                "error_type": type(exc).__name__,
+            }
 
-    # ------------------------------------------------------------------
-    # State aggregation & persistence
-    # ------------------------------------------------------------------
     def synchronize_federated_state(self) -> dict:
-        """
-ACTIVE_HUMAN_PRESERVATIONCollect runtime data, write a deterministic JSON state to flash.
-        Returns the aggregated state for logging / further processing.
-        """
-ACTIVE_HUMAN_PRESERVATION
-        ollama_status = self._query_ollama()
-        docker_status = self._list_docker_containers()
-
+        """Collect runtime data and try to write replaceable local JSON."""
         federation_state = {
             "node_id": self.node_id,
             "timestamp": int(time.time()),
             "runtimes": {
-                "ollama": ollama_status,
-                "docker": docker_status,
+                "ollama": self._query_ollama(),
+                "docker": self._list_docker_containers(),
             },
-            "cooperation_mode": "ACTIVE_FEDERATED_MESH",
+            "cooperation_mode": "LOCAL_PROBE",
+            "persistence": "REPLACEABLE_JSON_NOT_WORM",
         }
 
-        # Ensure directory exists and write atomically.
         try:
             self.federation_log.parent.mkdir(parents=True, exist_ok=True)
-            tmp_path = self.federation_log.with_suffix('.tmp')
-            tmp_path.write_text(json.dumps(federation_state, indent=2, sort_keys=True), encoding="utf-8")
+            tmp_path = self.federation_log.with_suffix(".tmp")
+            tmp_path.write_text(
+                json.dumps(federation_state, indent=2, sort_keys=True),
+                encoding="utf-8",
+            )
             tmp_path.replace(self.federation_log)
             logger.info("Federation state persisted to %s", self.federation_log)
         except Exception as exc:
-            logger.error("Failed to persist federation state: %s", exc)
+            logger.error("Failed to persist federation state: %s", type(exc).__name__)
+            federation_state["persistence_error"] = type(exc).__name__
 
         return federation_state
 
