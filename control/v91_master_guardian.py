@@ -2,15 +2,13 @@
 """
 V91 Master Guardian Daemon
 Path: /opt/v91-core-system/control/v91_master_guardian.py
-Description: Consolidates all protection mechanisms into a single perpetual loop.
+Description: Quarantined. The perpetual loop does not start.
 Runs continuously, performing integrity checks, quorum verification, orbit cleanup,
 repo hashing, and ledger heartbeat.
 All actions are side‑effect‑only (writes to immutable ledger, safe file writes).
 No human‑killing logic.
 """
 
-import time
-import signal
 import sys
 from pathlib import Path
 
@@ -74,40 +72,14 @@ def run_repo_hash():
 
 
 def heartbeat():
-    ledger_path = Path("/flash/v91_worm_audit.ledger")
-    ledger_path.parent.mkdir(parents=True, exist_ok=True)
-    entry = {
-        "timestamp": int(time.time()),
-        "event": "MASTER_GUARDIAN_ALIVE",
-        "node_id": "VOGELSBERG-NODE-01",
-    }
-    import json, hashlib
-    serialized = json.dumps(entry, sort_keys=True)
-    entry["hash"] = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
-    with ledger_path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, sort_keys=True) + "\n")
-    print("[+] heartbeat recorded")
+    """Quarantine: the heartbeat no longer writes a ledger."""
+    return {"event": "MASTER_GUARDIAN_ALIVE", "status": "ISOLIERT", "files_written": False}
 
-
-def shutdown_handler(signum, frame):
-    print("[i] Master Guardian received termination signal, exiting gracefully")
-    sys.exit(0)
-
-signal.signal(signal.SIGINT, shutdown_handler)
-signal.signal(signal.SIGTERM, shutdown_handler)
 
 def main_loop(interval_seconds: int = 60):
-    print("[i] V91 Master Guardian started – entering perpetual loop")
-    while True:
-        try:
-            check_crypto_and_ledger_integrity()
-            check_all_sensors_and_connectivity()
-            run_orbit_cleanse()
-            run_repo_hash()
-            heartbeat()
-        except Exception as e:
-            print(f"[!] Unexpected error in master loop: {e}")
-        time.sleep(interval_seconds)
+    """Quarantine: no perpetual loop and no ledger heartbeat."""
+    del interval_seconds
+    raise SystemExit(2)
 
 if __name__ == "__main__":
     main_loop()

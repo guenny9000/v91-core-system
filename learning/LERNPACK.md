@@ -39,3 +39,15 @@ py -m global_guard.cli standing-review --input anfrage.json --output learning/st
 - Ein Hash oder dieses JSONL ist kein WORM-Speicher und kein Nachweis über Messungen vor Ort.
 
 Die Richtlinie liegt in `V91_policy_spec.md` und wird vom Agenten-Loader in diesem Projekt oder im übergeordneten Ordner gesucht.
+
+## Agathon-Ausgleich
+
+`global_guard/agathon.py` bewertet sieben Dimensionen nebeneinander: Sicherheit, Freiheit, Nachhaltigkeit, Wahrheit, Wohlbefinden, Resilienz, Ressourcenverbrauch. Fehlende Werte bleiben `UNKNOWN`. Es gibt keine Superformel und keinen Gesamtscore. Spannung wird benannt, nicht wegoptimiert.
+
+Harte Sperre: vorsätzliche Vergrößerung menschlichen Leids. Menschen werden nicht als Engel oder Dämonen eingestuft. Schadmuster laufen durch Erkennen, Isolieren, Überwachen, Dokumentieren, Korrigieren, Reintegrieren. Vernichtung ist kein Zustand.
+
+```text
+py -m global_guard.cli balance --input anfrage.json --output learning/agathon_balance.json
+```
+
+Die Einträge `control/v91_ultimate_master_daemon.py`, `control/v91_master_guardian.py` und die Orbit-Bereinigung starten keine Endlosschleife und schreiben nicht nach `/flash`. Ihr Start endet mit Exit-Code 2.

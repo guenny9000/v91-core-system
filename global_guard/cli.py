@@ -7,6 +7,7 @@ import json
 from .feedback import append_feedback, summarize_feedback
 from .learning_export import feedback_from_scenarios
 from .scenario_runner import load_scenarios, run_scenarios, write_report
+from .agathon import assess_statement, balance as agathon_balance
 from .standing import review
 
 
@@ -36,6 +37,13 @@ def main() -> int:
     )
     standing.add_argument("--input", required=True, help="One JSON request object")
     standing.add_argument("--output", required=True, help="Output review JSON")
+
+    balance_cmd = sub.add_parser(
+        "balance",
+        help="Evaluate the Agathon dimension balance. Executes nothing.",
+    )
+    balance_cmd.add_argument("--input", required=True, help="JSON object with dimensions")
+    balance_cmd.add_argument("--output", required=True, help="Output balance JSON")
 
     args = parser.parse_args()
     if args.command == "evaluate":
@@ -71,6 +79,27 @@ def main() -> int:
             "tools_executed": result["tools_executed"],
         }, ensure_ascii=False))
         return 0 if result["decision"]["allowed"] else 1
+
+    if args.command == "balance":
+        with open(args.input, encoding="utf-8") as stream:
+            payload = json.load(stream)
+        if not isinstance(payload, dict):
+            print(json.dumps({"valid": False, "code": "INVALID_PAYLOAD"}))
+            return 1
+        result = {
+            "balance": agathon_balance(payload.get("dimensions")),
+            "statement": assess_statement(payload["statement"]) if "statement" in payload else None,
+            "tools_executed": False,
+        }
+        write_report(result, args.output)
+        statement_ok = result["statement"] is None or result["statement"]["allowed"]
+        print(json.dumps({
+            "posture": result["balance"].get("posture"),
+            "valid": result["balance"].get("valid"),
+            "statement_allowed": statement_ok,
+            "tools_executed": False,
+        }, ensure_ascii=False))
+        return 0 if result["balance"].get("valid") and statement_ok else 1
 
     report = summarize_feedback(args.input)
     with open(args.output, "w", encoding="utf-8") as stream:

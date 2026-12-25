@@ -10,7 +10,6 @@ from pathlib import Path
 
 LEDGER_PATH = Path("/flash/v91_worm_audit.ledger")
 REPORT_DIR = Path("/opt/v91-core-system/reports")
-REPORT_DIR.mkdir(parents=True, exist_ok=True)
 REPORT_PATH = REPORT_DIR / "verification_report.json"
 
 def load_ledger_entries(limit: int = 1000):
@@ -39,4 +38,4 @@ def generate_report():
     print(f"[+] Verification report written to {REPORT_PATH}")
 
 if __name__ == "__main__":
-    generate_report()
+    raise SystemExit(2)

@@ -2,7 +2,7 @@
 """
 V91 Ultimate Master Daemon
 Path: /opt/v91-core-system/control/v91_ultimate_master_daemon.py
-Description: Single perpetual process that integrates all V91 protection mechanisms:
+Description: Quarantined. The perpetual loop does not start.
 - Crypto key rollover & ledger integrity
 - Sensor/quorum/ethics verification
 - Synchronous orbit cleanse
@@ -12,7 +12,7 @@ Description: Single perpetual process that integrates all V91 protection mechani
 All actions are side‑effect‑only (writes to ledger, safe file writes). No human‑killing logic.
 """
 
-import time, signal, sys, json, hashlib
+import sys
 from pathlib import Path
 
 # Add repository root to sys.path for relative imports.
@@ -94,47 +94,16 @@ def sync_resources():
 
 
 def heartbeat():
-    ledger = Path("/flash/v91_worm_audit.ledger")
-    ledger.parent.mkdir(parents=True, exist_ok=True)
-    entry = {
-        "timestamp": int(time.time()),
-        "event": "MASTER_DAEMON_HEARTBEAT",
-        "node_id": "VOGELSBERG-NODE-01",
-    }
-    serialized = json.dumps(entry, sort_keys=True)
-    entry["hash"] = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
-    with ledger.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(entry, sort_keys=True) + "\n")
-    # Minimal console output – a single dot represents the beat.
-    print(".", end="", flush=True)
+    """Quarantine: the heartbeat no longer writes a ledger."""
+    return {"event": "MASTER_DAEMON_HEARTBEAT", "status": "ISOLIERT", "files_written": False}
 
 # ---------------------------------------------------------------------------
 # Graceful shutdown handling
 # ---------------------------------------------------------------------------
 
-def shutdown(signum, frame):
-    print("\n[i] Ultimate Master Daemon received termination signal – exiting gracefully")
-    sys.exit(0)
-
-signal.signal(signal.SIGINT, shutdown)
-signal.signal(signal.SIGTERM, shutdown)
-
-# ---------------------------------------------------------------------------
-# Main perpetual loop (1‑second interval)
-# ---------------------------------------------------------------------------
 def main_loop():
-    print("[i] V91 Ultimate Master Daemon started – entering perpetual verification loop")
-    while True:
-        try:
-            check_crypto_and_ledger_integrity()
-            check_all_sensors_and_connectivity()
-            run_orbit_cleanse()
-            run_repo_hash()
-            sync_resources()
-            heartbeat()
-        except Exception as e:
-            print(f"[!] Unexpected error in main loop: {e}")
-        time.sleep(1)
+    """Quarantine: no perpetual loop, no orbit purge, no /flash writes."""
+    raise SystemExit(2)
 
 if __name__ == "__main__":
     main_loop()

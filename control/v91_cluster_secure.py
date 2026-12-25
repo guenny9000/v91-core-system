@@ -139,10 +139,4 @@ class V91TotalClusterSecurity:
 
 
 if __name__ == "__main__":
-    secure = V91TotalClusterSecurity()
-    rollover_status = secure.execute_gehärteten_rollover()
-    secure.enforce_cluster_quorum()
-    secure.generate_passive_dashboard(rollover_status)
-    print(
-        f"[+] V91 Evolution‑Security: System‑Zustand {'SECURE' if rollover_status else 'COMPROMISED'} im passiven RAM‑Kompandium hinterlegt."
-    )
+    raise SystemExit(2)

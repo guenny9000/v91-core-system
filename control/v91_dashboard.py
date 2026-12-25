@@ -51,4 +51,4 @@ def run_server():
         print("[i] V91 Dashboard stopped")
 
 if __name__ == "__main__":
-    run_server()
+    raise SystemExit(2)
