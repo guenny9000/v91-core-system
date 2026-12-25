@@ -5,6 +5,7 @@ import argparse
 import json
 
 from .feedback import summarize_feedback
+from .agathon_assessment import assess_dimensions, load_record, write_report as write_agathon_report
 from .scenario_runner import load_scenarios, run_scenarios, write_report
 
 
@@ -16,11 +17,21 @@ def main() -> int:
     evaluate.add_argument("--input", required=True, help="JSONL scenario file")
     evaluate.add_argument("--output", required=True, help="Output JSON report")
 
+    agathon = sub.add_parser("agathon-assess", help="Compare declared AGATHON dimensions without executing actions")
+    agathon.add_argument("--input", required=True, help="JSON assessment input")
+    agathon.add_argument("--output", required=True, help="Output JSON report")
+
     feedback = sub.add_parser("feedback-summary", help="Summarize reviewed JSONL feedback")
     feedback.add_argument("--input", required=True, help="Feedback JSONL file")
     feedback.add_argument("--output", required=True, help="Output JSON summary")
 
     args = parser.parse_args()
+    if args.command == "agathon-assess":
+        report = assess_dimensions(load_record(args.input))
+        write_agathon_report(report, args.output)
+        print(json.dumps(report, ensure_ascii=False))
+        return 0 if report["status"] in {"BALANCE_CANDIDATE_NO_DEGRADATION_DETECTED", "NO_CHANGE_DETECTED"} else 1
+
     if args.command == "evaluate":
         report = run_scenarios(load_scenarios(args.input))
         write_report(report, args.output)
