@@ -88,6 +88,7 @@ def scan_tree(root: pathlib.Path, registry: dict | None = None) -> dict:
                 "findings": [], "checked_files": 0}
     findings: list[dict] = []
     checked = 0
+    registrierte_aktiv = 0
     for pfad in sorted(root.rglob("*" + PY_SUFFIX)):
         rel = pfad.relative_to(root).as_posix()
         oberste = rel.split("/", 1)[0]
@@ -123,6 +124,7 @@ def scan_tree(root: pathlib.Path, registry: dict | None = None) -> dict:
                 })
                 reg.pop(rel, None)
             else:
+                registrierte_aktiv += 1
                 reg.pop(rel, None)
     # Stale Registry-Eintraege: registriert, aber im Baum keine Primitive
     for datei in sorted(reg):
@@ -134,9 +136,7 @@ def scan_tree(root: pathlib.Path, registry: dict | None = None) -> dict:
                        "nur der Eintrag ist veraltet)",
         })
     return {"checked_files": checked, "findings": findings,
-            "registrierte_aktiv": len(EXTERN_REGISTRIERT) - sum(
-                1 for f in findings
-                if f["status"] == "REGISTRIERUNG_VERALTET")}
+            "registrierte_aktiv": registrierte_aktiv}
 
 
 def scan_exit_code(report: dict) -> int:
