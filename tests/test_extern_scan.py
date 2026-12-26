@@ -40,7 +40,6 @@ class ExternScanTests(unittest.TestCase):
             report = scan_tree(root, registry={})
             self.assertEqual(0, len(report["findings"]))
             self.assertEqual(0, scan_exit_code(report))
-            self.assertEqual(1, report["registrierte_aktiv"])
             self.assertEqual(0, report["registrierte_aktiv"])
 
     def test_nicht_registrierte_rufstelle_fail_closed(self):
@@ -54,7 +53,6 @@ class ExternScanTests(unittest.TestCase):
                              report["findings"][0]["status"])
             self.assertEqual(1, scan_exit_code(report))
             self.assertEqual(0, report["registrierte_aktiv"])
-            self.assertEqual(0, report["registrierte_aktiv"])
 
     def test_registrierte_rufstelle_erlaubt(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -67,6 +65,7 @@ class ExternScanTests(unittest.TestCase):
                           "OPT_IN_ENV_KEY"})
             self.assertEqual(0, len(report["findings"]))
             self.assertEqual(0, scan_exit_code(report))
+            self.assertEqual(1, report["registrierte_aktiv"])
 
     def test_veraltete_registrierung_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -78,6 +77,7 @@ class ExternScanTests(unittest.TestCase):
             self.assertEqual("REGISTRIERUNG_VERALTET",
                              report["findings"][0]["status"])
             self.assertEqual(1, scan_exit_code(report))
+            self.assertEqual(0, report["registrierte_aktiv"])
 
     def test_tests_und_examples_ausgeschlossen(self):
         with tempfile.TemporaryDirectory() as tmp:
