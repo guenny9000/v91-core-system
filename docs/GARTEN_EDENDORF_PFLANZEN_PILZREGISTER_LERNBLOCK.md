@@ -48,7 +48,7 @@ Die folgenden Arten sind Kandidaten fuer eine Standortpruefung, keine Anbauempfe
 
 | Kandidat | Essbarer Teil / Funktion | Vermehrung | Pruefpunkte |
 |---|---|---|---|
-| Kartoffel | Knolle; wichtige Staerke- und Energiequelle | Pflanzknolle | Krautfäule, Lagerung, Fruchtfolge, Gruenfaerbung und Solanin |
+| Kartoffel | Knolle; wichtige Staerke- und Energiequelle | Pflanzknolle | Krautfaule, Lagerung, Fruchtfolge, Gruenfaerbung und Solanin |
 | Topinambur | Knolle; lagerfaehig im Boden | Knollen | Kann stark wuchern; Flaeche begrenzen und Erntezugang sichern |
 | Moehre | Speicherwurzel; Mikronaehrstoff-Ergaenzung | Samen | Bodenstruktur, Sorte, Lagerverluste |
 | Pastinake | Speicherwurzel; Energie und Geschmack | Samen | Keimung, Kulturzeit, sichere Bestimmung |
@@ -71,7 +71,7 @@ Wurzel- und Knollenkulturen koennen Ernte und Lagerung ergaenzen, ersetzen aber 
 | Sonnenblume | Samen und Oelpotenzial | Samen | Ertrag, Pressung, Lagerung und Vogelfrass |
 | Raps | Oel-Potenzial | Samen | Anbau- und Verarbeitungstechnik, Lebensmittelsicherheit; nur mit realer Bilanz |
 
-Hülsenfruechte, Getreide und Oelfruechte sind fuer eine vollstaendige Versorgung wichtiger als eine grosse Vielfalt kalorienarmer Blatt- und Gewuerzpflanzen. Die konkrete Bilanz braucht Einwohnerzahl, Flaeche, Ernteverluste, Lagerung, Wasser und Arbeitszeit.
+Hulsenfruechte, Getreide und Oelfruechte sind fuer eine vollstaendige Versorgung wichtiger als eine grosse Vielfalt kalorienarmer Blatt- und Gewuerzpflanzen. Die konkrete Bilanz braucht Einwohnerzahl, Flaeche, Ernteverluste, Lagerung, Wasser und Arbeitszeit.
 
 ### 3.3 Heil- und Gewuerzpflanzen
 
@@ -104,7 +104,7 @@ Hülsenfruechte, Getreide und Oelfruechte sind fuer eine vollstaendige Versorgun
 
 Mehrjaehrig bedeutet nicht pflegefrei oder sofort ertragreich. Pflanzabstand, Bestaeubung, Ertragsbeginn, Schnitt, Schaedlinge und Klimaresilienz sind zu dokumentieren.
 
-## 4. Eigenes Pilzmodul – Nahrung aus geeignetem Reststoff
+## 4. Eigenes Pilzmodul - Nahrung aus geeignetem Reststoff
 
 Pilze sind ein eigenstaendiger Produktionszweig und werden nicht als Unterpunkt von Gemuese behandelt. Sie betreiben keine Photosynthese. Viele Kulturpilze benoetigen kein Sonnenlicht als Energiequelle; fuer normale Fruchtkoerperentwicklung brauchen Arten wie Austernseitlinge und Shiitake jedoch geeignete Lichtreize. Champignons koennen weitgehend dunkel kultiviert werden. Lichtbedarf, Temperatur, Luftfeuchte, Frischluft/CO2 und Substrat sind artspezifisch.
 
