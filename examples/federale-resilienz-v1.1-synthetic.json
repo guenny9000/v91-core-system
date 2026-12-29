@@ -1,0 +1,337 @@
+{
+  "schema": "v91.federale_resilienz_scenario.v1",
+  "scenario_id": "SYNTH-FED-V11-2026-12-29",
+  "data_class": "SYNTHETIC_TEST_DATA",
+  "groups": [
+    {
+      "group_id": "G-A",
+      "decision_owner": "OWNER-A",
+      "capabilities": [
+        "local_work",
+        "coordination",
+        "water"
+      ],
+      "shared_dependencies": [
+        "shared-calendar"
+      ],
+      "interface": "open-v1",
+      "data_source_ids": [
+        "S-A",
+        "S-B"
+      ],
+      "small_initiative": false,
+      "participation": "FULL",
+      "backup_available": true,
+      "recovery_tested": true,
+      "funding_visibility": "PUBLIC"
+    },
+    {
+      "group_id": "G-B",
+      "decision_owner": "OWNER-B",
+      "capabilities": [
+        "local_work",
+        "coordination",
+        "energy"
+      ],
+      "shared_dependencies": [
+        "shared-calendar"
+      ],
+      "interface": "open-v1",
+      "data_source_ids": [
+        "S-B",
+        "S-C"
+      ],
+      "small_initiative": true,
+      "participation": "FULL",
+      "backup_available": true,
+      "recovery_tested": true,
+      "funding_visibility": "PUBLIC"
+    },
+    {
+      "group_id": "G-C",
+      "decision_owner": "OWNER-C",
+      "capabilities": [
+        "local_work",
+        "coordination",
+        "communication"
+      ],
+      "shared_dependencies": [
+        "shared-calendar"
+      ],
+      "interface": "open-v1",
+      "data_source_ids": [
+        "S-A",
+        "S-C"
+      ],
+      "small_initiative": true,
+      "participation": "FULL",
+      "backup_available": true,
+      "recovery_tested": "UNKNOWN",
+      "funding_visibility": "PUBLIC"
+    }
+  ],
+  "data_sources": {
+    "S-A": {
+      "owner": "OWNER-A"
+    },
+    "S-B": {
+      "owner": "OWNER-B"
+    },
+    "S-C": {
+      "owner": "OWNER-C"
+    }
+  },
+  "open_interfaces": [
+    "open-v1"
+  ],
+  "required_capabilities": [
+    "local_work",
+    "coordination"
+  ],
+  "min_remaining_groups": 2,
+  "failure": {
+    "group_ids": [
+      "G-B"
+    ],
+    "shared_dependencies": []
+  },
+  "separation": {
+    "group_ids": [
+      "G-C"
+    ],
+    "shared_dependencies": []
+  },
+  "conflict_process": {
+    "objection_possible": true,
+    "independent_mediation": true,
+    "decisions_documented": true,
+    "separation_regulated": true,
+    "coercion_used": false
+  },
+  "odin": {
+    "organization_level_only": true,
+    "personal_profiles": false,
+    "purpose_limited": true,
+    "human_review_required": true,
+    "automated_measures": false
+  },
+  "checks": {
+    "CHK-01": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_01",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-01",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_01"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_01",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-02": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_02",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-02",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_02"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_02",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-03": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_03",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-03",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_03"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_03",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-04": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_04",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-04",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_04"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_04",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-05": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_05",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-05",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_05"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_05",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "FINANZIERUNG_SICHTBAR"
+        },
+        {
+          "quelle": "SYNTH-SOURCE-chk_05",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-05",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_05"
+          },
+          "pruefer": "SYNTH-REVIEWER-Z",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "FINANZIERUNG_STRITTIG"
+        }
+      ]
+    },
+    "CHK-06": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_06",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-06",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_06"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_06",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-07": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_07",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-07",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_07"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_07",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-08": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_08",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-08",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_08"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_08",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-09": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_09",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-09",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_09"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_09",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-10": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_10",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-10",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_10"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_10",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-11": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_11",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-11",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_11"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_11",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    },
+    "CHK-12": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-chk_12",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:CHK-12",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/chk_12"
+          },
+          "pruefer": "SYNTH-REVIEWER-chk_12",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    }
+  }
+}
