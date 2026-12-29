@@ -13,8 +13,11 @@ V91 CLI.
       --environment 0.6 --human-impact 0.1 [--ledger FILE]
   python controller/v91_cli.py verify [--ledger FILE]
   python controller/v91_cli.py storage-assess --csv candidates.csv
+  python controller/v91_cli.py deeskalation-check --antrag antrag.json
 
-Exit codes: 0 ok / approved or idle, 1 invalid input or broken ledger, 2 rejected (human impact).
+Exit codes: 0 ok / approved or idle, 1 invalid input or broken ledger,
+2 rejected (human impact). deeskalation-check keeps the gate's own codes:
+0 completed, 1 VERWEIGERT/NICHT_GEPRUEFT, 2 input error.
 """
 
 import argparse
@@ -72,6 +75,12 @@ def main(argv: list[str] | None = None) -> int:
     lg = sub.add_parser("legacy-gate", help="evaluate legacy transformation evidence record")
     lg.add_argument("--record", required=True, help="JSON record file")
 
+    dc = sub.add_parser(
+        "deeskalation-check",
+        help="check local communication requests read-only (Issue #899)",
+    )
+    dc.add_argument("--antrag", required=True, help="JSON request or list of requests")
+
     rec = sub.add_parser("record", help="record one real measurement (zero-code operator entry)")
     rec.add_argument("sensor_id", help="e.g. VB-Alsfeld-01")
     rec.add_argument("--metric", required=True, help="e.g. grundlast")
@@ -99,6 +108,13 @@ def main(argv: list[str] | None = None) -> int:
     sa.add_argument("--csv", required=True, help="V91 storage assessment CSV")
 
     args = parser.parse_args(argv)
+
+    if args.cmd == "deeskalation-check":
+        # REUSE: the existing gate owns all rules, output and exit codes.
+        # This command only makes that read-only check reachable via V91 CLI.
+        from deeskalation_kommunikation import main as deeskalation_main
+
+        return deeskalation_main(["--antrag-datei", args.antrag])
 
     if args.cmd == "storage-assess":
         from v91_storage_assessment.storage import (
