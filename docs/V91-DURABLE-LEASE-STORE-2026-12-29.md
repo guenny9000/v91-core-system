@@ -53,16 +53,19 @@ Keine neue Abhaengigkeit und keine Aenderung an fremden Modulen. Interne Hilfsda
 
 Umgebung: Python 3.12.14 aus der vorbereiteten data-analysis-Umgebung. pytest und ruff sind lokal nicht verfuegbar; nichts wurde installiert.
 
-- python -m unittest -v tests.test_durable_lease_store tests.test_lease_lock_hardening: 27/27 OK in 1.784 s. Davon 19 neue Durable/Strict-Token-Tests und 8 bisherige Hardening-Tests.
-- Darin enthalten: sechs gleichzeitig startende spawn-Prozesse mit genau einem Acquire-Gewinner; vier parallele Renew-Prozesse ohne verlorene Updates, Endstand expires_at=114.0.
-- Wiederholter Multiprozess-Stress: 20/20 Testlaeufe OK in 14.710 s, insgesamt 10 Runden, 60 Acquire-Prozesse und 40 Renew-Prozesse, 0 Failures, 0 Errors.
+- python -m unittest -v tests.test_durable_lease_store tests.test_lease_lock_hardening: 27/27 OK in 1.026 s. Davon 19 neue Durable/Strict-Token-Tests und 8 bisherige Hardening-Tests.
+- Darin enthalten: sechs gleichzeitig startende frische Python-Subprozesse mit genau einem Acquire-Gewinner; vier parallele Renew-Prozesse ohne verlorene Updates, Endstand expires_at=114.0.
+- Wiederholter Multiprozess-Stress: 20/20 Testlaeufe OK in 6.617 s, insgesamt 10 Runden, 60 Acquire-Prozesse und 40 Renew-Prozesse, 0 Failures, 0 Errors.
+- Zusaetzlich unittest discover mit Top-level-Import wie unter pytest: 19/19 OK in 0.818 s.
 - Bestehende tests/test_lease_lock.py: 14/14 Testfunktionen GRUEN ueber den lokalen Runner. Das ist ausdruecklich keine pytest-Paritaet.
 - py_compile fuer Modul, neue Tests und Hardening-Tests: GRUEN.
 - Nach den strikten Token-Pruefungen: Bool-Token validate_action=False/is_fenced=True; Zukunfts-Token is_fenced=True; zwei DurableLeaseStore-Instanzen teilen denselben Zustand und der zweite aktive Acquire liefert None.
 
 Der erste Stressstarter war intern fehlerhaft, weil ihm der __main__-Guard fuer spawn fehlte und er sich rekursiv neu startete. Das wurde am Starter korrigiert, nicht als Produktfehler versteckt. Nur der oben genannte wiederholte Endlauf zaehlt als Evidenz.
 
-CI, vollstaendige pytest-Suite und das vorhandene Zwei-Knoten-Szenario muessen am exakten PR-Head remote bewiesen werden. Lokale Tests sind kein CI-Ersatz.
+Der erste Remote-CI-Lauf am Head 39d051c5b477a61521364ff26e265090c55c72cd scheiterte in beiden multiprocessing.spawn-Tests mit Kind-Exitcode 1; die oeffentlichen Annotations enthielten keinen Kind-Traceback. Die Ursachenzuordnung zum pytest-Konsolenstarter ist deshalb nicht bewiesen. Der Teststarter wurde ohne Aenderung am Produktcode durch frische Python-Subprozesse mit Startgate sowie erfasstem stdout/stderr ersetzt. Die Acquire- und Renew-Assertions bleiben gleich, kein Test wird uebersprungen. Die CI dieses neuen Starters bleibt abzuwarten.
+
+CI, vollstaendige pytest-Suite und das vorhandene Zwei-Knoten-Szenario muessen am exakten finalen PR-Head remote bewiesen werden. Lokale Tests sind kein CI-Ersatz.
 
 ## 5. Grenzen und offene Stufe-6-Arbeit
 
@@ -81,7 +84,7 @@ CI, vollstaendige pytest-Suite und das vorhandene Zwei-Knoten-Szenario muessen a
 3. Keine neuen Abhaengigkeiten, kein Netz, keine Secrets, keine personenbezogenen Daten, keine fremden Systeme.
 4. Kein fremder PR und keine reale Anlagen- oder Produktionsaktion werden veraendert.
 5. Rueckweg: reversibler Patch ohne Migration oder Datenloeschung; vorhandene JSON-Dateien dieses neuen Schemas werden nicht automatisch migriert.
-6. Messbarkeit: rote Sonden, negative Tests, echte spawn-Prozesse und Stresswiederholungen pruefen den Code, nicht die Aussenwirkung.
+6. Messbarkeit: rote Sonden, negative Tests, echte Subprozesse und Stresswiederholungen pruefen den Code, nicht die Aussenwirkung.
 7. UNKNOWN != PASS: verteilte Wirkung, Produktion und naturlicher/Ressourcen-Nutzen werden nicht behauptet.
 8. Eine Zielrichtung, keine Endlosschleife, keine Daemons; Testprozesse sind begrenzt, gejoint und werden bei Timeout beendet.
 

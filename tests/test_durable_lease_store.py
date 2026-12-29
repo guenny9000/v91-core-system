@@ -1,15 +1,15 @@
 """Tests for strict fencing and the local durable lease store.
 
 Scope: one operator-selected JSON file and its companion lock. Multiprocess
-tests use real spawn processes on ONE machine. They do not prove network
+tests use fresh Python subprocesses on ONE machine. They do not prove network
 filesystem semantics, distributed clocks, signed holder identity, scoped
 authorization, production deployment or real-world failover effects.
 """
 from __future__ import annotations
 
 import json
-import multiprocessing
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -27,63 +27,84 @@ from controller.lease_lock import (  # noqa: E402
 )
 
 
-def _mp_acquire(path: str, lock_id: str, holder_id: str, start, queue) -> None:
-    """Bounded spawn worker: one acquire attempt, result through queue."""
-    try:
-        store = DurableLeaseStore(path, clock=lambda: 100.0)
-        if not start.wait(10):
-            raise RuntimeError("start event timeout")
-        lease = store.acquire(lock_id, holder_id, 10.0)
-        queue.put({
-            "ok": True,
-            "holder_id": holder_id,
-            "token": lease.fencing_token if lease is not None else None,
-        })
-    except Exception as exc:  # surfaced as a test result in the parent
-        queue.put({"ok": False, "holder_id": holder_id,
-                   "error": type(exc).__name__ + ": " + str(exc)})
+_WORKER_SOURCE = r'''
+import json
+import sys
+import time
+from pathlib import Path
 
+root, mode, path, lock_id, holder_id, token, gate = sys.argv[1:]
+sys.path.insert(0, root)
+from controller.lease_lock import DurableLeaseStore
 
-def _mp_renew(path: str, holder_id: str, token: int, start, queue) -> None:
-    """Bounded spawn worker: one renewal of the same persisted lease."""
-    try:
-        store = DurableLeaseStore(path, clock=lambda: 100.0)
-        if not start.wait(10):
-            raise RuntimeError("start event timeout")
-        renewed = store.renew("task", holder_id, token, 1.0)
-        queue.put({"ok": True, "expires_at": renewed.expires_at})
-    except Exception as exc:  # surfaced as a test result in the parent
-        queue.put({"ok": False, "error": type(exc).__name__ + ": " + str(exc)})
+deadline = time.monotonic() + 10.0
+while not Path(gate).exists():
+    if time.monotonic() >= deadline:
+        raise RuntimeError("start gate timeout")
+    time.sleep(0.005)
+
+store = DurableLeaseStore(path, clock=lambda: 100.0)
+if mode == "acquire":
+    lease = store.acquire(lock_id, holder_id, 10.0)
+    result = {
+        "holder_id": holder_id,
+        "token": lease.fencing_token if lease is not None else None,
+    }
+elif mode == "renew":
+    renewed = store.renew(lock_id, holder_id, int(token), 1.0)
+    result = {"expires_at": renewed.expires_at}
+else:
+    raise RuntimeError("unknown worker mode")
+print(json.dumps(result, sort_keys=True))
+'''
 
 
 class ProcessTestMixin:
-    """Start, join and collect bounded spawn workers without daemon loops."""
+    """Run bounded fresh Python subprocesses without daemon loops.
 
-    def run_spawn_workers(self, target, args_for_workers):
-        ctx = multiprocessing.get_context("spawn")
-        start = ctx.Event()
-        queue = ctx.Queue()
-        workers = [
-            ctx.Process(target=target, args=(*args, start, queue))
-            for args in args_for_workers
-        ]
-        try:
-            for worker in workers:
-                worker.start()
-            start.set()
-            for worker in workers:
-                worker.join(timeout=30)
-                self.assertFalse(worker.is_alive(), "spawn worker did not finish")
-                self.assertEqual(0, worker.exitcode)
-            results = [queue.get(timeout=5) for _ in workers]
-        finally:
-            for worker in workers:
-                if worker.is_alive():
-                    worker.terminate()
-                    worker.join(timeout=5)
-            queue.close()
-            queue.join_thread()
-        return results
+    A file gate starts all workers together. Unlike multiprocessing.spawn,
+    this starter does not re-import the pytest console entry point in children.
+    stdout, stderr and exit status are captured for actionable CI failures.
+    """
+
+    def run_subprocess_workers(self, mode, args_for_workers):
+        root = str(Path(__file__).resolve().parents[1])
+        with tempfile.TemporaryDirectory() as gate_dir:
+            gate = Path(gate_dir) / "start.gate"
+            workers = []
+            try:
+                for path, lock_id, holder_id, token in args_for_workers:
+                    command = [
+                        sys.executable, "-c", _WORKER_SOURCE,
+                        root, mode, path, lock_id, holder_id, str(token), str(gate),
+                    ]
+                    workers.append(subprocess.Popen(
+                        command,
+                        stdout=subprocess.PIPE,
+                        stderr=subprocess.PIPE,
+                        text=True,
+                    ))
+                gate.touch()
+                results = []
+                for worker in workers:
+                    try:
+                        stdout, stderr = worker.communicate(timeout=30)
+                    except subprocess.TimeoutExpired as exc:
+                        raise AssertionError("subprocess worker did not finish") from exc
+                    self.assertEqual(
+                        0, worker.returncode,
+                        "worker failed\nstdout:\n" + stdout + "\nstderr:\n" + stderr)
+                    results.append(json.loads(stdout))
+                return results
+            finally:
+                for worker in workers:
+                    if worker.poll() is None:
+                        worker.terminate()
+                    try:
+                        worker.communicate(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        worker.kill()
+                        worker.communicate(timeout=5)
 
 
 class StrictFencingTokenTests(unittest.TestCase):
@@ -307,12 +328,11 @@ class DurableLeaseStoreTests(ProcessTestMixin, unittest.TestCase):
         self.assertEqual(lease, store.current("task"))
 
     def test_multiprocess_acquire_has_exactly_one_winner(self):
-        ctx_args = [
-            (str(self.path), "task", "node-%d" % index)
+        worker_args = [
+            (str(self.path), "task", "node-%d" % index, "")
             for index in range(6)
         ]
-        results = self.run_spawn_workers(_mp_acquire, ctx_args)
-        self.assertTrue(all(result["ok"] for result in results), results)
+        results = self.run_subprocess_workers("acquire", worker_args)
         winners = [result for result in results if result["token"] is not None]
         self.assertEqual(1, len(winners), results)
         self.assertEqual(1, winners[0]["token"])
@@ -327,10 +347,11 @@ class DurableLeaseStoreTests(ProcessTestMixin, unittest.TestCase):
 
     def test_multiprocess_renewals_are_not_lost(self):
         lease = self.store().acquire("task", "node-a", 10.0)
-        args = [(str(self.path), "node-a", lease.fencing_token)
-                for _ in range(4)]
-        results = self.run_spawn_workers(_mp_renew, args)
-        self.assertTrue(all(result["ok"] for result in results), results)
+        worker_args = [
+            (str(self.path), "task", "node-a", lease.fencing_token)
+            for _ in range(4)
+        ]
+        results = self.run_subprocess_workers("renew", worker_args)
         self.assertEqual(
             [111.0, 112.0, 113.0, 114.0],
             sorted(result["expires_at"] for result in results))
