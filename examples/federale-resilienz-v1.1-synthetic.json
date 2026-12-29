@@ -6,6 +6,8 @@
     {
       "group_id": "G-A",
       "decision_owner": "OWNER-A",
+      "funding_dependency_owner": "FUND-A",
+      "infrastructure_owner": "INFRA-A",
       "capabilities": [
         "local_work",
         "coordination",
@@ -28,6 +30,8 @@
     {
       "group_id": "G-B",
       "decision_owner": "OWNER-B",
+      "funding_dependency_owner": "FUND-B",
+      "infrastructure_owner": "INFRA-B",
       "capabilities": [
         "local_work",
         "coordination",
@@ -50,6 +54,8 @@
     {
       "group_id": "G-C",
       "decision_owner": "OWNER-C",
+      "funding_dependency_owner": "FUND-C",
+      "infrastructure_owner": "INFRA-C",
       "capabilities": [
         "local_work",
         "coordination",
@@ -114,6 +120,42 @@
     "purpose_limited": true,
     "human_review_required": true,
     "automated_measures": false
+  },
+  "representation_claims": [
+    {
+      "group_id": "G-A",
+      "scope": "OWN_MEMBERS",
+      "mandate": true
+    },
+    {
+      "group_id": "G-B",
+      "scope": "OWN_MEMBERS",
+      "mandate": true
+    },
+    {
+      "group_id": "G-C",
+      "scope": "OWN_MEMBERS",
+      "mandate": true
+    }
+  ],
+  "signals": {
+    "SIG-01": {
+      "evidence": [
+        {
+          "quelle": "SYNTH-SOURCE-sig_01",
+          "zeitstempel": "2026-12-29T12:00:00+00:00",
+          "umfang": "SYNTHETIC_TEST_DATA:SIG-01",
+          "konfidenz": 0.9,
+          "reproduzierbare_evidenz": {
+            "methode": "deterministischen Test erneut ausfuehren",
+            "locator": "synthetic://federale-resilienz/sig_01"
+          },
+          "pruefer": "SYNTH-REVIEWER-sig_01",
+          "entscheidung": "SYNTHETIC_AUDIT",
+          "ergebnis": "OK"
+        }
+      ]
+    }
   },
   "checks": {
     "CHK-01": {

@@ -19,6 +19,15 @@ NICHT_GEPRUEFT > PASS. Ein technischer Befund kann durch Evidenz nicht
 schoen gerechnet werden. Fehlende, nur behauptete oder selbst gepruefte
 Evidenz bleibt NICHT_GEPRUEFT. Widerstreitende Belege werden OPEN_DISPUTE.
 
+Die YAML-Fassung wird ueber YAML_CHECK_MAP abgebildet, ohne kanonische
+IDs umzunummerieren. UNKNOWN, BLOCKED und NOT_APPLICABLE sind reservierte
+YAML-Werte und werden nicht still als eigene Ausgabe erfunden; UNKNOWN ist
+hier ein Eingangs-/Tri-State-Wert und wird als NICHT_GEPRUEFT ausgewiesen.
+SIG-01 ist eine additive Signal-Ebene: eigene Mitglieder koennen vertreten
+werden, ein Anspruch fuer alle Gruppen braucht dagegen ein Mandat.
+Finanzierungs- und Infrastruktur-Inhaber sind nur Szenario-Angaben fuer
+die Common-Mode-Pruefung, keine reale Finanz- oder Mandatsermittlung.
+
 REUSE_BEFORE_BUILD / NO_DUPLICATE_SYSTEMS:
 - evidenz_integritaet_record bleibt alleinverbindlich fuer die
   5-Stufen-Belegklassifikation und Disput-Erkennung.
@@ -27,6 +36,8 @@ REUSE_BEFORE_BUILD / NO_DUPLICATE_SYSTEMS:
 - finding_registry bleibt alleinverbindlich fuer Findings/Korrekturen.
 - resilience_simulation bleibt alleinverbindlich fuer Ressourcenverbraeuche.
 - ratatoskr bleibt alleinverbindlich fuer Informationszustaende/Fencing.
+- einfluss_transparenz_gate und interessenkonflikt_register bleiben
+  alleinverbindlich fuer reale Einfluss-, Finanz- und Mandatsdokumentation.
 Hier wird nur die neue foederale Pruefebene und Ausfalllogik abgebildet.
 
 Grenzen: deterministisches Modell, kein Netz, kein Daemon, keine echte
@@ -91,6 +102,29 @@ CHECK_DEFINITIONS = {
     "CHK-11": ("Geregelte Trennung", "KONFLIKTLOESUNG"),
     "CHK-12": ("Warn- und Datenschutz", "QUERSCHNITT"),
 }
+
+# Die YAML-Vorlage wird ueber eine explizite ID-Abbildung integriert.
+# Bestehende kanonische IDs und Ergebnisse werden nicht umnummeriert.
+YAML_CHECK_MAP = {
+    "CHK-01": "CHK-01",
+    "CHK-02": "CHK-02",
+    "CHK-03": "CHK-03",
+    "CHK-04": "CHK-04",
+    "CHK-05": None,
+    "CHK-06": "CHK-05",
+    "CHK-07": "CHK-06",
+    "CHK-08": "CHK-07",
+    "CHK-09": "CHK-08",
+    "CHK-10": "CHK-09",
+    "CHK-11": "CHK-10",
+    "CHK-12": "CHK-11",
+}
+YAML_ALLOWED_STATUSES = frozenset({
+    "PASS", "FAIL", "WARN", "UNKNOWN", "OPEN_DISPUTE",
+    "NICHT_GEPRUEFT", "BLOCKED", "NOT_APPLICABLE",
+})
+YAML_RESERVED_STATUSES = frozenset({"UNKNOWN", "BLOCKED", "NOT_APPLICABLE"})
+REPRESENTATION_SCOPES = frozenset({"OWN_MEMBERS", "ALL_GROUPS", "UNKNOWN"})
 LIMITS = (
     "SIMULATION != REALRUN",
     "AUDIT != WIRKUNG",
@@ -166,6 +200,7 @@ def validate_scenario(scenario: Any) -> dict[str, Any]:
         "schema", "scenario_id", "data_class", "groups", "data_sources",
         "open_interfaces", "required_capabilities", "min_remaining_groups",
         "failure", "conflict_process", "odin", "checks",
+        "representation_claims", "signals",
     }
     _fields(obj, required, {"separation"}, "scenario")
     if obj["schema"] != INPUT_SCHEMA:
@@ -181,6 +216,7 @@ def validate_scenario(scenario: Any) -> dict[str, Any]:
         "group_id", "decision_owner", "capabilities", "shared_dependencies",
         "interface", "data_source_ids", "small_initiative", "participation",
         "backup_available", "recovery_tested", "funding_visibility",
+        "funding_dependency_owner", "infrastructure_owner",
     }
     groups: list[dict[str, Any]] = []
     seen_groups: set[str] = set()
@@ -215,6 +251,10 @@ def validate_scenario(scenario: Any) -> dict[str, Any]:
             "backup_available": _tri_state(group["backup_available"], name + ".backup_available"),
             "recovery_tested": _tri_state(group["recovery_tested"], name + ".recovery_tested"),
             "funding_visibility": funding,
+            "funding_dependency_owner": _text(
+                group["funding_dependency_owner"], name + ".funding_dependency_owner"),
+            "infrastructure_owner": _text(
+                group["infrastructure_owner"], name + ".infrastructure_owner"),
         })
 
     sources_raw = _object(obj["data_sources"], "scenario.data_sources")
@@ -264,6 +304,36 @@ def validate_scenario(scenario: Any) -> dict[str, Any]:
     _fields(odin, odin_fields, set(), "scenario.odin")
     for field in odin_fields:
         _bool(odin[field], "scenario.odin." + field)
+
+    claims_raw = obj["representation_claims"]
+    if not isinstance(claims_raw, list):
+        raise FederaleResilienzError("scenario.representation_claims: Liste erwartet")
+    claimed_groups: set[str] = set()
+    for index, raw in enumerate(claims_raw):
+        name = "scenario.representation_claims[%d]" % index
+        claim = _object(raw, name)
+        _fields(claim, {"group_id", "scope", "mandate"}, set(), name)
+        group_id = _text(claim["group_id"], name + ".group_id")
+        if group_id not in seen_groups:
+            raise FederaleResilienzError(name + ": unbekannte Gruppe " + group_id)
+        if group_id in claimed_groups:
+            raise FederaleResilienzError(name + ": doppelte Gruppe " + group_id)
+        claimed_groups.add(group_id)
+        scope = claim["scope"]
+        if not isinstance(scope, str) or scope not in REPRESENTATION_SCOPES:
+            raise FederaleResilienzError(name + ".scope: unbekannt")
+        _tri_state(claim["mandate"], name + ".mandate")
+    missing_claims = sorted(seen_groups - claimed_groups)
+    if missing_claims:
+        raise FederaleResilienzError(
+            "scenario.representation_claims: Gruppen fehlen: " + ",".join(missing_claims))
+
+    signals = _object(obj["signals"], "scenario.signals")
+    _fields(signals, {"SIG-01"}, set(), "scenario.signals")
+    signal = _object(signals["SIG-01"], "scenario.signals.SIG-01")
+    _fields(signal, {"evidence"}, set(), "scenario.signals.SIG-01")
+    if not isinstance(signal["evidence"], list):
+        raise FederaleResilienzError("scenario.signals.SIG-01.evidence: Liste erwartet")
 
     checks = _object(obj["checks"], "scenario.checks")
     unknown_checks = sorted(set(checks) - set(CHECK_DEFINITIONS))
@@ -333,22 +403,56 @@ def _technical_checks(obj: Mapping[str, Any], failure_report: Mapping[str, Any],
     sources = obj["data_sources"]
     owners = {g["decision_owner"] for g in groups}
     source_owners = {s["owner"] for s in sources.values()}
+    funding_owners = {g["funding_dependency_owner"] for g in groups}
+    infrastructure_owners = {g["infrastructure_owner"] for g in groups}
     common_dependencies = set.intersection(
         *(set(g["shared_dependencies"]) for g in groups)
     ) if groups else set()
-    centralized = len(owners) == 1
-    single_source_owner = len(source_owners) == 1
-    owner_for_all = bool(groups) and bool(set.intersection(
+    centralized = len(owners) == 1 and "UNKNOWN" not in owners
+    single_source_owner = len(source_owners) == 1 and "UNKNOWN" not in source_owners
+    common_funding_owner = (
+        next(iter(funding_owners))
+        if len(funding_owners) == 1 and "UNKNOWN" not in funding_owners else None
+    )
+    common_infrastructure_owner = (
+        next(iter(infrastructure_owners))
+        if len(infrastructure_owners) == 1 and "UNKNOWN" not in infrastructure_owners else None
+    )
+    common_source_owners = set.intersection(
         *(_source_owners(g, sources) for g in groups)
-    ))
+    ) if groups else set()
+    owner_for_all = bool(common_source_owners - {"UNKNOWN"})
+    unknown_decision_groups = [g["group_id"] for g in groups if g["decision_owner"] == "UNKNOWN"]
+    unknown_funding_groups = [g["group_id"] for g in groups if g["funding_dependency_owner"] == "UNKNOWN"]
+    unknown_infrastructure_groups = [g["group_id"] for g in groups if g["infrastructure_owner"] == "UNKNOWN"]
+    unknown_source_ids = sorted(sid for sid, source in sources.items() if source["owner"] == "UNKNOWN")
 
     independence_observed = {
         "decision_owners": sorted(owners),
         "centralized_decision": centralized,
         "common_dependencies": sorted(common_dependencies),
+        "common_funding_owner": common_funding_owner,
+        "common_infrastructure_owner": common_infrastructure_owner,
         "single_data_source_owner": single_source_owner,
+        "single_owner_for_all": owner_for_all,
+        "unknown_decision_groups": unknown_decision_groups,
+        "unknown_funding_groups": unknown_funding_groups,
+        "unknown_infrastructure_groups": unknown_infrastructure_groups,
+        "unknown_source_ids": unknown_source_ids,
     }
-    independence_status = "WARN" if centralized or common_dependencies or single_source_owner else "PASS"
+    independence_warning = (
+        centralized or bool(common_dependencies) or single_source_owner
+        or common_funding_owner is not None or common_infrastructure_owner is not None
+        or owner_for_all
+    )
+    independence_unknown = bool(
+        unknown_decision_groups or unknown_funding_groups
+        or unknown_infrastructure_groups or unknown_source_ids
+    )
+    independence_status = (
+        "WARN" if independence_warning
+        else "NICHT_GEPRUEFT" if independence_unknown else "PASS"
+    )
 
     groups_without_sources = [g["group_id"] for g in groups if not g["data_source_ids"]]
     conflict = obj["conflict_process"]
@@ -387,8 +491,18 @@ def _technical_checks(obj: Mapping[str, Any], failure_report: Mapping[str, Any],
         group["group_id"]: sorted(_source_owners(group, sources))
         for group in groups
     }
-    thin_source_groups = [g["group_id"] for g in groups if len(_source_owners(g, sources)) < 2]
-    source_status = "WARN" if thin_source_groups or single_source_owner or owner_for_all else "PASS"
+    thin_source_groups = [
+        g["group_id"] for g in groups
+        if len(_source_owners(g, sources) - {"UNKNOWN"}) < 2
+    ]
+    unknown_source_groups = [
+        g["group_id"] for g in groups
+        if "UNKNOWN" in _source_owners(g, sources)
+    ]
+    source_status = (
+        "WARN" if thin_source_groups or single_source_owner or owner_for_all
+        else "NICHT_GEPRUEFT" if unknown_source_groups else "PASS"
+    )
 
     if separation_report is None:
         separation_status = "NICHT_GEPRUEFT"
@@ -412,7 +526,7 @@ def _technical_checks(obj: Mapping[str, Any], failure_report: Mapping[str, Any],
         ),
         "CHK-02": _technical(
             independence_status, independence_observed,
-            "Keine zentrale Entscheidungskontrolle, gemeinsame Abhaengigkeit oder Datenquellen-Monopolstellung.",
+            "Keine zentrale Entscheidungskontrolle, gemeinsame Finanzierung/Infrastruktur oder Datenquellen-Monopolstellung.",
         ),
         "CHK-03": _technical(
             "FAIL" if groups_without_sources else "PASS",
@@ -453,6 +567,7 @@ def _technical_checks(obj: Mapping[str, Any], failure_report: Mapping[str, Any],
         "CHK-10": _technical(
             source_status,
             {"owners_per_group": source_diversity, "thin_source_groups": thin_source_groups,
+             "unknown_source_groups": unknown_source_groups,
              "single_owner_for_all": owner_for_all},
             "Mindestens zwei Quelleninhaber je Gruppe, kein Inhaber dominiert alle Gruppen.",
         ),
@@ -524,8 +639,57 @@ def _warning(warning_id: str, warning_type: str, pillar: str, status: str,
     }
 
 
+def _sig_01_technical(claims: list[Mapping[str, Any]]) -> dict[str, Any]:
+    denied = [
+        claim["group_id"] for claim in claims
+        if claim["scope"] == "ALL_GROUPS" and claim["mandate"] is False
+    ]
+    unknown_mandate = [
+        claim["group_id"] for claim in claims
+        if claim["scope"] == "ALL_GROUPS" and claim["mandate"] == "UNKNOWN"
+    ]
+    unknown_scope = [claim["group_id"] for claim in claims if claim["scope"] == "UNKNOWN"]
+    observed = {
+        "claims": [dict(claim) for claim in claims],
+        "all_groups_without_mandate": denied,
+        "all_groups_unknown_mandate": unknown_mandate,
+        "unknown_scope_groups": unknown_scope,
+        "own_members_allowed": True,
+    }
+    status = "WARN" if denied else "NICHT_GEPRUEFT" if unknown_mandate or unknown_scope else "PASS"
+    return _technical(
+        status, observed,
+        "Eigene Mitglieder duerfen vertreten werden; fuer alle Gruppen ist ein Mandat noetig.",
+    )
+
+
+def _signal(tech: Mapping[str, Any], evidence_status: str,
+            evidence: list[dict[str, Any]], mode: str) -> dict[str, Any]:
+    return {
+        "id": "SIG-01",
+        "template_check_id": "SIG-01",
+        "record_type": "SIGNAL",
+        "name": "Odin-Warnsignal",
+        "signal_type": "VERTRETUNGSMANDAT",
+        "pillar": "QUERSCHNITT",
+        "criterion": tech["expected"],
+        "evidence_type": "UNABHAENGIGE_REPRODUZIERBARE_EVIDENZ",
+        "evidence_status": evidence_status,
+        "evidence": evidence,
+        "verification_mode": mode,
+        "status": _combine(tech["technical_status"], evidence_status),
+        "status_scope": "NUR_SZENARIO_UND_BELEGSTRUKTUR",
+        "technical_status": tech["technical_status"],
+        "observed": tech["observed"],
+        "expected": tech["expected"],
+        "action": "NUR_MENSCHLICHE_PRUEFUNG_KEINE_AUTOMATISCHE_MASSNAHME",
+        "real_world_effect": "NICHT_GEPRUEFT",
+        "limits": list(LIMITS),
+    }
+
+
 def audit_scenario(scenario: Any) -> dict[str, Any]:
-    """Prueft alle zwoelf Kriterien und erzeugt Pruef-/Warn-Datensaetze."""
+    """Prueft zwoelf Kriterien und SIG-01 als additive Signal-Ebene."""
     obj = validate_scenario(scenario)
     failure_report = _simulate_failure(
         obj["groups"], obj["required_capabilities"],
@@ -552,6 +716,7 @@ def audit_scenario(scenario: Any) -> dict[str, Any]:
         status = _combine(tech["technical_status"], evidence_status)
         record = {
             "id": check_id,
+            "template_check_id": YAML_CHECK_MAP[check_id],
             "record_type": "PRUEFUNG",
             "name": name,
             "pillar": pillar,
@@ -570,6 +735,11 @@ def audit_scenario(scenario: Any) -> dict[str, Any]:
         }
         checks.append(record)
         by_id[check_id] = record
+
+    sig_evidence_status, sig_evidence = _classify_evidence(
+        obj["signals"]["SIG-01"]["evidence"])
+    sig_tech = _sig_01_technical(obj["representation_claims"])
+    signals = [_signal(sig_tech, sig_evidence_status, sig_evidence, mode)]
 
     warnings: list[dict[str, Any]] = []
     independence_observed = technical["CHK-02"]["observed"]
@@ -615,11 +785,14 @@ def audit_scenario(scenario: Any) -> dict[str, Any]:
 
     counts = {status: 0 for status in STATUSES}
     warning_counts = {status: 0 for status in STATUSES}
+    signal_counts = {status: 0 for status in STATUSES}
     for record in checks:
         counts[record["status"]] += 1
     for record in warnings:
         warning_counts[record["status"]] += 1
-    all_records = checks + warnings
+    for record in signals:
+        signal_counts[record["status"]] += 1
+    all_records = checks + warnings + signals
     if any(r["status"] == "FAIL" for r in checks):
         overall = "FAIL"
     elif any(r["status"] == "OPEN_DISPUTE" for r in all_records):
@@ -639,11 +812,14 @@ def audit_scenario(scenario: Any) -> dict[str, Any]:
         "real_world_effect": "NICHT_GEPRUEFT",
         "checks": checks,
         "warnings": warnings,
+        "signals": signals,
         "summary": {
             "checks_total": len(checks),
             "warnings_total": len(warnings),
+            "signals_total": len(signals),
             "checks_by_status": counts,
             "warnings_by_status": warning_counts,
+            "signals_by_status": signal_counts,
         },
         "limits": list(LIMITS),
     }

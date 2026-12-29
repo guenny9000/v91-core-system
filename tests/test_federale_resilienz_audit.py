@@ -41,6 +41,8 @@ def base_scenario():
         {
             "group_id": "G-A",
             "decision_owner": "OWNER-A",
+            "funding_dependency_owner": "FUND-A",
+            "infrastructure_owner": "INFRA-A",
             "capabilities": ["local_work", "coordination", "water"],
             "shared_dependencies": [],
             "interface": "open-v1",
@@ -54,6 +56,8 @@ def base_scenario():
         {
             "group_id": "G-B",
             "decision_owner": "OWNER-B",
+            "funding_dependency_owner": "FUND-B",
+            "infrastructure_owner": "INFRA-B",
             "capabilities": ["local_work", "coordination", "energy"],
             "shared_dependencies": [],
             "interface": "open-v1",
@@ -67,6 +71,8 @@ def base_scenario():
         {
             "group_id": "G-C",
             "decision_owner": "OWNER-C",
+            "funding_dependency_owner": "FUND-C",
+            "infrastructure_owner": "INFRA-C",
             "capabilities": ["local_work", "coordination", "communication"],
             "shared_dependencies": [],
             "interface": "open-v1",
@@ -107,6 +113,11 @@ def base_scenario():
             "human_review_required": True,
             "automated_measures": False,
         },
+        "representation_claims": [
+            {"group_id": group["group_id"], "scope": "OWN_MEMBERS", "mandate": True}
+            for group in groups
+        ],
+        "signals": {"SIG-01": {"evidence": [evidence("SIG-01")]}},
         "checks": {
             check_id: {"evidence": [evidence(check_id)]}
             for check_id in audit.CHECK_DEFINITIONS
@@ -126,6 +137,9 @@ class AuditPassTest(unittest.TestCase):
         self.assertEqual(len(report["checks"]), 12)
         self.assertTrue(all(r["status"] == "PASS" for r in report["checks"]))
         self.assertEqual(report["warnings"], [])
+        self.assertEqual(len(report["signals"]), 1)
+        self.assertEqual(report["signals"][0]["id"], "SIG-01")
+        self.assertEqual(report["signals"][0]["status"], "PASS")
         self.assertTrue(all(r["status_scope"] == "NUR_SZENARIO_UND_BELEGSTRUKTUR" for r in report["checks"]))
 
     def test_deterministic_and_input_not_mutated(self):
@@ -281,6 +295,104 @@ class ResilienceScenarioTest(unittest.TestCase):
         self.assertEqual(by_id(audit.audit_scenario(scenario))["CHK-12"]["status"], "FAIL")
 
 
+class PracticalIndependenceTest(unittest.TestCase):
+    def test_common_funding_owner_warns(self):
+        scenario = base_scenario()
+        for group in scenario["groups"]:
+            group["funding_dependency_owner"] = "FUND-CENTRAL"
+        report = audit.audit_scenario(scenario)
+        record = by_id(report)["CHK-02"]
+        self.assertEqual(record["status"], "WARN")
+        self.assertEqual(record["observed"]["common_funding_owner"], "FUND-CENTRAL")
+        self.assertTrue(any(w["id"] == "ODIN-POWER-001" for w in report["warnings"]))
+
+    def test_common_infrastructure_owner_warns_without_shared_dependency_id(self):
+        scenario = base_scenario()
+        for group in scenario["groups"]:
+            group["infrastructure_owner"] = "INFRA-CENTRAL"
+        record = by_id(audit.audit_scenario(scenario))["CHK-02"]
+        self.assertEqual(record["status"], "WARN")
+        self.assertEqual(record["observed"]["common_infrastructure_owner"], "INFRA-CENTRAL")
+        self.assertEqual(record["observed"]["common_dependencies"], [])
+
+    def test_unknown_funding_owner_is_not_pass(self):
+        scenario = base_scenario()
+        scenario["groups"][0]["funding_dependency_owner"] = "UNKNOWN"
+        report = audit.audit_scenario(scenario)
+        self.assertEqual(by_id(report)["CHK-02"]["status"], "NICHT_GEPRUEFT")
+        self.assertEqual(report["overall_status"], "NICHT_GEPRUEFT")
+
+    def test_unknown_source_owner_is_not_pass(self):
+        scenario = base_scenario()
+        scenario["data_sources"]["S-U"] = {"owner": "UNKNOWN"}
+        scenario["groups"][0]["data_source_ids"].append("S-U")
+        report = audit.audit_scenario(scenario)
+        self.assertEqual(by_id(report)["CHK-02"]["status"], "NICHT_GEPRUEFT")
+        self.assertEqual(by_id(report)["CHK-10"]["status"], "NICHT_GEPRUEFT")
+        self.assertEqual(by_id(report)["CHK-10"]["observed"]["unknown_source_groups"], ["G-A"])
+
+    def test_common_known_source_owner_warns_even_with_additional_unknown(self):
+        scenario = base_scenario()
+        scenario["data_sources"].update({
+            "S-SHARED-A": {"owner": "SHARED-A"},
+            "S-SHARED-B": {"owner": "SHARED-B"},
+            "S-U": {"owner": "UNKNOWN"},
+        })
+        for group in scenario["groups"]:
+            group["data_source_ids"] = ["S-SHARED-A", "S-SHARED-B", "S-U"]
+        record = by_id(audit.audit_scenario(scenario))["CHK-02"]
+        self.assertEqual(record["status"], "WARN")
+        self.assertTrue(record["observed"]["single_owner_for_all"])
+        self.assertEqual(record["observed"]["unknown_source_ids"], ["S-U"])
+
+
+class RepresentationSignalTest(unittest.TestCase):
+    def test_own_members_are_allowed_without_all_groups_mandate(self):
+        scenario = base_scenario()
+        scenario["representation_claims"][0]["mandate"] = False
+        report = audit.audit_scenario(scenario)
+        self.assertEqual(report["signals"][0]["status"], "PASS")
+        self.assertTrue(report["signals"][0]["observed"]["own_members_allowed"])
+
+    def test_all_groups_with_mandate_can_pass(self):
+        scenario = base_scenario()
+        scenario["representation_claims"][0].update(scope="ALL_GROUPS", mandate=True)
+        self.assertEqual(audit.audit_scenario(scenario)["signals"][0]["status"], "PASS")
+
+    def test_all_groups_without_mandate_warns(self):
+        scenario = base_scenario()
+        scenario["representation_claims"][0].update(scope="ALL_GROUPS", mandate=False)
+        report = audit.audit_scenario(scenario)
+        signal = report["signals"][0]
+        self.assertEqual(signal["status"], "WARN")
+        self.assertEqual(signal["observed"]["all_groups_without_mandate"], ["G-A"])
+        self.assertEqual(report["overall_status"], "WARN")
+        self.assertIn("NUR_MENSCHLICHE_PRUEFUNG", signal["action"])
+
+    def test_all_groups_unknown_mandate_is_not_pass(self):
+        scenario = base_scenario()
+        scenario["representation_claims"][0].update(scope="ALL_GROUPS", mandate="UNKNOWN")
+        self.assertEqual(audit.audit_scenario(scenario)["signals"][0]["status"], "NICHT_GEPRUEFT")
+
+    def test_unknown_scope_is_not_pass(self):
+        scenario = base_scenario()
+        scenario["representation_claims"][0].update(scope="UNKNOWN", mandate="UNKNOWN")
+        self.assertEqual(audit.audit_scenario(scenario)["signals"][0]["status"], "NICHT_GEPRUEFT")
+
+    def test_missing_signal_evidence_is_not_pass(self):
+        scenario = base_scenario()
+        scenario["signals"]["SIG-01"]["evidence"] = []
+        self.assertEqual(audit.audit_scenario(scenario)["signals"][0]["status"], "NICHT_GEPRUEFT")
+
+    def test_conflicting_signal_evidence_is_open_dispute(self):
+        scenario = base_scenario()
+        first = evidence("SIG-01", result="MANDATE_OK")
+        second = evidence("SIG-01", result="MANDATE_CONTESTED", source=first["quelle"],
+                          locator=first["reproduzierbare_evidenz"]["locator"])
+        scenario["signals"]["SIG-01"]["evidence"] = [first, second]
+        self.assertEqual(audit.audit_scenario(scenario)["signals"][0]["status"], "OPEN_DISPUTE")
+
+
 class ValidationTest(unittest.TestCase):
     def assert_invalid(self, mutate):
         scenario = base_scenario()
@@ -335,6 +447,20 @@ class ValidationTest(unittest.TestCase):
             with self.subTest(mutate=mutate):
                 self.assert_invalid(mutate)
 
+    def test_unknown_representation_group_rejected(self):
+        self.assert_invalid(lambda s: s["representation_claims"][0].update(group_id="G-UNKNOWN"))
+
+    def test_duplicate_representation_group_rejected(self):
+        self.assert_invalid(lambda s: s["representation_claims"][1].update(group_id="G-A"))
+
+    def test_missing_representation_group_rejected(self):
+        self.assert_invalid(lambda s: s["representation_claims"].pop())
+
+    def test_handwritten_yaml_statuses_rejected(self):
+        for status in sorted(audit.YAML_ALLOWED_STATUSES):
+            with self.subTest(status=status):
+                self.assert_invalid(lambda s, status=status: s["signals"]["SIG-01"].update(status=status))
+
 
 class RecordContractTest(unittest.TestCase):
     def test_every_check_and_warning_has_required_audit_fields(self):
@@ -350,11 +476,27 @@ class RecordContractTest(unittest.TestCase):
             "id", "record_type", "pillar", "evidence_type", "verification_mode",
             "status", "observed", "expected", "real_world_effect", "limits",
         }
-        for record in report["checks"] + report["warnings"]:
+        for record in report["checks"] + report["warnings"] + report["signals"]:
             self.assertTrue(required <= set(record), record["id"])
             self.assertEqual(record["real_world_effect"], "NICHT_GEPRUEFT")
         self.assertTrue(all(r["record_type"] == "PRUEFUNG" for r in report["checks"]))
         self.assertTrue(all(r["record_type"] == "WARNUNG" for r in report["warnings"]))
+        self.assertTrue(all(r["record_type"] == "SIGNAL" for r in report["signals"]))
+        self.assertTrue(all("template_check_id" in r for r in report["checks"] + report["signals"]))
+
+    def test_yaml_mapping_preserves_canonical_ids_and_results(self):
+        self.assertEqual(list(audit.CHECK_DEFINITIONS), [
+            "CHK-01", "CHK-02", "CHK-03", "CHK-04", "CHK-05", "CHK-06",
+            "CHK-07", "CHK-08", "CHK-09", "CHK-10", "CHK-11", "CHK-12",
+        ])
+        self.assertIsNone(audit.YAML_CHECK_MAP["CHK-05"])
+        self.assertEqual(audit.YAML_CHECK_MAP["CHK-06"], "CHK-05")
+        self.assertEqual(audit.YAML_CHECK_MAP["CHK-12"], "CHK-11")
+        self.assertEqual(audit.YAML_RESERVED_STATUSES, {"UNKNOWN", "BLOCKED", "NOT_APPLICABLE"})
+        report = audit.audit_scenario(base_scenario())
+        self.assertEqual([r["id"] for r in report["checks"]], list(audit.CHECK_DEFINITIONS))
+        self.assertEqual(report["checks"][5]["template_check_id"], "CHK-05")
+        self.assertIsNone(report["checks"][4]["template_check_id"])
 
     def test_module_has_no_network_or_subprocess_imports(self):
         path = pathlib.Path(audit.__file__)
@@ -389,6 +531,18 @@ class ExampleAndCliTest(unittest.TestCase):
             self.assertEqual(records[check_id]["status"], status, check_id)
         self.assertEqual(report["overall_status"], "OPEN_DISPUTE")
         self.assertEqual(report["real_world_effect"], "NICHT_GEPRUEFT")
+        self.assertEqual(report["summary"]["checks_by_status"], {
+            "PASS": 9, "WARN": 1, "FAIL": 0,
+            "OPEN_DISPUTE": 1, "NICHT_GEPRUEFT": 1,
+        })
+        self.assertEqual(report["summary"]["warnings_by_status"], {
+            "PASS": 0, "WARN": 1, "FAIL": 0,
+            "OPEN_DISPUTE": 1, "NICHT_GEPRUEFT": 0,
+        })
+        self.assertEqual(report["summary"]["signals_by_status"], {
+            "PASS": 1, "WARN": 0, "FAIL": 0,
+            "OPEN_DISPUTE": 0, "NICHT_GEPRUEFT": 0,
+        })
 
     def test_cli_exit_codes_and_output_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -423,7 +577,9 @@ class ExampleAndCliTest(unittest.TestCase):
         for check_id in audit.CHECK_DEFINITIONS:
             self.assertIn(check_id, text)
         for phrase in ("Testfall-Vorlage", "Erwartungswert", "SIMULATION != REALRUN",
-                       "federale-resilienz-v1.1-synthetic.json", "OPEN_DISPUTE"):
+                       "federale-resilienz-v1.1-synthetic.json", "OPEN_DISPUTE",
+                       "YAML-Abgleich", "SIG-01", "funding_dependency_owner",
+                       "BLOCKED", "NOT_APPLICABLE", "TC-30"):
             self.assertIn(phrase, text)
 
 
