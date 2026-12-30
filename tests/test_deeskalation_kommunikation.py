@@ -5,6 +5,8 @@ Mehrdeutigkeit wird nicht automatisch umgeschrieben, keine
 Bedeutungsverschiebung, sachliche Kritik und reale Gefahren werden
 nicht weichgezeichnet, Sicherheits- und Rechte-Grenzen fail-closed.
 """
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -266,6 +268,123 @@ class DeeskalationKommunikationTest(unittest.TestCase):
             kaputt.write_text("{kein json", encoding="utf-8")
             rc = main(["--antrag-datei", str(kaputt)])
             self.assertEqual(rc, 2)
+
+
+class DeeskalationMusterDetektorCliTest(unittest.TestCase):
+    def _run_main(self, arguments):
+        stdout = io.StringIO()
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            code = main(arguments)
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_default_unchanged_and_detector_opt_in_read_only(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "antrag.json"
+            source.write_text(
+                json.dumps(basis_antrag(original_text="Ich bringe dich um.")),
+                encoding="utf-8",
+            )
+            vorher = source.read_bytes()
+            code_default, out_default, err_default = self._run_main(
+                ["--antrag-datei", str(source)]
+            )
+            code_detector, out_detector, err_detector = self._run_main(
+                ["--antrag-datei", str(source), "--muster-detektor"]
+            )
+            self.assertEqual((code_default, err_default), (0, ""))
+            self.assertEqual((code_detector, err_detector), (0, ""))
+            self.assertEqual(
+                json.loads(out_default)[0]["entscheidung"], "KEIN_BEDARF"
+            )
+            detector_report = json.loads(out_detector)[0]
+            self.assertEqual(
+                detector_report["entscheidung"], "WEITERLEITEN_AN_MENSCH"
+            )
+            self.assertEqual(detector_report["eskalationsmuster"], ["DROHUNG"])
+            self.assertEqual(source.read_bytes(), vorher)
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], [source.name])
+
+    def test_detector_unions_patterns_additively(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "antrag.json"
+            source.write_text(
+                json.dumps(
+                    basis_antrag(
+                        original_text="Du Idiot.",
+                        eskalationsmuster=["VERGELTUNGSAUFRUF"],
+                    )
+                ),
+                encoding="utf-8",
+            )
+            code, out, err = self._run_main(
+                ["--antrag-datei", str(source), "--muster-detektor"]
+            )
+            self.assertEqual((code, err), (0, ""))
+            report = json.loads(out)[0]
+            self.assertEqual(report["entscheidung"], "DEESKALATIONS_BEDARF")
+            self.assertEqual(
+                report["eskalationsmuster"],
+                ["BESCHIMPUNG", "VERGELTUNGSAUFRUF"],
+            )
+
+    def test_ambiguity_still_precedes_detected_insult(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "antrag.json"
+            source.write_text(
+                json.dumps(basis_antrag(original_text="Du Idiot.", mehrdeutig=True)),
+                encoding="utf-8",
+            )
+            code, out, err = self._run_main(
+                ["--antrag-datei", str(source), "--muster-detektor"]
+            )
+            self.assertEqual((code, err), (0, ""))
+            report = json.loads(out)[0]
+            self.assertEqual(report["entscheidung"], "NACHFRAGEN")
+            self.assertIsNone(report["vorschlag"])
+
+    def test_detector_batch_preserves_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "antraege.json"
+            source.write_text(
+                json.dumps(
+                    [
+                        basis_antrag(id="a"),
+                        basis_antrag(id="b", original_text="Du Idiot."),
+                        basis_antrag(id="c", mehrdeutig=True),
+                    ]
+                ),
+                encoding="utf-8",
+            )
+            code, out, err = self._run_main(
+                ["--antrag-datei", str(source), "--muster-detektor"]
+            )
+            self.assertEqual((code, err), (0, ""))
+            report = json.loads(out)
+            self.assertEqual([r["id"] for r in report], ["a", "b", "c"])
+            self.assertEqual(
+                [r["entscheidung"] for r in report],
+                ["KEIN_BEDARF", "DEESKALATIONS_BEDARF", "NACHFRAGEN"],
+            )
+
+    def test_invalid_detector_inputs_exit_two_without_traceback(self):
+        proben = (
+            basis_antrag(original_text=""),
+            basis_antrag(eskalationsmuster="DROHUNG"),
+            basis_antrag(eskalationsmuster=["UNBEKANNT"]),
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            for index, payload in enumerate(proben):
+                with self.subTest(index=index):
+                    source = Path(tmp) / ("invalid-%d.json" % index)
+                    source.write_text(json.dumps(payload), encoding="utf-8")
+                    code, out, err = self._run_main(
+                        ["--antrag-datei", str(source), "--muster-detektor"]
+                    )
+                    self.assertEqual(code, 2)
+                    self.assertEqual(out, "")
+                    self.assertIn("ANTRAG_FEHLER", err)
+                    self.assertNotIn("Traceback", err)
 
 
 if __name__ == "__main__":

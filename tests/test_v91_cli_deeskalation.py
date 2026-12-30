@@ -157,6 +157,31 @@ class DeeskalationCliIntegrationTest(unittest.TestCase):
                 ["KEIN_BEDARF", "NACHFRAGEN"],
             )
 
+    def test_muster_detector_is_opt_in_through_v91_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            source = write_json(
+                tmp,
+                basis_antrag(original_text="Ich bringe dich um."),
+            )
+            default = run_script(["deeskalation-check", "--antrag", str(source)])
+            detected = run_script(
+                [
+                    "deeskalation-check",
+                    "--antrag",
+                    str(source),
+                    "--muster-detektor",
+                ]
+            )
+            self.assertEqual(default.returncode, 0, default.stderr)
+            self.assertEqual(detected.returncode, 0, detected.stderr)
+            self.assertEqual(
+                json.loads(default.stdout)[0]["entscheidung"], "KEIN_BEDARF"
+            )
+            report = json.loads(detected.stdout)[0]
+            self.assertEqual(report["entscheidung"], "WEITERLEITEN_AN_MENSCH")
+            self.assertEqual(report["eskalationsmuster"], ["DROHUNG"])
+            self.assertEqual([p.name for p in Path(tmp).iterdir()], [source.name])
+
     def test_existing_verify_command_is_unchanged(self):
         with tempfile.TemporaryDirectory() as tmp:
             ledger = Path(tmp) / "empty.jsonl"
@@ -179,6 +204,8 @@ class DeeskalationCliIntegrationTest(unittest.TestCase):
             'return deeskalation_main(["--antrag-datei", args.antrag])',
             source,
         )
+        self.assertIn("if args.muster_detektor:", source)
+        self.assertIn('"--muster-detektor"', source)
         self.assertNotIn("def pruefe_antrag", source)
         self.assertNotIn("def pruefe_antraege", source)
 

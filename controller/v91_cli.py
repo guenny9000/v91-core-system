@@ -13,7 +13,7 @@ V91 CLI.
       --environment 0.6 --human-impact 0.1 [--ledger FILE]
   python controller/v91_cli.py verify [--ledger FILE]
   python controller/v91_cli.py storage-assess --csv candidates.csv
-  python controller/v91_cli.py deeskalation-check --antrag antrag.json
+  python controller/v91_cli.py deeskalation-check --antrag antrag.json [--muster-detektor]
 
 Exit codes: 0 ok / approved or idle, 1 invalid input or broken ledger,
 2 rejected (human impact). deeskalation-check keeps the gate's own codes:
@@ -80,6 +80,11 @@ def main(argv: list[str] | None = None) -> int:
         help="check local communication requests read-only (Issue #899)",
     )
     dc.add_argument("--antrag", required=True, help="JSON request or list of requests")
+    dc.add_argument(
+        "--muster-detektor",
+        action="store_true",
+        help="add lexically detected patterns without changing the original",
+    )
 
     rec = sub.add_parser("record", help="record one real measurement (zero-code operator entry)")
     rec.add_argument("sensor_id", help="e.g. VB-Alsfeld-01")
@@ -114,6 +119,10 @@ def main(argv: list[str] | None = None) -> int:
         # This command only makes that read-only check reachable via V91 CLI.
         from deeskalation_kommunikation import main as deeskalation_main
 
+        if args.muster_detektor:
+            return deeskalation_main(
+                ["--antrag-datei", args.antrag, "--muster-detektor"]
+            )
         return deeskalation_main(["--antrag-datei", args.antrag])
 
     if args.cmd == "storage-assess":

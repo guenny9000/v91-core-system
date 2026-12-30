@@ -11,6 +11,7 @@ Netz, KEIN_MOCK fuer den Detektor selbst.
 """
 from __future__ import annotations
 
+import copy
 import importlib
 import pathlib
 import sys
@@ -24,6 +25,7 @@ muster_mod = importlib.import_module("deeskalation_muster")
 gate_mod = importlib.import_module("deeskalation_kommunikation")
 
 erkenne_muster = muster_mod.erkenne_muster
+antrag_mit_mustern = muster_mod.antrag_mit_mustern
 baue_antrag = muster_mod.baue_antrag
 MusterFehler = muster_mod.MusterFehler
 SCHEMA = muster_mod.SCHEMA
@@ -171,6 +173,51 @@ class TestFailClosed(unittest.TestCase):
                 externes_system=False,
                 autorisierung_extern="NICHT_GEPRUEFT",
             )
+
+
+class TestAntragMitMustern(unittest.TestCase):
+    def test_additive_union_preserves_input_and_optional_fields(self):
+        antrag = {
+            "id": "existing-1",
+            "original_text": "Du Idiot, jetzt oder nie.",
+            "eskalationsmuster": ["VERGELTUNGSAUFRUF"],
+            "kontext": {"quelle": "synthetisch"},
+            "begruendung": "bestehend",
+        }
+        vorher = copy.deepcopy(antrag)
+        ergaenzt = antrag_mit_mustern(antrag)
+        self.assertEqual(antrag, vorher)
+        self.assertIsNot(ergaenzt, antrag)
+        self.assertEqual(
+            ergaenzt["eskalationsmuster"],
+            ["BESCHIMPUNG", "VERGELTUNGSAUFRUF", "ZUSSPITZUNG"],
+        )
+        self.assertEqual(ergaenzt["original_text"], antrag["original_text"])
+        self.assertEqual(ergaenzt["kontext"], antrag["kontext"])
+        self.assertEqual(ergaenzt["begruendung"], "bestehend")
+
+    def test_no_detection_keeps_existing_patterns(self):
+        antrag = {
+            "original_text": "Ein sachlicher Satz.",
+            "eskalationsmuster": ["ZUSSPITZUNG"],
+        }
+        ergaenzt = antrag_mit_mustern(antrag)
+        self.assertEqual(ergaenzt["eskalationsmuster"], ["ZUSSPITZUNG"])
+        self.assertEqual(antrag["eskalationsmuster"], ["ZUSSPITZUNG"])
+
+    def test_invalid_inputs_fail_closed(self):
+        proben = (
+            None,
+            [],
+            {"original_text": "Text.", "eskalationsmuster": "DROHUNG"},
+            {"original_text": " ", "eskalationsmuster": []},
+            {"original_text": "Text.", "eskalationsmuster": ["UNBEKANNT"]},
+            {"original_text": "Text.", "eskalationsmuster": [None]},
+        )
+        for antrag in proben:
+            with self.subTest(antrag=antrag):
+                with self.assertRaises(MusterFehler):
+                    antrag_mit_mustern(antrag)
 
 
 class TestGateIntegration(unittest.TestCase):
