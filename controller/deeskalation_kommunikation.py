@@ -38,12 +38,15 @@ Verbindliche Regeln (aus dem Lernblock abgeleitet):
 - Sachliche Aussagen ohne Muster: KEIN_BEDARF, keine Zwangs-
   neutralitaet, keine Weichzeichnung legitimer Kritik.
 
-Ehrliche Grenze: Eskalationsmuster sind AUFRUFER_ANGABEN. Dieses
-Modul ist KEIN NLP-Klassifikator und erkennt keine Sprache selbst;
-die Mustererkennung bleibt eine eigene, separat zu pruefende
-Komponente. KOMMUNIKATIONSQUALITAET != FRIEDENSWIRKUNG: Ein
-deeskalierender Vorschlag beweist keine tatsaechliche
-Konfliktverhinderung (WIRKUNG AUSSEN != REGISTRIEREN INNEN).
+Ehrliche Grenze: Eskalationsmuster sind fuer dieses Gate
+AUFRUFER_ANGABEN. Dieses Modul ist KEIN NLP-Klassifikator und erkennt
+keine Sprache selbst; die Mustererkennung bleibt eine eigene, separat
+zu pruefende Komponente. Der optionale CLI-Schalter --muster-detektor
+reicht dem Gate lediglich eine flache Antragskopie mit additiv
+vereinten Lexikon-Treffern; Standardaufrufe bleiben unveraendert.
+KOMMUNIKATIONSQUALITAET != FRIEDENSWIRKUNG: Ein deeskalierender
+Vorschlag beweist keine tatsaechliche Konfliktverhinderung
+(WIRKUNG AUSSEN != REGISTRIEREN INNEN).
 
 REUSE-Abgrenzung (NO_DUPLICATE_SYSTEMS):
 - controller/safe_response_gate.py (Reaktionen auf Ereignisse),
@@ -362,6 +365,11 @@ def main(argv: Any = None) -> int:
     )
     parser.add_argument("--self-check", action="store_true")
     parser.add_argument("--antrag-datei", type=str, default=None)
+    parser.add_argument(
+        "--muster-detektor",
+        action="store_true",
+        help="additively union read-only lexical detector findings",
+    )
     args = parser.parse_args(argv)
 
     if args.self_check:
@@ -376,6 +384,26 @@ def main(argv: Any = None) -> int:
             print("DATEI_FEHLER: %s" % exc, file=sys.stderr)
             return 2
         antraege = daten if isinstance(daten, list) else [daten]
+        if args.muster_detektor:
+            try:
+                if __package__:
+                    from .deeskalation_muster import (
+                        MusterFehler,
+                        antrag_mit_mustern,
+                    )
+                else:
+                    from deeskalation_muster import (
+                        MusterFehler,
+                        antrag_mit_mustern,
+                    )
+            except ImportError as exc:
+                print("DETECTOR_FEHLER: %s" % exc, file=sys.stderr)
+                return 2
+            try:
+                antraege = [antrag_mit_mustern(a) for a in antraege]
+            except MusterFehler as exc:
+                print("ANTRAG_FEHLER: %s" % exc, file=sys.stderr)
+                return 2
         try:
             ergebnisse = pruefe_antraege(antraege)
         except AntragFehler as exc:

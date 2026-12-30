@@ -60,8 +60,6 @@ import re
 import sys
 from typing import Any
 
-from deeskalation_kommunikation import ESKALATIONSMUSTER
-
 SCHEMA = "v91.deeskalation_muster.v1"
 
 # Festes, kurzes, deutschsprachiges Lexikon. Jeder Eintrag ist eine
@@ -184,6 +182,28 @@ def erkenne_muster(text: Any) -> list:
         for muster in sorted(befehlsstellen)
     ]
     return ergebnis
+
+
+def antrag_mit_mustern(antrag: Any) -> dict:
+    """Ergaenzt Detektor-Treffer additiv in einer flachen Kopie.
+
+    Der uebergebene Antrag, seine Musterliste und original_text bleiben
+    unveraendert. Alle optionalen Felder bleiben erhalten. Die Entscheidung
+    trifft weiterhin ausschliesslich das Deeskalations-Gate.
+    """
+    if not isinstance(antrag, dict):
+        raise MusterFehler("ANTRAG_KEIN_OBJEKT")
+    text = _pruefe_text_argument(antrag.get("original_text"))
+    vorhanden = antrag.get("eskalationsmuster")
+    if not isinstance(vorhanden, list):
+        raise MusterFehler("ESKALATIONSMUSTER_KEINE_LISTE")
+    for muster in vorhanden:
+        if not isinstance(muster, str) or muster not in MUSTER_LEXIKON:
+            raise MusterFehler("ESKALATIONSMUSTER_UNGUELTIG")
+    erkannte = {b["muster"] for b in erkenne_muster(text)}
+    kopie = dict(antrag)
+    kopie["eskalationsmuster"] = sorted(set(vorhanden) | erkannte)
+    return kopie
 
 
 def baue_antrag(
