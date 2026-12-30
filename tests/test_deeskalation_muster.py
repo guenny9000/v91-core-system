@@ -61,7 +61,7 @@ class TestErkennung(unittest.TestCase):
     def test_beschimpfung(self):
         befunde = erkenne_muster("Du bist ein Idiot und ein Depp.")
         namen = [b["muster"] for b in befunde]
-        self.assertEqual(namen, ["BESCHIMPFUNG"])
+        self.assertEqual(namen, ["BESCHIMPUNG"])
         self.assertIn("idiot", befunde[0]["belege"])
         self.assertIn("depp", befunde[0]["belege"])
 
@@ -108,12 +108,12 @@ class TestErkennung(unittest.TestCase):
         )
         namen = _befunde(text)
         self.assertIn("ENTMENSCHLICHUNG", namen)
-        self.assertIn("BESCHIMPFUNG", namen)
+        self.assertIn("BESCHIMPUNG", namen)
         self.assertIn("VERGELTUNGSAUFRUF", namen)
         self.assertIn("ZUSSPITZUNG", namen)
 
     def test_gross_kleinschreibung_egal(self):
-        self.assertEqual(_befunde("DU IDIOT!"), ["BESCHIMPFUNG"])
+        self.assertEqual(_befunde("DU IDIOT!"), ["BESCHIMPUNG"])
 
     def test_wortgrenze_kein_teilwort_treffer(self):
         # "Brache" enthaelt "rache", darf NICHT als VERGELTUNGSAUFRUF
@@ -199,7 +199,7 @@ class TestGateIntegration(unittest.TestCase):
         antrag = self._antrag("Du Idiot, das war falsch.")
         ergebnis = gate_mod.pruefe_antrag(antrag)
         self.assertEqual(ergebnis["entscheidung"], "DEESKALATIONS_BEDARF")
-        self.assertEqual(ergebnis["eskalationsmuster"], ["BESCHIMPFUNG"])
+        self.assertEqual(ergebnis["eskalationsmuster"], ["BESCHIMPUNG"])
 
     def test_drohung_erkannt_gate_leitet_weiter(self):
         antrag = self._antrag("Ich bringe dich um.")

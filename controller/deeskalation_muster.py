@@ -68,7 +68,7 @@ SCHEMA = "v91.deeskalation_muster.v1"
 # Phrase oder ein Wort, das mit Wortgrenzen (links/rechts kein
 # Buchstabe/Ziffer) gefunden werden muss. Klein geschrieben.
 MUSTER_LEXIKON = {
-    "BESCHIMPFUNG": (
+    "BESCHIMPUNG": (
         "idiot",
         "idiotin",
         "depp",
@@ -241,7 +241,7 @@ def _self_check() -> dict:
     proben = [
         (
             "Du Idiot, du hast alles kaputt gemacht.",
-            ["BESCHIMPFUNG"],
+            ["BESCHIMPUNG"],
         ),
         (
             "Diese Aussage ist messbar falsch: Der Wert war 3, nicht 4.",
