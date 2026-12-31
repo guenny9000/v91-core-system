@@ -1,0 +1,78 @@
+name: V91 CI Fail Reporter
+
+on:
+  workflow_run:
+    workflows:
+      - "v91 Audit Pipeline"
+      - "V91 Governance CI"
+      - "V91 Use Policy, Replay State and Ingress Gate"
+      - "V91 Disarmament CI"
+      - "V91 Routine Check"
+      - "V91 Security & Resource Baseline"
+      - "V91 Windows Ledger-Lock CI"
+      - "V91 Windows local verification script"
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: v91-ci-fail-report-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  report:
+    if: github.event.workflow_run.conclusion == 'failure'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve pull request from head SHA
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SHA="${{ github.event.workflow_run.head_sha }}"
+          PR="$(gh api "repos/${{ github.repository }}/commits/${SHA}/pulls" --jq '.[0].number' 2>/dev/null || true)"
+          if [ -z "${PR}" ] || [ "${PR}" = "null" ]; then
+            PR=""
+          fi
+          echo "pr=${PR}" >> "${GITHUB_OUTPUT}"
+
+      - name: Skip runs without a pull request
+        if: steps.pr.outputs.pr == ''
+        run: echo "Run ohne PR (main oder Schedule); kein Kommentar noetig."
+
+      - name: Collect failed jobs (names and URLs only, never log content)
+        id: jobs
+        if: steps.pr.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_ID="${{ github.event.workflow_run.id }}"
+          BODY="$(mktemp)"
+          {
+            echo "CI-Fail-Report Run-ID ${RUN_ID}"
+            echo ""
+            echo "Workflow: ${{ github.event.workflow_run.name }}"
+            echo "Run: ${{ github.event.workflow_run.html_url }}"
+            echo ""
+            echo "Fehlgeschlagene Jobs (nur Namen und URLs, keine Log-Inhalte):"
+            gh api "repos/${{ github.repository }}/actions/runs/${RUN_ID}/jobs?per_page=100" \
+              --jq '.jobs[] | select(.conclusion == "failure") | "- \(.name): \(.html_url)"' \
+              || echo "- Job-Liste nicht abrufbar"
+          } > "${BODY}"
+          echo "body=${BODY}" >> "${GITHUB_OUTPUT}"
+
+      - name: Post one comment per run (idempotent)
+        if: steps.pr.outputs.pr != '' && steps.jobs.outputs.body != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PR="${{ steps.pr.outputs.pr }}"
+          RUN_ID="${{ github.event.workflow_run.id }}"
+          if gh api "repos/${{ github.repository }}/issues/${PR}/comments?per_page=100" \
+               --jq '.[].body' | grep -qF "CI-Fail-Report Run-ID ${RUN_ID}"; then
+            echo "Kommentar fuer Run ${RUN_ID} existiert bereits."
+            exit 0
+          fi
+          gh pr comment "${PR}" --repo "${{ github.repository }}" --body-file "${{ steps.jobs.outputs.body }}"
