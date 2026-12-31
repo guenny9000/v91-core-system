@@ -1,6 +1,6 @@
 # V91 Ressourcen-Limits (Issue #8-Rest: Ressourcen-Limits)
 
-Datum: 2026-12-31 | PR: siehe Archivzeile [VIBE-CLXXXXXXXXXXXXXXXCXVII] | Block: Morgen-Steward-Lauf 31.12.2026 (voll-autonom, Betreiber-Standing-Freigabe "immer alles erlauben" vom 24.11.2026)
+Datum: 2026-12-31 | PR: siehe Archivzeile [VIBE-CLXXXXXXXXXXXXXXXCXVIII] | Block: Morgen-Steward-Lauf 31.12.2026 (voll-autonom, Betreiber-Standing-Freigabe "immer alles erlauben" vom 24.11.2026)
 
 ## Ziel
 
