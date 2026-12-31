@@ -54,6 +54,7 @@ EXTERN_REGISTRIERT = {
     "controller/iea_stats_adapter.py": "OPT_IN_ENV_KEY",
     "controller/fao_stats_adapter.py": "OPT_IN_ENV_KEY",
     "controller/who_stats_adapter.py": "OPT_IN_ENV_KEY",
+    "controller/entsoe_adapter.py": "OPT_IN_ENV_KEY",
     "controller/energy_charts_adapter.py": "OPT_IN_BETREIBER_LAUF",
     "controller/kern_bridge.py": "OPT_IN_FETCH",
     "controller/nachweis_check.py": "OPT_IN_INFO",
