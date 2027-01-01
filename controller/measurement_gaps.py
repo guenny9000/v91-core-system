@@ -13,6 +13,19 @@ import math
 from typing import Iterable
 
 
+ALLOWED_SOURCE_TYPES = frozenset(
+    {
+        "DIRECT_SENSOR",
+        "DIRECT_SYSTEM_API",
+        "EXTERNAL_DATA",
+        "CALCULATED",
+        "ESTIMATED",
+        "MANUAL_ENTRY",
+        "SYNTHETIC",
+    }
+)
+
+
 class GapStatus(str, Enum):
     COVERED = "COVERED"
     MISSING = "MISSING"
@@ -34,12 +47,15 @@ class MetricRequirement:
             raise ValueError("metric_id must be a non-empty string")
         if not isinstance(self.unit, str) or not self.unit.strip():
             raise ValueError("unit must be a non-empty string")
-        if (
-            isinstance(self.max_age_seconds, bool)
-            or not isinstance(self.max_age_seconds, (int, float))
-            or not math.isfinite(float(self.max_age_seconds))
-            or self.max_age_seconds <= 0
+        if isinstance(self.max_age_seconds, bool) or not isinstance(
+            self.max_age_seconds, (int, float)
         ):
+            raise ValueError("max_age_seconds must be finite and positive")
+        try:
+            age_limit = float(self.max_age_seconds)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError("max_age_seconds must be finite and positive") from exc
+        if not math.isfinite(age_limit) or age_limit <= 0:
             raise ValueError("max_age_seconds must be finite and positive")
 
 
@@ -53,10 +69,19 @@ class MeasurementEvidence:
     source_id: str
 
     def __post_init__(self) -> None:
-        for name in ("metric_id", "unit", "observed_at", "quality_state", "source_type", "source_id"):
+        for name in (
+            "metric_id",
+            "unit",
+            "observed_at",
+            "quality_state",
+            "source_type",
+            "source_id",
+        ):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
+        if self.source_type not in ALLOWED_SOURCE_TYPES:
+            raise ValueError("source_type is not in the V91 provenance vocabulary")
 
 
 @dataclass(frozen=True)
@@ -69,7 +94,9 @@ class GapAssessment:
 
 def _parse_aware_timestamp(value: str) -> datetime | None:
     try:
-        parsed = datetime.fromisoformat(value[:-1] + "+00:00" if value.endswith("Z") else value)
+        parsed = datetime.fromisoformat(
+            value[:-1] + "+00:00" if value.endswith("Z") else value
+        )
     except ValueError:
         return None
     if parsed.tzinfo is None or parsed.utcoffset() is None:
@@ -109,22 +136,43 @@ def assess_measurement_gaps(
         if not matches:
             status, reason = GapStatus.MISSING, "no evidence supplied"
         elif len(matches) != 1:
-            status, reason = GapStatus.CONFLICT, "multiple evidence records require reconciliation"
+            status, reason = (
+                GapStatus.CONFLICT,
+                "multiple evidence records require reconciliation",
+            )
         else:
             item = matches[0]
             timestamp = _parse_aware_timestamp(item.observed_at)
             if timestamp is None:
-                status, reason = GapStatus.UNVERIFIABLE, "observation timestamp is invalid or timezone-naive"
+                status, reason = (
+                    GapStatus.UNVERIFIABLE,
+                    "observation timestamp is invalid or timezone-naive",
+                )
             elif timestamp > current:
-                status, reason = GapStatus.UNVERIFIABLE, "observation timestamp is in the future"
+                status, reason = (
+                    GapStatus.UNVERIFIABLE,
+                    "observation timestamp is in the future",
+                )
             elif item.unit != requirement.unit:
-                status, reason = GapStatus.UNIT_MISMATCH, "evidence unit does not match required unit"
+                status, reason = (
+                    GapStatus.UNIT_MISMATCH,
+                    "evidence unit does not match required unit",
+                )
             elif item.quality_state != "VALID" or item.source_type == "SYNTHETIC":
-                status, reason = GapStatus.QUARANTINE, "evidence is not accepted as a valid live measurement"
+                status, reason = (
+                    GapStatus.QUARANTINE,
+                    "evidence is not accepted as a valid live measurement",
+                )
             elif (current - timestamp).total_seconds() > requirement.max_age_seconds:
-                status, reason = GapStatus.STALE, "evidence exceeds the permitted age"
+                status, reason = (
+                    GapStatus.STALE,
+                    "evidence exceeds the permitted age",
+                )
             else:
-                status, reason = GapStatus.COVERED, "one current, unit-matched VALID evidence record"
+                status, reason = (
+                    GapStatus.COVERED,
+                    "one current, unit-matched VALID evidence record",
+                )
         assessments.append(
             GapAssessment(
                 metric_id=requirement.metric_id,
