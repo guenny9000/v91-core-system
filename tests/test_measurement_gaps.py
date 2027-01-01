@@ -92,9 +92,13 @@ class MeasurementGapTests(unittest.TestCase):
             )
 
     def test_invalid_freshness_limit_is_rejected(self) -> None:
-        for value in (0, -1, float("inf"), True):
+        for value in (0, -1, float("inf"), True, 10**10000):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 MetricRequirement("temperature", "degC", value)
+
+    def test_unknown_source_type_is_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            evidence(source_type="UNTRUSTED_GUESS")
 
 
 if __name__ == "__main__":
