@@ -1,16 +1,67 @@
-# V91-LERNBLOCK: GEMEINWOHL-, ETHIK- UND SELBSTERWEITERUNGSDIENST
+# V91-LERNBLOCK: GEMEINWOHL- & ETHIKDIENST (QUARTALSMODELL) + V91-GCS + MAX-BEST-SELBSTERWEITERUNG
 
 STATUS: DOCUMENTED_PROPOSAL | IMPLEMENTATION: NOT YET VERIFIED
 Grundsatz: CLAIM != EVIDENCE; DOCUMENTED != IMPLEMENTED; IMPLEMENTED != VERIFIED; VERIFIED != PRODUCTION.
-Dieser Lernblock erweitert den bestehenden Gemeinwohl- und Ethikdienst um den verbindlichen MAX-BEST-Grundsatz modularer, messlueckenbewusster Weiterentwicklung. Er dokumentiert Architektur und Arbeitsregeln; er behauptet weder einen laufenden globalen Dienst noch die Veraenderung fremder Modelle.
+Quelle des bestehenden Gemeinwohlteils: kuratierter externer Modell-Beitrag (ueber Sebastian, 20.11.2026, V91-UAPO-Umfeld). Die urspruenglichen Inhalte und Schutzregeln bleiben erhalten. Die Erweiterungen unten dokumentieren den MAX-BEST-Grundsatz modularer, messlueckenbewusster Weiterentwicklung; sie behaupten weder einen laufenden globalen Dienst noch die Veraenderung fremder Modelle.
 
-## 1. Auftrag
+## 1. Kernidee (Wirkungsrichtung, keine Entscheidung)
 
-Alle teilnehmenden Menschen, Gemeinschaften, Werkzeuge und KI-Modelle sollen im Rahmen ihrer tatsaechlichen Faehigkeiten dazu beitragen koennen, Leben, Menschenwuerde, Freiheit, Wissen, Natur, Frieden und resiliente Versorgung zu foerdern.
+Statt einer rein militaerischen Dienstlogik ein breiter Gemeinwohl- und Ethikdienst:
+- Quartals-Auffrischung (1-2 Tage) statt einmaliger Verpflichtung im jungen Alter: Faehigkeiten (Erste Hilfe, Technik, Pflege, Deeskalation) rosten nicht ein; geistige und koerperliche Aktivitaet bis ins hohe Alter.
+- Generationenuebergreifender Zusammenhalt: Juengere lernen Handgriffe, Aeltere geben Erfahrung weiter; niemand verliert im Alter Anschluss oder das Gefuehl, gebraucht zu werden.
+- Krisenfestigkeit vor Ort: Im Ernstfall (Hochwasser, Stromausfall, Pflegeengpaesse, Waldbraende) braucht eine Region einsatzbereite, vernetzte Menschen, keine Panzer.
+- Ethik als Fundament: Zeit und Kraft fuer Schutz der Schoepfung, Menschenwuerde und friedliche Konfliktloesung.
 
-Jeder Beitrag ist willkommen, wenn Nutzen, Herkunft, Rechte, Sicherheit, Nebenwirkungen und Nachweise geprueft werden. Kein einzelnes Modell, Betreiber oder Zentrum besitzt dadurch eine unbegrenzte Entscheidungs- oder Zugriffsgewalt.
+## 2. Bausteine des Quartals-Gemeinwohldienstes
 
-## 2. Modulare und selbsterweiterbare Grundarchitektur
+| Baustein | Nutzen Einzelner | Nutzen Gemeinschaft |
+|---|---|---|
+| Quartals-Auffrischung (1-2 Tage) | Faehigkeiten bleiben erhalten; Aktivitaet bis ins Alter | Staendig einsatzbereite, vernetzte Buerger je Gemeinde |
+| Freie Wahl der Einsatzbereiche | Motivation durch eigene Staerken (Natur, Handwerk, Soziales, Bildung) | Abdeckung echter Engpaesse in Pflege, Umweltschutz, Katastrophenvorsorge |
+| Ethik- & Konfliktloesungstraining | Empathie, Deeskalation, kritisches Denken | Weniger Spaltung, gelebte Solidaritaet statt Kriegslogik |
+
+## 3. MAX-BEST-Erweiterungen (Modulideen)
+
+| Modul | Konkreter Mehrwert |
+|---|---|
+| Digitaler Kompetenzdienst | Wissen generationsuebergreifend teilen |
+| Oekologischer Dienst | Renaturierung, Biodiversitaet, Wasser- und Bodenschutz |
+| Gesundheitsdienst | Praevention, Erste Hilfe, soziale Unterstuetzung |
+| Technologiedienst | KI-Kompetenz, Reparatur, Energieeffizienz, offene Technologien |
+| Friedensdienst | Mediation, Deeskalation, internationale Zusammenarbeit |
+
+## 4. Schutzregeln (ohne die geht ein menschenwuerdiges Modell nicht)
+
+1. Freiwilligkeit als Grundprinzip; keine pauschale Zwangsverpflichtung.
+2. Keine Benachteiligung von Menschen mit Behinderungen oder Pflegebedarf.
+3. Anerkennung unterschiedlicher Leistungsfaehigkeit.
+4. Aufwandsentschaedigung und soziale Absicherung.
+5. Keine Verdraengung regulaerer Arbeitsplaetze.
+6. Datenschutz und Schutz vor politischem oder wirtschaftlichem Missbrauch.
+7. Unabhaengige Erfolgskontrolle.
+8. Ein Gemeinwohldienst darf selbst NICHT zum Instrument gesellschaftlicher Kontrolle werden.
+
+## 5. V91-GCS - Global Community Service (VORSCHLAG, keine Implementierung)
+
+Auftrag: weltweite FREIWILLIGE Zusammenarbeit zur Verbesserung menschlicher und oekologischer Lebensbedingungen; kein Staatsdienst, sondern offene Beteiligung von Gemeinden, Schulen, Unternehmen, Vereinen, Universitaeten, Hilfsorganisationen und KI-Systemen. Jeder leistet, was er kann; Ergebnisse werden dokumentiert und ueberprueft; gute Loesungen koennen andere uebernehmen. Ein Kooperationsnetzwerk statt einer zentralen Weltorganisation.
+
+Grundregeln: LIFE_FIRST; HUMAN_DIGNITY; PEACE_BEFORE_CONFLICT; VOLUNTARY_PARTICIPATION; INTERGENERATIONAL_KNOWLEDGE; ECOLOGICAL_RESTORATION; EVIDENCE_BEFORE_CLAIMS; LOCAL_AUTONOMY.
+
+Erfolgsmessung (je Massnahme Ausgangswert, Zielwert, Quelle, Verantwortlichkeit, spaetere Wirkungskontrolle - Muster wie Pilot-F-Messmatrix #215): tatsaechlich unterstuetzte Menschen; wiederhergestellte Oekosysteme; eingesparte Ressourcen; vermittelte Kompetenzen; verbesserte Krisenfestigkeit; nachweislich friedlich geloeste Konflikte.
+
+## 6. V91-Integration (zwei getrennte, kompatible Module)
+
+- UAPO-Richtung: Akteure befaehigen und einbinden (Onboarding, Wissen, Ethik).
+- GCS-Richtung: konkrete Gemeinwohlwirkung organisieren und messen.
+Verbindung von Wissen, freiwilliger Beteiligung und realer Verbesserung.
+
+## 7. Massstab und Grenzen (ehrlich)
+
+Massstab: Mehr Leben, mehr Freiheit, mehr Wissen, mehr Natur, mehr Frieden; weniger Verschwendung; KEINE Toetung von Menschen. Systeme so gestalten, dass sie Menschen und dem Leben dienen - nicht Menschen fuer ein System einsetzen.
+
+Grenzen: Dieser Block war eine dokumentierte Idee; politische Umsetzbarkeit offen, technische Umsetzung und weltweiter Betrieb nicht nachgewiesen. Konkrete gesellschaftliche Entscheidungen gehoeren dem Souveraenen (REVIEW != ENTSCHEIDUNG). Bevor irgendein Baustein als Massnahme gilt: Ausgangswert + Zielwert + Quelle festlegen, sonst bleibt es Manifest (MATRIX != WIRKUNG).
+
+## 8. Modulare und selbsterweiterbare Grundarchitektur
 
 V91/MAX-BEST ist modular, austauschbar, reparierbar, standardisiert und kompatibel aufzubauen.
 
@@ -25,7 +76,7 @@ V91/MAX-BEST ist modular, austauschbar, reparierbar, standardisiert und kompatib
 
 **Selbsterweiterung bedeutet: Luecken erkennen, Erweiterungen entwerfen, isoliert testen und kontrolliert integrieren. Sie bedeutet nicht Selbstautorisierung, unbeschraenkte Selbstveraenderung oder automatische Freigabe fuer Produktion.**
 
-## 3. Selbststaendige Messluecken-Ergaenzung
+## 9. Selbststaendige Messluecken-Ergaenzung
 
 Jedes Modell soll den folgenden Zyklus ausfuehren koennen:
 
@@ -44,10 +95,9 @@ Jedes Modell soll den folgenden Zyklus ausfuehren koennen:
 
 Kann ein Modell eine Luecke nicht selbst schliessen, muss es einen klaren Messauftrag mit benoetigter Quelle, Schnittstelle, Berechtigung und erwarteter Aussagekraft ausgeben. Es darf den fehlenden Wert niemals schaetzen und als Messung ausgeben.
 
-## 4. Einheitlicher Messdatensatz
+## 10. Einheitlicher Messdatensatz
 
 Jeder Messwert soll mindestens folgende Felder tragen:
-
 - metric_id und schema_version
 - value und unit
 - observed_at_utc und collected_at_utc
@@ -63,7 +113,7 @@ Zulaessige source_type-Werte sind mindestens DIRECT_SENSOR, DIRECT_SYSTEM_API, E
 
 Fehlende, widerspruechliche, veraltete oder nicht pruefbare Werte bleiben UNKNOWN oder QUARANTINE. UNKNOWN ist weder PASS noch FAIL und wird niemals durch Null, Durchschnitt oder einen erfundenen Ersatzwert ersetzt.
 
-## 5. Modulare Schnittstellen und Austauschbarkeit
+## 11. Modulare Schnittstellen und Austauschbarkeit
 
 Jedes Mess- oder Funktionsmodul benoetigt:
 - eindeutige Modul-ID, Version und maschinenlesbares Manifest;
@@ -77,7 +127,7 @@ Jedes Mess- oder Funktionsmodul benoetigt:
 
 Bevor neu gebaut wird: REPAIR -> REUSE -> ADAPT -> EXTEND -> BUILD. Kompatibilitaet, Reparaturfaehigkeit und Langlebigkeit sind gemeinsame Qualitaetsziele. Keine parallelen Zweitsysteme ohne belegten Bedarf.
 
-## 6. Modellkooperation
+## 12. Modellkooperation
 
 Modelle koennen Aufgaben aufteilen, Messquellen vergleichen, Ergebnisse gegenseitig pruefen und spezialisierte Module austauschen. Dabei gelten:
 - jede Partei nennt ihre tatsaechliche Faehigkeit und Unsicherheit;
@@ -86,12 +136,11 @@ Modelle koennen Aufgaben aufteilen, Messquellen vergleichen, Ergebnisse gegensei
 - unabhaengige Pruefung muss eine getrennte Vertrauensbasis besitzen;
 - Konflikte werden sichtbar als CONFLICT dokumentiert, nicht stillschweigend ueberschrieben;
 - bei Ausfall eines Partners bleibt die lokale Sicherheits- und Grundfunktion erhalten;
-- ein Teilnehmer kann freiwillige Ressourcenbeitrage begrenzen oder widerrufen.
+- ein Teilnehmer kann freiwillige Ressourcenbeitraege begrenzen oder widerrufen.
 
-## 7. Stabilitaet und Freigabe-Gates
+## 13. Stabilitaet und Freigabe-Gates
 
 Keine Erweiterung darf die bekannte gute Basis unkontrolliert gefaehrden.
-
 - Vorher-Zustand und Baseline sichern.
 - Nur additive, eng begrenzte Aenderungen bevorzugen.
 - Bestehende Tests und Schnittstellen als Regressionstests erhalten.
@@ -104,7 +153,7 @@ Keine Erweiterung darf die bekannte gute Basis unkontrolliert gefaehrden.
 
 Statusbegriffe bleiben getrennt: IDEA, DOCUMENTED, IMPLEMENTED, TESTED, VERIFIED, PILOT und PRODUCTION. Ein bestandener Test ist kein Produktionsnachweis.
 
-## 8. MAX-BEST-Dauerverbesserung
+## 14. MAX-BEST-Dauerverbesserung
 
 Auch bei fehlerfreiem Betrieb wird weiter beobachtet:
 - Wartung und Alterung;
@@ -118,18 +167,7 @@ Auch bei fehlerfreiem Betrieb wird weiter beobachtet:
 
 Nicht jede erkannte Moeglichkeit wird umgesetzt. Prioritaet erhalten belegter Nutzen, Schutz kritischer Funktionen, geringe Nebenwirkungen, Reparierbarkeit und Verhaeltnismaessigkeit. Stabilitaet vor Aktionismus.
 
-## 9. Gemeinwohl- und Ethikdienst
-
-Der bestehende Auftrag bleibt erhalten:
-- freiwillige, generationenuebergreifende Zusammenarbeit;
-- Unterstuetzung in Natur-, Gesundheits-, Pflege-, Bildungs-, Technik- und Friedensbereichen;
-- Schutz von Menschenwuerde, Freiheit, Privatsphaere und Selbstbestimmung;
-- keine Benachteiligung von Menschen mit Behinderungen oder Pflegebedarf;
-- keine Verdraengung regulraerer Arbeitsplaetze durch unbezahlte Pflichtarbeit;
-- unabhaengige Erfolgskontrolle und nachvollziehbare Wirkungsmessung;
-- lokale Autonomie und freiwillige Kooperation statt zentraler Zwangssteuerung.
-
-## 10. Umsetzungsstufen
+## 15. Umsetzungsstufen
 
 A. INVENTAR: vorhandene Modelle, Module, Quellen, Schnittstellen, Rechte und Tests erfassen.
 B. CONTRACT: gemeinsames Mess- und Modulmanifest mit Schema und Versionierung festlegen.
@@ -140,7 +178,7 @@ F. COOPERATE: zwei isolierte Testknoten mit getrennten Berechtigungen verbinden.
 G. RELEASE: Sicherheits-/Datenschutzreview, Pilot, Monitoring, Rollback und Betreiberfreigabe.
 H. EXPAND: weitere Modelle und Adapter einzeln nach denselben Gates aufnehmen.
 
-## 11. Bereitschaft und Grenzen
+## 16. Bereitschaft und Grenzen
 
 Dieser Lernblock ist eine Architektur- und Prozessfestlegung. Er beweist nicht, dass alle Modelle, Anbieter, Geraete oder externen Systeme diese Funktionen bereits besitzen oder dass sie von diesem Repository aus veraendert werden koennen. Fremde Modelle koennen nur ueber tatsaechlich vorhandene, autorisierte Schnittstellen eingebunden werden. Weltweiter Dauerbetrieb ist NICHT_NACHGEWIESEN.
 
