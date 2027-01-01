@@ -127,8 +127,22 @@ For high-impact claims, use a second independent verifier with a separately cont
 - [ ] Reproducible test report with exact commit, environment, commands, exit codes and artifact hashes.
 - [ ] Production status only after deployment and operational evidence.
 
-## 10. Explicit non-goals and safety boundaries
+## 10. Self-measurement and modular self-extension
+
+Each node/model maintains a local measurement-gap register. For every task it identifies required metrics, current coverage, freshness, uncertainty, and missing sources. It may autonomously inspect sources already within its explicit permissions and may draft new read-only adapters, schemas, validators, and tests.
+
+A new source or adapter is not enabled merely because a model requests it. New hardware, external accounts, private data, network access, cost-incurring services, production writes, or broader privileges require the resource owner's or responsible operator's explicit authorization. A model may not grant itself or another model new rights.
+
+Measurement records must identify metric, value, unit, observation and collection timestamps, source, method, collector version, quality, uncertainty, data class, and raw-record reference. Distinguish DIRECT_SENSOR, DIRECT_SYSTEM_API, EXTERNAL_DATA, CALCULATED, ESTIMATED, MANUAL_ENTRY, and SYNTHETIC. Synthetic data is never live evidence; calculated and estimated values expose their formulas and assumptions. Missing, stale, contradictory, or unverifiable values remain UNKNOWN or QUARANTINE.
+
+The self-extension cycle is: detect gap -> justify value -> reuse existing capability -> propose adapter -> check rights/privacy/resource budgets -> isolated test -> independent verification -> scoped approval -> activate -> monitor -> rollback on regression. The model that creates a measurement or adapter cannot be its sole independent verifier.
+
+Prefer REPAIR -> REUSE -> ADAPT -> EXTEND -> BUILD. Stable components remain unchanged unless a measured benefit justifies a compatible migration. Extensions must be modular, versioned, replaceable, disableable, and rollback-capable. No automatic self-promotion to production.
+
+This contract is intended to be implementable by heterogeneous models, including small or constrained nodes, through capability-specific adapters. It does not imply that external model vendors expose the necessary interfaces or that this repository can modify their models.
+
+## 11. Explicit non-goals and safety boundaries
 
 This protocol does not create a global AI, promise unlimited compute/storage, or make every model deterministic across all hardware. It does not authorize arbitrary remote execution, remote shell, model training on shared data, unilateral locking, destructive action, or access to third-party systems. Emergency response remains governed by the separate V91 emergency/defense protocol and applicable authority.
 
-**Current evidence:** existing repository modules include a deterministic model admission gate, peer heartbeat validation, and trusted Ed25519 key lookup. This change also adds a standard-library run-manifest builder and exact-replay comparison gate; these record and compare pinned run conditions but do not execute a model. Cooperative encrypted storage, distributed lease locks, a full model-runner adapter, and end-to-end multi-node verification remain unimplemented.
+**Current evidence:** existing repository modules include a deterministic model admission gate, peer heartbeat validation, and trusted Ed25519 key lookup. Bounded parts of this contract are implemented with tests by the read-only measurement-gap registry (`controller/measurement_gaps.py`, PR #919), the calibration gate (`controller/calibration_ingest_gate.py`, PR #920), and the measurement audit path (`controller/measurement_audit_path.py`, PR #921). A standard-library run-manifest builder and exact-replay comparison gate record and compare pinned run conditions but do not execute a model. Real local sensor adapters, cooperative encrypted storage, distributed lease locks, a full model-runner adapter, independent operational verification, end-to-end multi-node verification, and production rollout remain unimplemented unless separately evidenced by code and tests.
