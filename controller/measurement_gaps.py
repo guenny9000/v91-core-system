@@ -1,4 +1,10 @@
-"""Deterministic, read-only measurement-gap assessment.
+"""
+V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
+---------------------------------------------------------------------
+STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
+AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
+---------------------------------------------------------------------
+Deterministic, read-only measurement-gap assessment.
 
 This module assesses whether declared metric requirements have current,
 usable evidence. It does not collect data, infer values, create permissions,
