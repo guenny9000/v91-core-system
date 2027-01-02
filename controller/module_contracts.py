@@ -4,350 +4,334 @@ V91-SYSTEM-HEADER (AGATHON-SEALED v2.4)
 STATUS: ACTIVE | VERIFICATION: REQUIRED (CLAIM != EVIDENCE)
 AXIOM: Schöpfung dient dem Erhalt, der Regeneration und der Zukunft.
 ---------------------------------------------------------------------
-Modulvertraege (Issue #526): pruefbare, schlanke Nachweisbloecke fuer
-die drei Betreiber-Module Energie, Digital/Betrieb und Ressourcen &
-Kreislauf. KEINE zweite universelle Status-, Ledger- oder UAS-
-Schnittstelle: Status-Taxonomie ist REUSE aus controller/
-evidence_report.py (VALID_STATUSES + NICHT VERFUEGBAR), Vertrags-
-felder mappen auf controller/uas_record.py 113.0.0 (origin,
-authorization, risk_level, rollback, creation_and_life_protection),
-Verlagerungs-Denkregel entspringt controller/rebound_verlagerung.py.
+Modulvertraege v91.module_contracts.v1 (Issue #526): pruefbare
+Vertraege fuer die drei Modulfelder Energie, Digitaler Betrieb und
+Ressourcen/Kreislauf - als schlanke, NUR-LESE Umsetzung ueber die
+BESTEHENDEN Bausteine (REUSE statt Neubau, NO_DUPLICATE_SYSTEMS):
 
-Vertrag (fail-closed):
-- Einheitlicher Nachweisblock: module_id, ziel, systemgrenze,
-  messung (groesse, einheit, definition, zeitraum), quelle
-  (referenz, zeitstempel, methode, rohdaten, unsicherheit, grenzen),
-  status, autorisierung (GETRENNT von Bewertung: Angabe erteilt
-  keine Rechte), baseline, ergebnis, nebenwirkungen (verlagerung),
-  rollback (NOT_AVAILABLE erlaubt), naechste_pruefung (schritt,
-  rolle, datum).
-- BELEGT ohne Evidenz-Referenz wird VERWEIGERT (CLAIM != EVIDENCE,
-  konsistent zu evidence_report); UNKNOWN bleibt UNKNOWN.
-- Energie: eta = E_nutz / E_gesamt wird NACHGEWIESEN, nicht
-  geglaubt; E_gesamt <= 0 fail-closed; Vergleiche nur bei
-  identischer Systemgrenze (GLEICHE GRENZE != GEGEBEN).
-- Digital: Fehlerquote verlangt einen Nenner (Quote ohne Nenner
-  ist keine Quote); Verfuegbarkeit verlangt ein Zeitfenster;
-  Betriebsbehauptungen (DAUERBETRIEB/WORM/PRODUKTIV) verlangen
-  Laufzeit-Evidenz (HASH != MANIPULATIONSSCHUTZ, TEST != BETRIEB).
-- Kreislauf: Wiederverwendungsquote in [0, 1]; Ausschuss >= 0;
-  Einsparungsbehauptungen verlangen eine Verlagerungspruefung
-  (KEINE EINSPARUNG AUS EINER TEILGRENZE; Rebound-Denken REUSE aus
-  rebound_verlagerung.py, ohne zweite Implementierung).
-- Datum-Regel: naechste_pruefung.datum in der Vergangenheit ist ein
-  BEFUND (ueberfaellig), kein stiller Auslauf.
+- controller/uas_record.py  (V91CycleActionSchema 113.0.0)
+- controller/evidence_report.py (EvidenceReport v1)
+- v99/filter/source_quality.py (_is_valid_reference)
 
-Ehrliche Grenzen (bewusst, keine Luecken):
-- Der Validator prueft FORM und KONSISTENZ von AUFRUFER_ANGABEN;
-  er misst NICHTS Reales (SENSOR != ANGABE, WERT != MESSUNG).
-- Fehlende Daten bleiben NICHT VERFUEGBAR / UNKNOWN; synthetische
-  Fixtures sind SYNTHETIC_TEST_DATA und niemals reale Messung.
-- Keine Wirkung nach aussen; keine Autorisierung durch Form;
-  Aktionen bleiben Betreiber-autorisiert (Issue #526 Nr. 6).
+Jeder Vertrag legt fest: Ziel, Verantwortungs-/Systemgrenze,
+Messgroessen (Name, Einheit, Definition), geforderte Datenquellen
+und die Autonomie-Grenze. Es entsteht KEINE zweite Taxonomie, kein
+zweites Schema, kein Ledger, kein Netzwerk, kein Daemon.
+
+Ehrliche Grenzen (fail-closed):
+- VERTRAG != MESSUNG: die Vertraege definieren nur, WAS pruefbar
+  waere. Ohne echte Messwerte bleibt jeder Modul-Status
+  NICHT GEPRUEFT (UNKNOWN != PASS).
+- Ein Modul-Datensatz ohne Evidenz MUSS mindestens einen unknown-
+  Eintrag tragen (KEIN_BELEG_BLEIBT_UNBELEGT).
+- Nur Stufe HYPOTHESIS: keine EXECUTION/AUTHORIZATION-Felder, kein
+  Aktor, keine realen Eingriffe (DETECTION != AUTHORIZATION,
+  Allowlist je Aktion bleibt Betreiber-Pflicht).
+- Evidenz-Angaben sind strukturell zu pruefende Referenzen, nie
+  Wahrheitsbeweise (EVIDENCE_SUPPLIED != EVIDENCE_VALID,
+  VALIDATED != INDEPENDENT).
 """
 from __future__ import annotations
 
-import argparse
 import json
-import pathlib
 import sys
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
-# evidence_report importiert v99.* (Paket unter der Repo-Wurzel);
-# pytest loest das via tests/conftest.py. Fuer Standalone-Laufe
-# (CLI-Selbstcheck, eigener Test-Runner) ergibt das Modul die
-# Repo-Wurzel selbst auf (STANDORTUNABHAENGIG, kein Zweitpfad-Zauber).
-_REPO_WURZEL = str(pathlib.Path(__file__).resolve().parent.parent)
-if _REPO_WURZEL not in sys.path:
-    sys.path.insert(0, _REPO_WURZEL)
+if __package__ in (None, ""):
+    import pathlib
+    _ROOT = str(pathlib.Path(__file__).resolve().parents[1])
+    if _ROOT not in sys.path:
+        sys.path.insert(0, _ROOT)
 
-from evidence_report import VALID_STATUSES  # noqa: E402
+from controller import uas_record
+from controller import evidence_report
+from v99.filter.source_quality import _is_valid_reference
 
-MODULE_STATUSSE = frozenset(VALID_STATUSES | {"NICHT VERFUEGBAR"})
-BETRIEBSANSPRUECHE = ("DAUERBETRIEB", "WORM", "PRODUKTIV")
-NACHWEISBLOCK_FELDER = (
-    "module_id", "ziel", "systemgrenze", "messung", "quelle", "status",
-    "autorisierung", "baseline", "ergebnis", "nebenwirkungen",
-    "rollback", "naechste_pruefung",
-)
-DOMAENEN = ("energie", "digital", "kreislauf")
+MODULE_CONTRACTS_VERSION = "v91.module_contracts.v1"
+NICHT_GEPRUEFT = "NICHT GEPRÜFT"
 
-
-def _ascii_nicht_leer(daten: Dict[str, Any], feld: str, befunde: List[str]) -> None:
-    wert = daten.get(feld)
-    if not isinstance(wert, str) or not wert.strip():
-        befunde.append(f"Nachweisblock: {feld} fehlt oder ist leer (fail-closed)")
-
-
-def _zahl(daten: Dict[str, Any], feld: str, befunde: List[str]) -> Optional[float]:
-    wert = daten.get(feld)
-    if isinstance(wert, bool) or not isinstance(wert, (int, float)):
-        befunde.append(f"Nachweisblock: {feld} muss eine Zahl sein")
-        return None
-    return float(wert)
-
-
-def validiere_nachweisblock(daten: Any) -> Tuple[bool, List[str]]:
-    """Prueft den einheitlichen Nachweisblock (Issue #526)."""
-    if not isinstance(daten, dict):
-        return False, ["Nachweisblock: muss ein Objekt sein"]
-    befunde: List[str] = []
-
-    for feld in ("module_id", "ziel", "systemgrenze"):
-        _ascii_nicht_leer(daten, feld, befunde)
-
-    messung = daten.get("messung")
-    if not isinstance(messung, dict):
-        befunde.append("messung: fehlt oder ist kein Objekt")
-    else:
-        for feld in ("groesse", "einheit", "definition", "zeitraum"):
-            if not isinstance(messung.get(feld), str) or not messung[feld].strip():
-                befunde.append(f"messung.{feld}: fehlt oder ist leer")
-
-    quelle = daten.get("quelle")
-    quelle_ref = None
-    if not isinstance(quelle, dict):
-        befunde.append("quelle: fehlt oder ist kein Objekt")
-    else:
-        quelle_ref = quelle.get("referenz")
-        for feld in ("zeitstempel", "methode", "rohdaten", "unsicherheit", "grenzen"):
-            if feld not in quelle:
-                befunde.append(f"quelle.{feld}: fehlt (fail-closed)")
-
-    status = daten.get("status")
-    if not isinstance(status, str) or status not in MODULE_STATUSSE:
-        befunde.append(
-            f"status: {status!r} ist keine gueltige V91-Statusmeldung "
-            f"(REUSE evidence_report + NICHT VERFUEGBAR)"
-        )
-    elif status == "BELEGT" and (not isinstance(quelle_ref, str) or not quelle_ref.strip()):
-        befunde.append(
-            "status: BELEGT ohne quelle.referenz verweigert (CLAIM != EVIDENCE)"
-        )
-
-    autorisierung = daten.get("autorisierung")
-    if not isinstance(autorisierung, dict):
-        befunde.append(
-            "autorisierung: fehlt; getrennt von Erkennung/Bewertung Pflicht"
-        )
-
-    for feld in ("baseline", "ergebnis"):
-        if feld not in daten:
-            befunde.append(f"{feld}: fehlt (auch UNKNOWN erlaubt, aber nicht absent)")
-
-    nebenwirkungen = daten.get("nebenwirkungen")
-    if not isinstance(nebenwirkungen, dict):
-        befunde.append("nebenwirkungen: fehlt oder ist kein Objekt (Verlagerung Pflicht)")
-
-    rollback = daten.get("rollback")
-    if not isinstance(rollback, str) or not rollback.strip():
-        befunde.append("rollback: fehlt (NOT_AVAILABLE ist erlaubt, Stille nicht)")
-
-    pruefung = daten.get("naechste_pruefung")
-    if not isinstance(pruefung, dict):
-        befunde.append("naechste_pruefung: fehlt oder ist kein Objekt")
-    else:
-        for feld in ("schritt", "rolle"):
-            if not isinstance(pruefung.get(feld), str) or not pruefung[feld].strip():
-                befunde.append(f"naechste_pruefung.{feld}: fehlt oder ist leer")
-
-    unbekannt = set(daten) - set(NACHWEISBLOCK_FELDER)
-    if unbekannt:
-        befunde.append(f"Nachweisblock: unbekannte Felder {sorted(unbekannt)}")
-
-    return (not befunde), befunde
-
-
-def _ergebnis_daten(daten: Dict[str, Any]) -> Dict[str, Any]:
-    """Domaenen-Kennzahlen leben im ergebnis-Block (Trennung: Block-Metadaten vs. Kennzahlen)."""
-    erg = daten.get("ergebnis")
-    return erg if isinstance(erg, dict) else {}
-
-
-def validiere_energie(daten: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """Modul Energie: eta wird NACHGEWIESEN; Vergleiche nur bei gleicher Grenze."""
-    befunde: List[str] = []
-    kennzahlen = _ergebnis_daten(daten)
-    e_gesamt = _zahl(kennzahlen, "e_gesamt_kwh", befunde)
-    e_nutz = _zahl(kennzahlen, "e_nutz_kwh", befunde)
-    eta = kennzahlen.get("eta")
-    if e_gesamt is not None and e_gesamt <= 0:
-        befunde.append("energie: e_gesamt_kwh muss > 0 sein (fail-closed)")
-        e_gesamt = None
-    if e_gesamt is not None and e_nutz is not None:
-        erwartet = e_nutz / e_gesamt
-        if isinstance(eta, (int, float)) and not isinstance(eta, bool):
-            if abs(float(eta) - erwartet) > 0.01:
-                befunde.append(
-                    f"energie: widerspruechlich: eta={eta} != e_nutz/e_gesamt="
-                    f"{round(erwartet, 4)} (NACHWEIS, kein Glaube)"
-                )
-        elif eta is not None:
-            befunde.append("energie: eta muss eine Zahl sein")
-    vergleich = kennzahlen.get("vergleich") or daten.get("vergleich")
-    if isinstance(vergleich, dict):
-        grenze = vergleich.get("systemgrenze")
-        eigene = daten.get("systemgrenze")
-        if not isinstance(grenze, str) or not grenze.strip() or grenze.strip() != (
-            eigene.strip() if isinstance(eigene, str) else ""
-        ):
-            befunde.append(
-                "energie: Vergleich nur bei identischer Systemgrenze "
-                "(GLEICHE GRENZE != GEGEBEN)"
-            )
-    return (not befunde), befunde
-
-
-def validiere_digital(daten: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """Modul Digital/Betrieb: Nenner, Zeitfenster, Betriebsbehauptungen."""
-    befunde: List[str] = []
-    kennzahlen = _ergebnis_daten(daten)
-    fehlerquote = kennzahlen.get("fehlerquote")
-    if fehlerquote is not None:
-        nenner = kennzahlen.get("fehlerquote_nenner")
-        if isinstance(nenner, bool) or not isinstance(nenner, int) or nenner < 1:
-            befunde.append(
-                "digital: fehlerquote verlangt einen Nenner >= 1 "
-                "(Quote ohne Nenner ist keine Quote)"
-            )
-        elif isinstance(fehlerquote, (int, float)) and not isinstance(fehlerquote, bool):
-            if fehlerquote < 0 or fehlerquote > 1:
-                befunde.append("digital: fehlerquote muss in [0, 1] liegen")
-    verfuegbarkeit = kennzahlen.get("verfuegbarkeit")
-    if verfuegbarkeit is not None:
-        if not isinstance(kennzahlen.get("zeitfenster"), str) or not kennzahlen["zeitfenster"].strip():
-            befunde.append(
-                "digital: verfuegbarkeit verlangt ein explizites Zeitfenster"
-            )
-    anspruch = kennzahlen.get("betriebsanspruch")
-    if isinstance(anspruch, str) and anspruch.upper() in BETRIEBSANSPRUECHE:
-        belege = kennzahlen.get("laufzeit_belege")
-        if not isinstance(belege, list) or not belege:
-            befunde.append(
-                f"digital: Betriebsanspruch {anspruch} ohne Laufzeit-Evidenz "
-                "verweigert (HASH != MANIPULATIONSSCHUTZ, TEST != BETRIEB, "
-                "DOKUMENTIERT != PRODUKTIV)"
-            )
-    recovery = kennzahlen.get("recovery_zeit_min")
-    if recovery is not None:
-        protokoll = kennzahlen.get("recovery_protokoll")
-        if not isinstance(protokoll, str) or not protokoll.strip():
-            befunde.append(
-                "digital: recovery_zeit_min verlangt eine Protokoll-Referenz "
-                "(GEMESSEN != BEHAUPTET; Restore-Drill-Beleg)"
-            )
-    return (not befunde), befunde
-
-
-def validiere_kreislauf(daten: Dict[str, Any]) -> Tuple[bool, List[str]]:
-    """Modul Ressourcen & Kreislauf: Quoten, Ausschuss, Verlagerungspruefung."""
-    befunde: List[str] = []
-    kennzahlen = _ergebnis_daten(daten)
-    quote = kennzahlen.get("wiederverwendungsquote")
-    if quote is not None:
-        if isinstance(quote, bool) or not isinstance(quote, (int, float)):
-            befunde.append("kreislauf: wiederverwendungsquote muss eine Zahl sein")
-        elif not 0.0 <= quote <= 1.0:
-            befunde.append("kreislauf: wiederverwendungsquote muss in [0, 1] liegen")
-    ausschuss = kennzahlen.get("ausschuss")
-    if ausschuss is not None:
-        if isinstance(ausschuss, bool) or not isinstance(ausschuss, (int, float)) or ausschuss < 0:
-            befunde.append("kreislauf: ausschuss muss >= 0 sein")
-    einsparung = kennzahlen.get("einsparungsbehauptung")
-    if isinstance(einsparung, str) and einsparung.strip():
-        verlagerung = kennzahlen.get("verlagerungspruefung")
-        if not isinstance(verlagerung, dict) or verlagerung.get("geprueft") is not True:
-            befunde.append(
-                "kreislauf: Einsparungsbehauptung ohne Verlagerungspruefung "
-                "verweigert (KEINE EINSPARUNG AUS EINER TEILGRENZE; "
-                "REUSE rebound_verlagerung-Denkregel)"
-            )
-        elif not isinstance(verlagerung.get("ergebnis"), str) or not verlagerung["ergebnis"].strip():
-            befunde.append("kreislauf: verlagerungspruefung.ergebnis fehlt")
-    return (not befunde), befunde
-
-
-def pruefe_ueberfaellig(daten: Dict[str, Any], heute: str) -> Optional[str]:
-    """naechste_pruefung.datum in der Vergangenheit ist ein BEFUND."""
-    pruefung = daten.get("naechste_pruefung")
-    if not isinstance(pruefung, dict):
-        return None
-    datum = pruefung.get("datum")
-    if isinstance(datum, str) and datum.strip() and datum.strip() < heute.strip():
-        return (
-            f"naechste_pruefung.datum {datum} liegt vor dem Prueftag {heute} "
-            "(ueberfaellig, kein stiller Auslauf)"
-        )
-    return None
-
-
-DOMAEN_PRUEFER = {
-    "energie": validiere_energie,
-    "digital": validiere_digital,
-    "kreislauf": validiere_kreislauf,
+# Issue #526: genau die drei beauftragten Modulfelder, kein viertes
+# erfunden (NO_DUPLICATE_SYSTEMS: Deckung zu Modulbeispielen-DOC #528
+# bleibt begrifflich, hier wird der pruefbare Vertrag gebaut).
+_MODULES: dict[str, dict[str, Any]] = {
+    "M-ENERGIE": {
+        "module_id": "M-ENERGIE",
+        "ziel": "Versorgungssicherheit und Wirkungsgrad (Grundversorgung vor Komfort).",
+        "systemgrenze": "Eine benannte lokale Energieverbrauchseinheit inkl. Zulauf; Vergleich nur bei gleicher Systemgrenze und vergleichbaren Zeit-/Lastbedingungen.",
+        "messgroessen": [
+            {"name": "Eingangsenergie", "einheit": "kWh", "definition": "Zaehlerstand Differenz im Zeitfenster, Kalibrierstatus erforderlich."},
+            {"name": "Nutzenergie", "einheit": "kWh", "definition": "Zaehlerstand Differenz auf der Nutzseite im selben Zeitfenster."},
+            {"name": "eta", "einheit": "dimensionless", "definition": "eta = E_nutz / E_gesamt; Nenner 0 => NICHT GEPRUEFT."},
+            {"name": "Ausfallzeit", "einheit": "min", "definition": "Summe gemeldeter Versorgungsunterbrechungen im Zeitfenster."},
+        ],
+        "datenquellen": ["Energiezaehler/Sensor (Betreiber)", "Messpipeline measurement_ingest/measurement_core"],
+        "autonomie_grenze": "Lastanpassung/Umschaltung bleiben Betreiber-autorisiert und getrennt vom Mess-/Bewertungsmodul (DETECTION != AUTHORIZATION).",
+    },
+    "M-DIGITAL": {
+        "module_id": "M-DIGITAL",
+        "ziel": "Verfuegbarkeit, Integritaet und Wiederherstellbarkeit des eigenen Betriebs.",
+        "systemgrenze": "Die eigenen Repos und CI-Laute; keine fremden Systeme, kein Dauerbetriebsanspruch aus Dokumentation.",
+        "messgroessen": [
+            {"name": "Dienstverfuegbarkeit", "einheit": "percent", "definition": "verfuegbare Intervalle / Gesamtintervalle im expliziten Zeitfenster; ohne Fenster => NICHT GEPRUEFT."},
+            {"name": "Fehlerquote", "einheit": "percent", "definition": "Fehler / Nenner mit Nenner > 0; ohne Nenner => NICHT GEPRUEFT."},
+            {"name": "Recovery-Zeit", "einheit": "min", "definition": "GEMESSENE Wiederherstellungszeit aus Restore-Drill-Protokoll (HASH != WORM, TEST != BETRIEB)."},
+        ],
+        "datenquellen": ["CI check-runs am exakten Head", "Restore-Drill-Protokolle (archive_restore_bilanz)", "Testartefakte"],
+        "autonomie_grenze": "Isolation/Wiederherstellung nur innerhalb vorhandener Autorisierung; Beweiserhalt und Rollback-Pfad vor Optimierung (ISOLATE_NOT_DESTROY).",
+    },
+    "M-RESSOURCEN": {
+        "module_id": "M-RESSOURCEN",
+        "ziel": "Erhalt, Reparatur, Wiederverwendung und weniger Ausschuss ohne Schadensverlagerung.",
+        "systemgrenze": "Ein benannter lokaler Stoff-/Materialstrom inkl. Ein-/Ausgang; keine Einsparung aus nur einer Teilgrenze.",
+        "messgroessen": [
+            {"name": "Eingangsmenge", "einheit": "kg", "definition": "Wiege-/Mengenangabe je funktionaler Einheit im Zeitfenster."},
+            {"name": "Ausgangsmenge", "einheit": "kg", "definition": "Wiege-/Mengenangabe je funktionaler Einheit im selben Zeitfenster."},
+            {"name": "Wiederverwendungsquote", "einheit": "percent", "definition": "wiederverwendete Menge / Eingangsmenge; Nenner 0 => NICHT GEPRUEFT."},
+            {"name": "Ausschuss", "einheit": "kg", "definition": "Menge, die weder Nutzung noch Wiederverwendung zugefuehrt wurde."},
+        ],
+        "datenquellen": ["Mengenerfassung vor Ort (Betreiber)", "rebound_verlagerung / autarky_metrics fuer Verlagerungspruefung"],
+        "autonomie_grenze": "Bewertung nur mit vollstaendiger Systemgrenze; Verlagerung/Rebound mit vorhandenen Bausteinen pruefen, UNKNOWN bleibt UNKNOWN.",
+    },
 }
 
 
-def validiere_modul(daten: Any, domaene: str, heute: str = "2026-11-28") -> Tuple[bool, List[str]]:
-    """Vollpruefung: Nachweisblock + Domaene + Ueberfaelligkeit."""
-    if domaene not in DOMAENEN:
-        return False, [f"domaene: {domaene!r} unbekannt (erlaubt: {DOMAENEN})"]
-    if not isinstance(daten, dict):
-        return False, ["Modulnachweis: muss ein Objekt sein"]
-    ok_block, befunde = validiere_nachweisblock(daten)
-    ok_domaene, dom_befunde = DOMAEN_PRUEFER[domaene](daten)
-    befunde.extend(dom_befunde)
-    befund_datum = pruefe_ueberfaellig(daten, heute)
-    if befund_datum:
-        befunde.append(befund_datum)
-    return ok_block and ok_domaene and not befunde, befunde
+class ModuleContractError(ValueError):
+    """Fail-closed Signal fuer ungueltige Modulvertraege (kein stilles Durchwinken)."""
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def list_module_ids() -> tuple[str, ...]:
+    return tuple(sorted(_MODULES.keys()))
+
+
+def validate_contract_definitions() -> tuple[bool, list[str]]:
+    """Prueft die Vertragdefinitionen selbst (fail-closed, keine stillen Luecken)."""
+    errors: list[str] = []
+    if not _MODULES:
+        errors.append("keine Modulvertraege definiert")
+    for module_id, contract in _MODULES.items():
+        src = "contract[" + module_id + "]"
+        if contract.get("module_id") != module_id:
+            errors.append(src + ".module_id passt nicht zum Schluessel")
+        for field in ("ziel", "systemgrenze", "autonomie_grenze"):
+            value = contract.get(field)
+            if not isinstance(value, str) or not value.strip():
+                errors.append(src + "." + field + " fehlt oder ist leer")
+        messgroessen = contract.get("messgroessen")
+        if not isinstance(messgroessen, list) or not messgroessen:
+            errors.append(src + ".messgroessen muss eine nicht-leere Liste sein")
+            continue
+        for idx, mg in enumerate(messgroessen):
+            msrc = src + ".messgroessen[" + str(idx) + "]"
+            if not isinstance(mg, dict):
+                errors.append(msrc + " muss ein Objekt sein")
+                continue
+            for field in ("name", "einheit", "definition"):
+                value = mg.get(field)
+                if not isinstance(value, str) or not value.strip():
+                    errors.append(msrc + "." + field + " fehlt oder ist leer")
+        datenquellen = contract.get("datenquellen")
+        if not isinstance(datenquellen, list) or not datenquellen or any(
+            not isinstance(x, str) or not x.strip() for x in datenquellen
+        ):
+            errors.append(src + ".datenquellen muss eine nicht-leere Liste nicht-leerer strings sein")
+    return len(errors) == 0, errors
+
+
+def _require_str_list(value: Any, name: str) -> list[str]:
+    if value is None:
+        return []
+    if not isinstance(value, (list, tuple)) or not all(isinstance(x, str) and x.strip() for x in value):
+        raise ModuleContractError(name + " muss eine Liste nicht-leerer strings sein")
+    return list(value)
+
+
+def build_module_record(
+    module_id: str,
+    action_id: str,
+    hypothesis: str,
+    evidence: list[str],
+    unknowns: list[str],
+    pr_ref: str,
+    vibe_mark: str,
+    commit_sha: str,
+    next_free_vibe_mark: str | None = None,
+    timestamp_utc: str | None = None,
+) -> dict[str, Any]:
+    """Baut EINEN schema-konformen UAS-113-Datensatz der Stufe HYPOTHESIS.
+
+    Fail-closed: unbekanntes Modul, ungueltige Evidenz-Referenzen und
+    Evidenz-losigkeit ohne unknown-Eintrag werden verweigert. Der
+    Datensatz behauptet KEINE Ausfuehrung und KEINE Messung.
+    """
+    contract = _MODULES.get(module_id)
+    if contract is None:
+        raise ModuleContractError(
+            "unbekannter Modulvertrag: " + repr(module_id) + " (erlaubt: " + ", ".join(list_module_ids()) + ")"
+        )
+    if not isinstance(action_id, str) or not action_id.strip():
+        raise ModuleContractError("action_id muss ein nicht-leerer string sein")
+    if not isinstance(hypothesis, str) or not hypothesis.strip():
+        raise ModuleContractError("hypothesis muss ein nicht-leerer string sein")
+    evidence_items = _require_str_list(evidence, "evidence")
+    unknown_items = _require_str_list(unknowns, "unknowns")
+    for entry in evidence_items:
+        if not _is_valid_reference(entry):
+            raise ModuleContractError(
+                "EVIDENCE_SUPPLIED != EVIDENCE_VALID: " + repr(entry) +
+                " ist keine strukturell gueltige Referenz (URL/DOI/SHA-256/Pfad/citation/ledger_id)"
+            )
+    if not evidence_items and not unknown_items:
+        raise ModuleContractError(
+            "KEIN_BELEG_BLEIBT_UNBELEGT: ein Datensatz ohne Evidenz benoetigt mindestens einen unknown-Eintrag"
+        )
+    origin: dict[str, Any] = {
+        "actor_id": "v91-module-contracts",
+        "actor_type": "AGENT",
+        "source": MODULE_CONTRACTS_VERSION,
+    }
+    if timestamp_utc is not None:
+        if not isinstance(timestamp_utc, str) or not timestamp_utc.strip():
+            raise ModuleContractError("timestamp_utc muss nicht-leer sein oder fehlen")
+        origin["timestamp_utc"] = timestamp_utc
+    record: dict[str, Any] = {
+        "schema_version": uas_record.SCHEMA_VERSION_V113,
+        "action_id": action_id,
+        "cycle_stage": "HYPOTHESIS",
+        "hypothesis": hypothesis,
+        "origin": origin,
+        "risk_level": "LOW",
+        "rollback": {
+            "available": True,
+            "procedure": "Vertragsdatensatz ist nur-lese: er kann verworfen werden, ohne irgendwelche Systeme zu beruehren (ISOLATE_NOT_DESTROY).",
+        },
+        "pr_and_vibe": {
+            "pr_ref": pr_ref,
+            "vibe_mark": vibe_mark,
+            "commit_sha": commit_sha,
+            "next_free_vibe_mark": next_free_vibe_mark,
+        },
+        "ci_checks": {
+            "overall_status": "UNKNOWN",
+            "checks": [],
+        },
+        "drift": {
+            "status": "UNKNOWN",
+            "observed_count": 0,
+            "threshold": 1,
+        },
+        "follow_up_checks": [
+            {
+                "check_id": module_id + "-DATENVERBINDUNG",
+                "description": "Betreiber verbindet echte Datenquelle: " + "; ".join(contract["datenquellen"]) + " (nur Sebastian; ohne Daten bleibt der Modul-Status NICHT GEPRUEFT).",
+                "status": "OPEN",
+            }
+        ],
+        "evidence": evidence_items,
+        "unknowns": unknown_items or [
+            "Modul-Status NICHT GEPRUEFT: keine realen Messwerte fuer " + module_id + " verbunden (CLAIM != EVIDENCE)."
+        ],
+    }
+    if next_free_vibe_mark is None:
+        del record["pr_and_vibe"]["next_free_vibe_mark"]
+    ok, errors = uas_record.validate_record(record)
+    if not ok:
+        raise ModuleContractError("erzeugter Datensatz ist nicht schema-konform: " + "; ".join(errors))
+    return record
+
+
+def build_module_evidence_report(
+    module_id: str,
+    items: list[dict[str, Any]],
+    producer: str,
+    created_at: str | None = None,
+) -> dict[str, Any]:
+    """Baut einen EvidenceReport fuer EINEN Modulvertrag (REUSE, kein zweites Format)."""
+    if module_id not in _MODULES:
+        raise ModuleContractError(
+            "unbekannter Modulvertrag: " + repr(module_id) + " (erlaubt: " + ", ".join(list_module_ids()) + ")"
+        )
+    try:
+        return evidence_report.build_report(
+            producer=producer,
+            subject="module_contracts:" + module_id,
+            items=items,
+            created_at=created_at,
+        )
+    except evidence_report.EvidenceReportError as exc:
+        raise ModuleContractError("EvidenceReport fuer " + module_id + " verweigert: " + str(exc)) from exc
+
+
+def self_check() -> tuple[bool, dict[str, Any]]:
+    """Synthetischer Selbsttest aller Vertraege (SYNTHETIC != MESSUNG)."""
+    ok_defs, def_errors = validate_contract_definitions()
+    modules: dict[str, Any] = {}
+    all_ok = ok_defs
+    for module_id in list_module_ids():
+        entry: dict[str, Any] = {}
+        try:
+            record = build_module_record(
+                module_id=module_id,
+                action_id="self-check/" + module_id,
+                hypothesis="Synthetischer Selbsttest des Modulvertrags (SYNTHETIC_TEST_DATA).",
+                evidence=["ledger::self-check-" + module_id],
+                unknowns=[],
+                pr_ref="self-check",
+                vibe_mark="self-check",
+                commit_sha="0" * 40,
+            )
+            valid, errors = uas_record.validate_record(record)
+            entry["record_schema_konform"] = valid
+            if not valid:
+                all_ok = False
+                entry["errors"] = errors
+            entry["cycle_stage"] = record["cycle_stage"]
+            report = build_module_evidence_report(
+                module_id,
+                items=[{"claim": "Selbsttest ausgefuehrt", "status": NICHT_GEPRUEFT}],
+                producer=MODULE_CONTRACTS_VERSION,
+            )
+            report_ok, reason = evidence_report.verify_report(report)
+            entry["evidence_report_ok"] = report_ok
+            if not report_ok:
+                all_ok = False
+                entry["evidence_report_reason"] = reason
+        except ModuleContractError as exc:
+            all_ok = False
+            entry["error"] = str(exc)
+        entry["reale_messreihe"] = NICHT_GEPRUEFT
+        modules[module_id] = entry
+    result = {
+        "mechanism": "getestet" if all_ok else "fehlerhaft",
+        "module_contracts_version": MODULE_CONTRACTS_VERSION,
+        "definition_errors": def_errors,
+        "modules": modules,
+        "reale_messreihe": NICHT_GEPRUEFT,
+        "grenze": "SYNTHETIC_TEST_DATA != MESSUNG, VERTRAG != BETRIEB, UNKNOWN != PASS",
+    }
+    return all_ok, result
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
     parser = argparse.ArgumentParser(
-        description="V91 Modulvertraege (Issue #526; FORM != MESSUNG)"
+        description="Modulvertraege v91.module_contracts.v1 (Issue #526): pruefbare Vertraege via UAS 113 + EvidenceReport, fail-closed."
     )
-    parser.add_argument(
-        "--self-check", action="store_true",
-        help="synthetischer Fixture-Selbstcheck (SYNTHETIC_TEST_DATA != MESSUNG)",
-    )
+    parser.add_argument("--self-check", action="store_true", help="Synthetischer Selbsttest aller Modulvertraege")
+    parser.add_argument("--list", action="store_true", help="Modul-IDs auflisten")
     args = parser.parse_args(argv)
-    if not args.self_check:
-        print("usage: --self-check", file=sys.stderr)
-        return 2
 
-    fixture_energie = {
-        "module_id": "MOD-ENERGIE-SELF",
-        "ziel": "Versorgungssicherheit und Wirkungsgrad",
-        "systemgrenze": "Hausanschluss V91-Knoten 1",
-        "messung": {"groesse": "elektrische Energie", "einheit": "kWh",
-                    "definition": "Zaehlerdifferenz", "zeitraum": "2026-11"},
-        "quelle": {"referenz": "zaehler/2026-11.jsonl", "zeitstempel": "2026-11-28T22:00Z",
-                   "methode": "Zaehlerablesung", "rohdaten": "ledger://zaehler",
-                   "unsicherheit": "+/-0.5%", "grenzen": "keine Pauschalisierung"},
-        "status": "UNKNOWN",
-        "autorisierung": {"rollen": ["BETREIBER"]},
-        "baseline": "UNKNOWN",
-        "ergebnis": {"e_gesamt_kwh": 100.0, "e_nutz_kwh": 40.0, "eta": 0.4},
-        "nebenwirkungen": {"bekannt": "keine"},
-        "rollback": "NOT_AVAILABLE",
-        "naechste_pruefung": {"schritt": "echte Zaehlerdaten verbinden",
-                              "rolle": "BETREIBER", "datum": "2026-12-31"},
-    }
-    ok, befunde = validiere_modul(fixture_energie, "energie")
-    schlecht_ok, schlecht_befunde = validiere_modul(
-        dict(fixture_energie, ergebnis={"e_gesamt_kwh": 100.0, "e_nutz_kwh": 40.0, "eta": 0.9}),
-        "energie",
-    )
-    ergebnis = {
-        "mechanismus": "getestet",
-        "reale_messung": "NICHT_GEPRUEFT",
-        "self_check": "PASS" if ok and not schlecht_ok else "FEHLER",
-        "guelig": ok,
-        "widerspruch_erkannt": bool(schlecht_befunde),
-    }
-    print(json.dumps(ergebnis, indent=2))
-    return 0 if ok and not schlecht_ok else 1
+    if args.list:
+        print(json.dumps({"module_ids": list(list_module_ids())}, ensure_ascii=False))
+        return 0
+    if args.self_check:
+        ok, result = self_check()
+        print(json.dumps(result, indent=2, sort_keys=True, ensure_ascii=False))
+        # exit 0: Mechanismus geprueft; 2: Definition oder Selbsttest fehlerhaft.
+        # Der Exit-Code sagt nichts ueber REALITAET aus (UNKNOWN != PASS).
+        return 0 if ok else 2
+    parser.print_help()
+    return 2
 
 
 if __name__ == "__main__":
